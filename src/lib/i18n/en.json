@@ -1,0 +1,86 @@
+{
+  "brand": "IEOIR by Team Kinetix",
+  "nav": {
+    "command": "Command Center",
+    "plan": "Plan Board",
+    "field": "Field App",
+    "reports": "Reports",
+    "logout": "Sign Out"
+  },
+  "login": {
+    "title": "Operations Sign In",
+    "subtitle": "Enter your registered phone number and 4-digit PIN to access live event operations.",
+    "phoneLabel": "Phone Number",
+    "phonePlaceholder": "+919861000002",
+    "pinLabel": "4-Digit PIN",
+    "pinPlaceholder": "1234",
+    "submit": "Sign In",
+    "submitting": "Signing In...",
+    "demoRosterTitle": "Demo Staff Accounts (PIN: 1234)",
+    "demoRosterHint": "Select a demo staff member to fill their credentials for Bhubaneswar Cultural Festival 2025 (Demo)."
+  },
+  "command": {
+    "title": "Command Center",
+    "kpi": {
+      "openIncidents": "Open Incidents",
+      "sev1Open": "Sev-1 Open",
+      "slaBreaches": "SLA Breaches",
+      "overdueTasks": "Overdue Tasks",
+      "criticalZones": "Zones at Critical",
+      "activeAlerts": "Active Alerts"
+    },
+    "zonesTitle": "Venue Zones",
+    "gridView": "Zone Grid",
+    "mapView": "Venue Map",
+    "staleLabel": "No data for 10 min",
+    "incidentFeedTitle": "Live Incident Feed",
+    "alertsTitle": "Active Alerts",
+    "acknowledge": "Acknowledge",
+    "broadcastTitle": "Staff Broadcast",
+    "broadcastPlaceholder": "Write a concise operational directive (max 500 characters)...",
+    "sendBroadcast": "Send Broadcast",
+    "whatsappOpen": "Open WhatsApp",
+    "noIncidents": "No active incidents matching current filters.",
+    "noAlerts": "All operational alerts have been acknowledged."
+  },
+  "plan": {
+    "title": "Plan Board",
+    "tabs": {
+      "tasks": "Task Kanban",
+      "zones": "Zones",
+      "staff": "Staff Roster",
+      "event": "Event Settings"
+    },
+    "addZone": "Add Zone",
+    "addTask": "Add Task",
+    "addStaff": "Assign Staff"
+  },
+  "field": {
+    "tabs": {
+      "board": "My Board",
+      "report": "Report",
+      "crowd": "Crowd"
+    },
+    "reportCta": "Report Incident",
+    "submitIncident": "Submit Incident",
+    "saveReading": "Save Reading",
+    "offlineQueued": "Offline — saved locally and retrying every 10s",
+    "confirmed": "Incident reported and dispatched"
+  },
+  "reports": {
+    "title": "Post-Event Accountability Report",
+    "print": "Print A4 Report",
+    "auditTitle": "Immutable Audit Log",
+    "metricsTitle": "Operational Performance Metrics",
+    "peakOccupancyTitle": "Peak Occupancy by Zone",
+    "taskCompletionTitle": "Task Completion by Phase",
+    "timelineTitle": "Sev-1 & Sev-2 Incident Timelines"
+  },
+  "common": {
+    "loading": "Loading operational data...",
+    "error": "Unable to load data. Check your connection and retry.",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save"
+  }
+}

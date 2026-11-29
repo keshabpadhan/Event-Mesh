@@ -1,0 +1,6 @@
+{
+  "name": "IEOIR by Team Kinetix",
+  "description": "Integrated Event Operations & Real-Time Incident Response platform for institutional event planning, live crowd monitoring, SLA-tracked incident escalation, and audit reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

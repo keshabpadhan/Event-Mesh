@@ -1,0 +1,1025 @@
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Grid2x2,
+  Map as MapIcon,
+  Radio,
+  Send,
+  X,
+} from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { AppShell } from '../components/AppShell';
+import { useAuth } from '../context/AuthContext';
+import { apiRequest, ApiError } from '../lib/api';
+import { useEventStream, RealtimeMessage } from '../hooks/useEventStream';
+import { OccupancyBand, Roles } from '../lib/enums';
+import {
+  formatCountdown,
+  formatISTTimeOnly,
+  humanizeEnum,
+} from '../lib/format';
+import en from '../lib/i18n/en.json';
+
+const ZoneLeafletMap = lazy(() => import('../components/ZoneLeafletMap'));
+
+interface EventInfo {
+  id: string;
+  name: string;
+  venue: string;
+  status: string;
+  expectedAttendance: number;
+}
+
+interface ZoneCurrent {
+  zoneId: string;
+  zoneName: string;
+  zoneType: string;
+  capacity: number;
+  lat: number | null;
+  lng: number | null;
+  count: number;
+  occupancyPct: number;
+  band: OccupancyBand;
+  suspect: boolean;
+  lastReadingAt: string | null;
+}
+
+interface IncidentItem {
+  id: string;
+  zoneId: string;
+  zoneName: string;
+  type: string;
+  severity: 'SEV1' | 'SEV2' | 'SEV3';
+  title: string;
+  status: string;
+  escalationLevel: number;
+  escalated: boolean;
+  assignedTeam: string;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  reportedAt: string;
+  ackDueAt: string;
+  ackedAt: string | null;
+  resolveDueAt: string;
+  resolvedAt: string | null;
+}
+
+interface AlertItem {
+  id: string;
+  zoneId: string | null;
+  zoneName: string | null;
+  incidentId: string | null;
+  kind: string;
+  severity: 'INFO' | 'WARN' | 'CRITICAL';
+  message: string;
+  repeatCount: number;
+  ackedAt: string | null;
+  createdAt: string;
+}
+
+interface BroadcastItem {
+  id: string;
+  audience: string;
+  message: string;
+  sentByName: string;
+  sentAt: string;
+  dispatches: Array<{
+    id: string;
+    userName: string;
+    channel: string;
+    payload: { url?: string; message?: string };
+  }>;
+}
+
+interface HistoryPoint {
+  recordedAt: string;
+  occupancyPct: number;
+  count: number;
+}
+
+const BAND_META: Record<
+  OccupancyBand,
+  { label: string; textClass: string; barClass: string; borderClass: string; Icon: any }
+> = {
+  NORMAL: {
+    label: 'Normal',
+    textClass: 'text-[#16A34A]',
+    barClass: 'bg-[#16A34A]',
+    borderClass: 'border-slate-200',
+    Icon: CheckCircle2,
+  },
+  WARN: {
+    label: 'Warn',
+    textClass: 'text-[#D97706]',
+    barClass: 'bg-[#D97706]',
+    borderClass: 'border-amber-300',
+    Icon: AlertTriangle,
+  },
+  CRITICAL: {
+    label: 'Critical',
+    textClass: 'text-[#DC2626]',
+    barClass: 'bg-[#DC2626]',
+    borderClass: 'border-red-300',
+    Icon: AlertOctagon,
+  },
+  STALE: {
+    label: en.command.staleLabel,
+    textClass: 'text-[#64748B]',
+    barClass: 'bg-slate-400',
+    borderClass: 'border-slate-300',
+    Icon: Clock,
+  },
+};
+
+export default function CommandCenterPage() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const { getEventRole } = useAuth();
+  const role = eventId ? getEventRole(eventId) : null;
+  const canBroadcast = role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
+
+  const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
+  const [zones, setZones] = useState<ZoneCurrent[]>([]);
+  const [incidents, setIncidents] = useState<IncidentItem[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [broadcasts, setBroadcasts] = useState<BroadcastItem[]>([]);
+  const [overdueTasksCount, setOverdueTasksCount] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const [zoneView, setZoneView] = useState<'grid' | 'map'>('grid');
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [zoneHistory, setZoneHistory] = useState<HistoryPoint[]>([]);
+  const [incidentFilter, setIncidentFilter] = useState<'ALL' | 'OPEN' | 'SEV1' | 'ESCALATED'>('ALL');
+
+  // Broadcast form state
+  const [audienceType, setAudienceType] = useState<'ALL' | 'ROLE' | 'ZONE'>('ALL');
+  const [audienceValue, setAudienceValue] = useState<string>('SECURITY');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [broadcastSending, setBroadcastSending] = useState(false);
+  const [broadcastError, setBroadcastError] = useState<string | null>(null);
+  const [broadcastSuccess, setBroadcastSuccess] = useState<string | null>(null);
+
+  const fetchAll = useCallback(async () => {
+    if (!eventId) return;
+    try {
+      const [evRes, crowdRes, incRes, alertRes, taskRes, bcRes] = await Promise.all([
+        apiRequest<{ event: EventInfo }>(`/api/events/${eventId}`),
+        apiRequest<{ zones: ZoneCurrent[] }>(`/api/events/${eventId}/crowd/current`),
+        apiRequest<{ incidents: IncidentItem[] }>(`/api/events/${eventId}/incidents`),
+        apiRequest<{ alerts: AlertItem[] }>(`/api/events/${eventId}/alerts?active=true`),
+        apiRequest<{ tasks: Array<{ overdue: boolean }> }>(`/api/events/${eventId}/tasks`),
+        apiRequest<{ broadcasts: BroadcastItem[] }>(`/api/events/${eventId}/broadcasts`),
+      ]);
+      setEventInfo(evRes.event);
+      setZones(crowdRes.zones);
+      setIncidents(incRes.incidents);
+      setAlerts(alertRes.alerts);
+      setOverdueTasksCount(taskRes.tasks.filter((t) => t.overdue).length);
+      setBroadcasts(bcRes.broadcasts);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : en.common.error);
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  // 1-second timer for live SLA countdowns (AC6.2)
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Load sparkline history when a zone is selected
+  useEffect(() => {
+    if (!eventId || !selectedZoneId) {
+      setZoneHistory([]);
+      return;
+    }
+    apiRequest<{ history: HistoryPoint[] }>(
+      `/api/events/${eventId}/crowd/history?zoneId=${selectedZoneId}&minutes=60`
+    )
+      .then((res) => setZoneHistory(res.history))
+      .catch(() => setZoneHistory([]));
+  }, [eventId, selectedZoneId]);
+
+  const handleRealtimeEvent = useCallback(
+    (msg: RealtimeMessage) => {
+      if (msg.type === 'crowd.updated') {
+        const d = msg.data;
+        setZones((prev) =>
+          prev.map((z) =>
+            z.zoneId === d.zoneId
+              ? {
+                  ...z,
+                  count: d.count,
+                  occupancyPct: d.pct,
+                  band: d.band,
+                  suspect: Boolean(d.suspect),
+                  lastReadingAt: d.lastReadingAt ?? msg.at,
+                }
+              : z
+          )
+        );
+        if (selectedZoneId && d.zoneId === selectedZoneId) {
+          setZoneHistory((prev) => [
+            ...prev.slice(-40),
+            {
+              recordedAt: d.lastReadingAt ?? msg.at,
+              occupancyPct: d.pct,
+              count: d.count,
+            },
+          ]);
+        }
+      } else if (msg.type === 'incident.created' || msg.type === 'incident.updated') {
+        // Refetch authoritative sorted incident list for idempotent reconciliation
+        if (eventId) {
+          apiRequest<{ incidents: IncidentItem[] }>(`/api/events/${eventId}/incidents`)
+            .then((r) => setIncidents(r.incidents))
+            .catch(() => undefined);
+        }
+      } else if (msg.type === 'alert.created') {
+        const a = msg.data as AlertItem;
+        setAlerts((prev) => {
+          const exists = prev.some((item) => item.id === a.id);
+          if (exists) {
+            return prev.map((item) => (item.id === a.id ? { ...item, ...a } : item));
+          }
+          return [a, ...prev];
+        });
+      } else if (msg.type === 'alert.acked') {
+        setAlerts((prev) => prev.filter((a) => a.id !== msg.data.alertId));
+      } else if (msg.type === 'task.updated') {
+        if (eventId) {
+          apiRequest<{ tasks: Array<{ overdue: boolean }> }>(`/api/events/${eventId}/tasks`)
+            .then((r) => setOverdueTasksCount(r.tasks.filter((t) => t.overdue).length))
+            .catch(() => undefined);
+        }
+      } else if (msg.type === 'broadcast.created') {
+        if (eventId) {
+          apiRequest<{ broadcasts: BroadcastItem[] }>(`/api/events/${eventId}/broadcasts`)
+            .then((r) => setBroadcasts(r.broadcasts))
+            .catch(() => undefined);
+        }
+      }
+    },
+    [eventId, selectedZoneId]
+  );
+
+  const { connected } = useEventStream(eventId, {
+    onEvent: handleRealtimeEvent,
+    onReconnect: fetchAll,
+  });
+
+  const kpis = useMemo(() => {
+    const activeIncidents = incidents.filter(
+      (i) => i.status !== 'RESOLVED' && i.status !== 'CLOSED'
+    );
+    const sev1Open = activeIncidents.filter((i) => i.severity === 'SEV1').length;
+    const slaBreaches = activeIncidents.filter((i) => {
+      const ackOverdue = !i.ackedAt && new Date(i.ackDueAt).getTime() < nowMs;
+      const resolveOverdue = !i.resolvedAt && new Date(i.resolveDueAt).getTime() < nowMs;
+      return ackOverdue || resolveOverdue;
+    }).length;
+    const criticalZones = zones.filter((z) => z.band === 'CRITICAL').length;
+    return {
+      openIncidents: activeIncidents.length,
+      sev1Open,
+      slaBreaches,
+      overdueTasks: overdueTasksCount,
+      criticalZones,
+      activeAlerts: alerts.length,
+    };
+  }, [incidents, zones, alerts, overdueTasksCount, nowMs]);
+
+  const filteredIncidents = useMemo(() => {
+    return incidents.filter((inc) => {
+      if (incidentFilter === 'OPEN') {
+        return inc.status !== 'RESOLVED' && inc.status !== 'CLOSED';
+      }
+      if (incidentFilter === 'SEV1') {
+        return inc.severity === 'SEV1' && inc.status !== 'CLOSED';
+      }
+      if (incidentFilter === 'ESCALATED') {
+        return inc.escalated && inc.status !== 'CLOSED';
+      }
+      return true;
+    });
+  }, [incidents, incidentFilter]);
+
+  const selectedZone = useMemo(
+    () => zones.find((z) => z.zoneId === selectedZoneId) ?? null,
+    [zones, selectedZoneId]
+  );
+
+  const selectedZoneIncidents = useMemo(
+    () =>
+      selectedZoneId
+        ? incidents.filter((i) => i.zoneId === selectedZoneId).slice(0, 5)
+        : [],
+    [incidents, selectedZoneId]
+  );
+
+  const handleAckAlert = async (alertId: string) => {
+    try {
+      await apiRequest(`/api/alerts/${alertId}/ack`, { method: 'POST' });
+      setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+    } catch {
+      void fetchAll();
+    }
+  };
+
+  const handleQuickAckIncident = async (incidentId: string) => {
+    try {
+      await apiRequest(`/api/incidents/${incidentId}/ack`, { method: 'POST' });
+      if (eventId) {
+        const r = await apiRequest<{ incidents: IncidentItem[] }>(
+          `/api/events/${eventId}/incidents`
+        );
+        setIncidents(r.incidents);
+      }
+    } catch {
+      void fetchAll();
+    }
+  };
+
+  const handleSendBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!eventId || !broadcastMessage.trim()) return;
+    setBroadcastSending(true);
+    setBroadcastError(null);
+    setBroadcastSuccess(null);
+
+    const audience =
+      audienceType === 'ALL'
+        ? 'ALL'
+        : audienceType === 'ROLE'
+          ? `ROLE:${audienceValue}`
+          : `ZONE:${audienceValue || zones[0]?.zoneId || ''}`;
+
+    try {
+      const res = await apiRequest<{ broadcast: BroadcastItem }>(
+        `/api/events/${eventId}/broadcasts`,
+        {
+          method: 'POST',
+          body: { audience, message: broadcastMessage.trim() },
+        }
+      );
+      setBroadcastMessage('');
+      setBroadcastSuccess(`Broadcast sent to ${audience}.`);
+      setBroadcasts((prev) => [res.broadcast, ...prev.filter((b) => b.id !== res.broadcast.id)]);
+    } catch (err) {
+      setBroadcastError(err instanceof ApiError ? err.message : 'Failed to send broadcast.');
+    } finally {
+      setBroadcastSending(false);
+    }
+  };
+
+  if (!eventId) return null;
+
+  return (
+    <AppShell eventId={eventId}>
+      <div className="space-y-5">
+        {/* Page Header */}
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              {eventInfo?.name ?? en.command.title}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {eventInfo?.venue ?? 'Live Operations'} · {connected ? 'Live stream active' : 'Reconnecting stream...'}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-slate-600 font-mono tabular-nums">
+            <span>IST {formatISTTimeOnly(new Date(nowMs))}</span>
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800 flex items-center justify-between gap-4">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void fetchAll()}
+              className="px-3 py-1.5 bg-white border border-red-300 rounded-md text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+            >
+              {en.common.retry}
+            </button>
+          </div>
+        )}
+
+        {/* 6-Column KPI Strip */}
+        <section
+          aria-label="Key Performance Indicators"
+          className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200"
+        >
+          {[
+            { label: en.command.kpi.openIncidents, value: kpis.openIncidents, danger: false },
+            { label: en.command.kpi.sev1Open, value: kpis.sev1Open, danger: kpis.sev1Open > 0 },
+            { label: en.command.kpi.slaBreaches, value: kpis.slaBreaches, danger: kpis.slaBreaches > 0 },
+            { label: en.command.kpi.overdueTasks, value: kpis.overdueTasks, warn: kpis.overdueTasks > 0 },
+            { label: en.command.kpi.criticalZones, value: kpis.criticalZones, danger: kpis.criticalZones > 0 },
+            { label: en.command.kpi.activeAlerts, value: kpis.activeAlerts, warn: kpis.activeAlerts > 0 },
+          ].map((kpi) => (
+            <div key={kpi.label} className="p-4">
+              <div className="text-xs font-medium text-slate-500">{kpi.label}</div>
+              <div
+                className={`mt-1 text-2xl font-bold font-mono tabular-nums ${
+                  kpi.danger
+                    ? 'text-[#DC2626]'
+                    : kpi.warn
+                      ? 'text-[#D97706]'
+                      : 'text-slate-900'
+                }`}
+              >
+                {loading ? '—' : kpi.value}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* Main 2-Column Operations Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Column: Zones + Incident Feed */}
+          <div className="lg:col-span-7 space-y-5">
+            {/* Venue Zones (Grid / Map Toggle) */}
+            <section className="bg-white border border-slate-200 rounded-lg p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {en.command.zonesTitle}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Click any zone to inspect occupancy trend and recent incidents
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+                  <button
+                    type="button"
+                    onClick={() => setZoneView('grid')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                      zoneView === 'grid'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{en.command.gridView}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoneView('map')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                      zoneView === 'map'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{en.command.mapView}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                {loading ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <div key={n} className="h-24 bg-slate-100 rounded-md animate-pulse" />
+                    ))}
+                  </div>
+                ) : zoneView === 'map' ? (
+                  <Suspense
+                    fallback={
+                      <div className="h-[380px] rounded-lg bg-slate-100 flex items-center justify-center text-sm text-slate-500">
+                        Loading interactive venue map...
+                      </div>
+                    }
+                  >
+                    <ZoneLeafletMap
+                      zones={zones}
+                      selectedZoneId={selectedZoneId}
+                      onSelectZone={(id) => setSelectedZoneId(id)}
+                    />
+                  </Suspense>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {zones.map((z) => {
+                      const meta = BAND_META[z.band] ?? BAND_META.STALE;
+                      const Icon = meta.Icon;
+                      const isSelected = z.zoneId === selectedZoneId;
+                      return (
+                        <button
+                          key={z.zoneId}
+                          type="button"
+                          onClick={() =>
+                            setSelectedZoneId(isSelected ? null : z.zoneId)
+                          }
+                          className={`text-left p-3.5 rounded-md border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'border-blue-600 bg-blue-50/40'
+                              : `${meta.borderClass} bg-white hover:bg-slate-50`
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-sm text-slate-900 truncate">
+                              {z.zoneName}
+                            </span>
+                            <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 shrink-0">
+                              {z.band === 'STALE' ? '—' : `${Math.round(z.occupancyPct)}%`}
+                            </span>
+                          </div>
+
+                          <div className="mt-1.5 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full ${meta.barClass}`}
+                              style={{
+                                width: `${Math.min(100, Math.max(0, z.occupancyPct))}%`,
+                              }}
+                            />
+                          </div>
+
+                          <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                            <span className={`inline-flex items-center gap-1 font-medium ${meta.textClass}`}>
+                              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span>{meta.label}</span>
+                            </span>
+                            <span className="font-mono tabular-nums text-slate-500">
+                              {z.count.toLocaleString()} / {z.capacity.toLocaleString()}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Zone Inspection Drawer */}
+              {selectedZone && (
+                <div className="mt-4 pt-4 border-t border-slate-200">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        {selectedZone.zoneName} — Occupancy Trend (60 min)
+                      </h3>
+                      <p className="text-xs text-slate-500 font-mono tabular-nums">
+                        {selectedZone.count} / {selectedZone.capacity} ({selectedZone.occupancyPct}%) · Updated {formatISTTimeOnly(selectedZone.lastReadingAt)} IST
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedZoneId(null)}
+                      className="p-1.5 text-slate-500 hover:text-slate-900 rounded cursor-pointer"
+                      aria-label="Close zone details"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="h-36 w-full">
+                    {zoneHistory.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={zoneHistory.map((h) => ({
+                            time: formatISTTimeOnly(h.recordedAt),
+                            pct: h.occupancyPct,
+                          }))}
+                        >
+                          <XAxis dataKey="time" tick={{ fontSize: 11 }} stroke="#64748B" />
+                          <YAxis domain={[0, 110]} tick={{ fontSize: 11 }} stroke="#64748B" unit="%" />
+                          <Tooltip />
+                          <Area
+                            type="monotone"
+                            dataKey="pct"
+                            stroke="#1D4ED8"
+                            fill="#DBEAFE"
+                            strokeWidth={2}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full flex items-center justify-center text-xs text-slate-500 bg-slate-50 rounded">
+                        No readings recorded in the last 60 minutes.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="text-xs font-medium text-slate-600 mb-1.5">
+                      Recent Incidents in {selectedZone.zoneName}
+                    </div>
+                    {selectedZoneIncidents.length === 0 ? (
+                      <p className="text-xs text-slate-500">No incidents logged for this zone.</p>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 text-xs">
+                        {selectedZoneIncidents.map((inc) => (
+                          <li key={inc.id} className="py-1.5 flex items-center justify-between gap-2">
+                            <Link
+                              to={`/command/${eventId}/incidents/${inc.id}`}
+                              className="text-blue-700 hover:underline font-medium truncate"
+                            >
+                              {inc.severity} · {inc.title}
+                            </Link>
+                            <span className="text-slate-500 shrink-0">{humanizeEnum(inc.status)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Incident Feed */}
+            <section className="bg-white border border-slate-200 rounded-lg p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                <h2 className="text-base font-semibold text-slate-900">
+                  {en.command.incidentFeedTitle}
+                </h2>
+
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+                  {(['ALL', 'OPEN', 'SEV1', 'ESCALATED'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setIncidentFilter(tab)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                        incidentFilter === tab
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {tab === 'ALL'
+                        ? 'All'
+                        : tab === 'OPEN'
+                          ? 'Active'
+                          : tab === 'SEV1'
+                            ? 'Sev-1'
+                            : 'Escalated'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="py-6 space-y-2.5">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-12 bg-slate-100 rounded animate-pulse" />
+                  ))}
+                </div>
+              ) : filteredIncidents.length === 0 ? (
+                <p className="py-8 text-center text-sm text-slate-500">
+                  {en.command.noIncidents}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
+                        <th className="py-2.5 pr-3">Severity</th>
+                        <th className="py-2.5 pr-3">Incident</th>
+                        <th className="py-2.5 pr-3">Status</th>
+                        <th className="py-2.5 pr-3 text-right">SLA Timer</th>
+                        <th className="py-2.5 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredIncidents.map((inc) => {
+                        const isResolved =
+                          inc.status === 'RESOLVED' || inc.status === 'CLOSED';
+                        const targetIso = inc.ackedAt ? inc.resolveDueAt : inc.ackDueAt;
+                        const countdown = isResolved
+                          ? { label: 'Done', overdue: false }
+                          : formatCountdown(targetIso, nowMs);
+
+                        return (
+                          <tr key={inc.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="py-3 pr-3 align-top whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1 font-semibold text-xs font-mono ${
+                                  inc.severity === 'SEV1'
+                                    ? 'text-[#DC2626]'
+                                    : inc.severity === 'SEV2'
+                                      ? 'text-[#D97706]'
+                                      : 'text-slate-700'
+                                }`}
+                              >
+                                {inc.severity === 'SEV1' ? (
+                                  <AlertOctagon className="w-3.5 h-3.5" aria-hidden="true" />
+                                ) : (
+                                  <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                                <span>{inc.severity}</span>
+                              </span>
+                            </td>
+
+                            <td className="py-3 pr-3 align-top">
+                              <Link
+                                to={`/command/${eventId}/incidents/${inc.id}`}
+                                className="font-medium text-slate-900 hover:text-blue-700 hover:underline block"
+                              >
+                                {inc.title}
+                              </Link>
+                              <div className="mt-0.5 text-xs text-slate-500">
+                                {humanizeEnum(inc.type)} · {inc.zoneName} · {inc.assigneeName ?? humanizeEnum(inc.assignedTeam)}
+                              </div>
+                            </td>
+
+                            <td className="py-3 pr-3 align-top whitespace-nowrap text-xs">
+                              <div className="font-medium text-slate-800">
+                                {humanizeEnum(inc.status)}
+                              </div>
+                              {inc.escalated && (
+                                <div className="text-[#DC2626] font-semibold mt-0.5">
+                                  Escalated L{inc.escalationLevel}
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="py-3 pr-3 align-top text-right whitespace-nowrap font-mono tabular-nums text-xs">
+                              <div
+                                className={
+                                  countdown.overdue && !isResolved
+                                    ? 'text-[#DC2626] font-bold'
+                                    : 'text-slate-800 font-medium'
+                                }
+                              >
+                                {countdown.label}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                {isResolved ? 'Closed/Resolved' : inc.ackedAt ? 'Resolve SLA' : 'Ack SLA'}
+                              </div>
+                            </td>
+
+                            <td className="py-3 align-top text-right whitespace-nowrap">
+                              {inc.status === 'OPEN' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleQuickAckIncident(inc.id)}
+                                  className="px-2.5 py-1.5 text-xs font-medium bg-[#1D4ED8] hover:bg-blue-800 text-white rounded transition-colors cursor-pointer"
+                                >
+                                  Ack
+                                </button>
+                              ) : (
+                                <Link
+                                  to={`/command/${eventId}/incidents/${inc.id}`}
+                                  className="text-xs font-medium text-blue-700 hover:underline"
+                                >
+                                  Open
+                                </Link>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Right Column: Active Alerts + Broadcast Composer */}
+          <div className="lg:col-span-5 space-y-5">
+            {/* Active Alerts */}
+            <section className="bg-white border border-slate-200 rounded-lg p-5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <h2 className="text-base font-semibold text-slate-900">
+                  {en.command.alertsTitle}
+                </h2>
+                <span className="text-xs font-mono tabular-nums text-slate-500">
+                  {alerts.length} active
+                </span>
+              </div>
+
+              {loading ? (
+                <div className="py-4 space-y-2">
+                  <div className="h-14 bg-slate-100 rounded animate-pulse" />
+                  <div className="h-14 bg-slate-100 rounded animate-pulse" />
+                </div>
+              ) : alerts.length === 0 ? (
+                <p className="py-6 text-sm text-slate-500 text-center">
+                  {en.command.noAlerts}
+                </p>
+              ) : (
+                <ul className="divide-y divide-slate-200 mt-2">
+                  {alerts.map((alert) => (
+                    <li key={alert.id} className="py-3 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold">
+                          {alert.severity === 'CRITICAL' ? (
+                            <AlertOctagon className="w-3.5 h-3.5 text-[#DC2626] shrink-0" aria-hidden="true" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
+                          )}
+                          <span
+                            className={
+                              alert.severity === 'CRITICAL'
+                                ? 'text-[#DC2626]'
+                                : 'text-[#D97706]'
+                            }
+                          >
+                            {humanizeEnum(alert.kind)}
+                          </span>
+                          {alert.repeatCount > 1 && (
+                            <span className="font-mono tabular-nums text-slate-500">
+                              · ×{alert.repeatCount}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm text-slate-800 leading-snug">
+                          {alert.message}
+                        </p>
+                        <div className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
+                          {alert.zoneName ? `${alert.zoneName} · ` : ''}
+                          {formatISTTimeOnly(alert.createdAt)} IST
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleAckAlert(alert.id)}
+                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors shrink-0 cursor-pointer"
+                      >
+                        {en.command.acknowledge}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Broadcast Composer & WhatsApp Deep-Links */}
+            <section className="bg-white border border-slate-200 rounded-lg p-5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <h2 className="text-base font-semibold text-slate-900">
+                  {en.command.broadcastTitle}
+                </h2>
+                <Radio className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              </div>
+
+              {canBroadcast ? (
+                <form onSubmit={handleSendBroadcast} className="mt-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <select
+                      aria-label="Audience scope"
+                      value={audienceType}
+                      onChange={(e) => {
+                        const val = e.target.value as 'ALL' | 'ROLE' | 'ZONE';
+                        setAudienceType(val);
+                        if (val === 'ROLE') setAudienceValue('SECURITY');
+                        if (val === 'ZONE') setAudienceValue(zones[0]?.zoneId ?? '');
+                      }}
+                      className="h-9 px-2.5 text-xs border border-slate-300 rounded-md bg-white text-slate-900"
+                    >
+                      <option value="ALL">All Event Staff</option>
+                      <option value="ROLE">By Role</option>
+                      <option value="ZONE">By Zone</option>
+                    </select>
+
+                    {audienceType === 'ROLE' && (
+                      <select
+                        aria-label="Target role"
+                        value={audienceValue}
+                        onChange={(e) => setAudienceValue(e.target.value)}
+                        className="h-9 px-2.5 text-xs border border-slate-300 rounded-md bg-white text-slate-900"
+                      >
+                        {Roles.map((r) => (
+                          <option key={r} value={r}>
+                            {humanizeEnum(r)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {audienceType === 'ZONE' && (
+                      <select
+                        aria-label="Target zone"
+                        value={audienceValue}
+                        onChange={(e) => setAudienceValue(e.target.value)}
+                        className="h-9 px-2.5 text-xs border border-slate-300 rounded-md bg-white text-slate-900"
+                      >
+                        {zones.map((z) => (
+                          <option key={z.zoneId} value={z.zoneId}>
+                            {z.zoneName}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  <div>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      required
+                      value={broadcastMessage}
+                      onChange={(e) => setBroadcastMessage(e.target.value)}
+                      placeholder={en.command.broadcastPlaceholder}
+                      className="w-full p-2.5 text-sm border border-slate-300 rounded-md bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                      <span className="font-mono tabular-nums">
+                        {broadcastMessage.length} / 500
+                      </span>
+                      <button
+                        type="submit"
+                        disabled={broadcastSending || !broadcastMessage.trim()}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{en.command.sendBroadcast}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {broadcastError && (
+                    <p className="text-xs text-[#DC2626] font-medium">{broadcastError}</p>
+                  )}
+                  {broadcastSuccess && (
+                    <p className="text-xs text-[#16A34A] font-medium">{broadcastSuccess}</p>
+                  )}
+                </form>
+              ) : (
+                <p className="mt-3 text-xs text-slate-500">
+                  Broadcast sending is restricted to Event Directors and Command Operators.
+                </p>
+              )}
+
+              {/* Recent Broadcasts & Manual WhatsApp Links */}
+              <div className="mt-5 pt-4 border-t border-slate-200">
+                <h3 className="text-xs font-semibold text-slate-700 mb-2">
+                  Recent Broadcast Dispatches
+                </h3>
+                {broadcasts.length === 0 ? (
+                  <p className="text-xs text-slate-500">No broadcasts sent yet.</p>
+                ) : (
+                  <ul className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                    {broadcasts.slice(0, 6).map((b) => {
+                      const waLinks = b.dispatches.filter(
+                        (d) => d.channel === 'WHATSAPP_LINK' && d.payload?.url
+                      );
+                      return (
+                        <li key={b.id} className="pb-3 border-b border-slate-100 last:border-b-0">
+                          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                            <span className="font-medium text-slate-700">
+                              {b.audience} · {b.sentByName}
+                            </span>
+                            <span className="font-mono tabular-nums">
+                              {formatISTTimeOnly(b.sentAt)} IST
+                            </span>
+                          </div>
+                          <p className="mt-1 text-sm text-slate-900">{b.message}</p>
+                          {waLinks.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                              {waLinks.slice(0, 5).map((d) => (
+                                <a
+                                  key={d.id}
+                                  href={d.payload.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-[#16A34A] hover:underline"
+                                >
+                                  <span>{en.command.whatsappOpen}: {d.userName}</span>
+                                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                </a>
+                              ))}
+                              {waLinks.length > 5 && (
+                                <span className="text-xs text-slate-500">
+                                  +{waLinks.length - 5} more
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

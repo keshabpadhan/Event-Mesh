@@ -1,0 +1,272 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String    @unique
+  pinHash      String
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  assignments       StaffAssignment[]
+  assignedTasks     Task[]                 @relation("TaskAssignee")
+  completedTasks    Task[]                 @relation("TaskCompleter")
+  crowdReadings     CrowdReading[]
+  reportedIncidents Incident[]             @relation("IncidentReporter")
+  assignedIncidents Incident[]             @relation("IncidentAssignee")
+  incidentEvents    IncidentEvent[]
+  ackedAlerts       Alert[]
+  broadcasts        Broadcast[]
+  dispatches        NotificationDispatch[]
+  auditLogs         AuditLog[]
+}
+
+model Event {
+  id                 String   @id @default(cuid())
+  name               String
+  type               String // EventType: CONVOCATION | SPORTS_MEET | CULTURAL_FESTIVAL | GOVT_SUMMIT | OTHER
+  venue              String
+  startsAt           DateTime
+  endsAt             DateTime
+  status             String   @default("PLANNING") // PLANNING | LIVE | CLOSED
+  expectedAttendance Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  zones       Zone[]
+  assignments StaffAssignment[]
+  tasks       Task[]
+  incidents   Incident[]
+  alerts      Alert[]
+  broadcasts  Broadcast[]
+  auditLogs   AuditLog[]
+}
+
+model Zone {
+  id            String    @id @default(cuid())
+  eventId       String
+  name          String
+  type          String // ZoneType: GATE | STAGE | FOOD | PARKING | MEDICAL | VIP | GENERAL
+  capacity      Int
+  lat           Float?
+  lng           Float?
+  deletedAt     DateTime?
+  currentBand   String    @default("STALE") // Persisted for restart-safe hysteresis: NORMAL | WARN | CRITICAL | STALE
+  lastReadingAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  event         Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  assignments   StaffAssignment[]
+  tasks         Task[]
+  crowdReadings CrowdReading[]
+  incidents     Incident[]
+  alerts        Alert[]
+
+  @@index([eventId, deletedAt])
+}
+
+model StaffAssignment {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  role      String // Role enum
+  zoneId    String?
+  onDuty    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  zone  Zone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, userId])
+  @@index([eventId, role, zoneId])
+}
+
+model Task {
+  id               String    @id @default(cuid())
+  eventId          String
+  zoneId           String?
+  phase            String // SETUP | OPERATIONS | TEARDOWN
+  title            String
+  description      String    @default("")
+  dueAt            DateTime?
+  status           String    @default("TODO") // TaskStatus: TODO | IN_PROGRESS | DONE | BLOCKED
+  assigneeId       String?
+  completedAt      DateTime?
+  completedBy      String?
+  overdueAlertedAt DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  zone      Zone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  assignee  User? @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  completer User? @relation("TaskCompleter", fields: [completedBy], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status])
+  @@index([eventId, phase, zoneId])
+}
+
+model CrowdReading {
+  id         String   @id @default(cuid())
+  zoneId     String
+  count      Int
+  source     String // MANUAL | SIMULATED | SENSOR
+  suspect    Boolean  @default(false)
+  recordedAt DateTime @default(now())
+  recordedBy String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  zone     Zone  @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  recorder User? @relation(fields: [recordedBy], references: [id], onDelete: SetNull)
+
+  @@index([zoneId, recordedAt])
+}
+
+model Incident {
+  id              String    @id @default(cuid())
+  eventId         String
+  zoneId          String
+  type            String // IncidentType
+  severity        String // Severity: SEV1 | SEV2 | SEV3
+  title           String
+  description     String    @default("")
+  status          String    @default("OPEN") // IncidentStatus: OPEN | ACKNOWLEDGED | IN_PROGRESS | RESOLVED | CLOSED
+  escalationLevel Int       @default(0)
+  escalated       Boolean   @default(false)
+  assignedTeam    String // Role
+  assigneeId      String?
+  reporterId      String
+  reportedAt      DateTime  @default(now())
+  ackDueAt        DateTime
+  ackedAt         DateTime?
+  resolveDueAt    DateTime
+  resolvedAt      DateTime?
+  resolutionNote  String?
+  lat             Float?
+  lng             Float?
+  lastEscalatedAt DateTime?
+  lastNotifiedAt  DateTime?
+  notifyCount     Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  event    Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  zone     Zone            @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  assignee User?           @relation("IncidentAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reporter User            @relation("IncidentReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  events   IncidentEvent[]
+  alerts   Alert[]
+
+  @@index([eventId, status])
+  @@index([eventId, severity])
+  @@index([zoneId, status])
+}
+
+model IncidentEvent {
+  id         String   @id @default(cuid())
+  incidentId String
+  actorId    String?
+  kind       String // CREATED | ROUTED | ACKED | ASSIGNED | STATUS_CHANGED | COMMENT | ESCALATED | RESOLVED | NOTIFIED
+  payload    String // JSON serialized object
+  at         DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([incidentId, at])
+}
+
+model Alert {
+  id          String    @id @default(cuid())
+  eventId     String
+  zoneId      String?
+  incidentId  String?
+  kind        String // AlertKind
+  severity    String // INFO | WARN | CRITICAL
+  message     String
+  repeatCount Int       @default(1)
+  ackedBy     String?
+  ackedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  event      Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  zone       Zone?                  @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  incident   Incident?              @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  acker      User?                  @relation(fields: [ackedBy], references: [id], onDelete: SetNull)
+  dispatches NotificationDispatch[]
+
+  @@index([eventId, ackedAt])
+  @@index([eventId, kind, zoneId])
+  @@index([eventId, kind, incidentId])
+}
+
+model Broadcast {
+  id        String   @id @default(cuid())
+  eventId   String
+  audience  String // ALL | ROLE:<Role> | ZONE:<zoneId>
+  message   String
+  sentBy    String
+  sentAt    DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event      Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sender     User                   @relation(fields: [sentBy], references: [id], onDelete: Restrict)
+  dispatches NotificationDispatch[]
+
+  @@index([eventId, sentAt])
+}
+
+model NotificationDispatch {
+  id          String    @id @default(cuid())
+  broadcastId String?
+  alertId     String?
+  userId      String
+  channel     String // IN_APP | WHATSAPP_LINK
+  payload     String // JSON serialized object
+  sentAt      DateTime  @default(now())
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  broadcast Broadcast? @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  alert     Alert?     @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([broadcastId])
+  @@index([alertId])
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  eventId  String
+  actorId  String?
+  action   String
+  entity   String
+  entityId String
+  before   String? // JSON serialized nullable snapshot
+  after    String // JSON serialized snapshot
+  at       DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, at])
+  @@index([eventId, entity, at])
+}
