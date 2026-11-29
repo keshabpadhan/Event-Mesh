@@ -37,12 +37,12 @@ export function AppShell({ eventId, children }: AppShellProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      <header className="no-print sticky top-0 z-30 bg-[#0F172A] text-white border-b border-slate-800">
+    <div className="min-h-screen flex flex-col bg-transparent text-slate-100 print:bg-white print:text-slate-900">
+      <header className="no-print sticky top-0 z-30 bg-[#0F172A]/80 backdrop-blur-md text-slate-100 border-b border-[#1E293B]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
           <Link
             to={navLinks[0]?.to ?? '/login'}
-            className="font-semibold text-base tracking-tight text-white whitespace-nowrap shrink-0"
+            className="font-bold text-base tracking-tight text-[#00E5FF] whitespace-nowrap shrink-0"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             {en.brand}
@@ -60,8 +60,8 @@ export function AppShell({ eventId, children }: AppShellProps) {
                   to={item.to}
                   className={`py-4 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'border-blue-400 text-white'
-                      : 'border-transparent text-slate-300 hover:text-white'
+                      ? 'border-[#00E5FF] text-[#00E5FF]'
+                      : 'border-transparent text-slate-400 hover:text-slate-100'
                   }`}
                 >
                   {item.label}
@@ -80,9 +80,9 @@ export function AppShell({ eventId, children }: AppShellProps) {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-900/90 hover:bg-slate-800 hover:text-white border border-[#1E293B] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <LogOut className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
               <span>{en.nav.logout}</span>
             </button>
           </div>

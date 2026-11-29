@@ -157,11 +157,11 @@ export default function ReportsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-white print:text-slate-900 tracking-tight">
               {en.reports.title}
             </h1>
             {report && (
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-400 print:text-slate-600 mt-0.5">
                 {report.event.name} · {report.event.venue} · Generated {formatIST(report.generatedAt)} IST
               </p>
             )}
@@ -169,7 +169,7 @@ export default function ReportsPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="no-print inline-flex items-center gap-2 px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-md cursor-pointer"
+            className="no-print inline-flex items-center gap-2 px-4 py-2 bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] text-xs font-bold rounded-md cursor-pointer"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />
             <span>{en.reports.print}</span>
@@ -177,22 +177,22 @@ export default function ReportsPage() {
         </div>
 
         {loading ? (
-          <div className="bg-white border border-slate-200 rounded-lg p-8 text-sm text-slate-500">
+          <div className="bg-[#0F172A]/80 border border-[#1E293B] rounded-lg p-8 text-sm text-slate-400">
             {en.common.loading}
           </div>
         ) : error || !report ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-sm text-red-800">
+          <div className="bg-[#EF4444]/15 border border-[#EF4444]/40 rounded-lg p-6 text-sm text-rose-200">
             {error ?? 'Report unavailable.'}
           </div>
         ) : (
           <>
             {/* Executive Summary Metrics */}
-            <section className="bg-white border border-slate-200 rounded-lg p-5 print-break-inside-avoid">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-200">
-                <h2 className="text-base font-semibold text-slate-900">
+            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] print:bg-white print:border-slate-300 rounded-lg p-5 print-break-inside-avoid">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#1E293B] print:border-slate-200">
+                <h2 className="text-base font-semibold text-white print:text-slate-900">
                   {en.reports.metricsTitle}
                 </h2>
-                <span className="text-xs font-mono tabular-nums text-slate-500">
+                <span className="text-xs font-mono tabular-nums text-slate-400 print:text-slate-600">
                   Escalations: {report.metrics.escalations.totalEscalated} ({report.metrics.escalations.resolvedPct}% resolved) · Audit Rows: {report.totalAuditEvents}
                 </span>
               </div>
@@ -200,7 +200,7 @@ export default function ReportsPage() {
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
+                    <tr className="border-b border-[#1E293B] print:border-slate-200 text-xs font-medium text-slate-400 print:text-slate-600">
                       <th className="py-2 pr-4">Severity</th>
                       <th className="py-2 pr-4 text-right">Total</th>
                       <th className="py-2 pr-4 text-right">Acknowledged</th>
@@ -210,10 +210,10 @@ export default function ReportsPage() {
                       <th className="py-2 text-right">SLA Compliance</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                  <tbody className="divide-y divide-[#1E293B]/70 print:divide-slate-200 font-mono tabular-nums text-slate-200 print:text-slate-900">
                     {report.metrics.bySeverity.map((row) => (
                       <tr key={row.severity}>
-                        <td className="py-2.5 pr-4 font-sans font-semibold text-slate-900">
+                        <td className="py-2.5 pr-4 font-sans font-semibold text-white print:text-slate-900">
                           {row.severity}
                         </td>
                         <td className="py-2.5 pr-4 text-right">{row.total}</td>
@@ -225,7 +225,15 @@ export default function ReportsPage() {
                         <td className="py-2.5 pr-4 text-right">
                           {formatDuration(row.mttrSeconds)}
                         </td>
-                        <td className="py-2.5 text-right">
+                        <td
+                          className={`py-2.5 text-right font-semibold ${
+                            row.slaCompliancePct === null
+                              ? 'text-slate-400'
+                              : row.slaCompliancePct >= 80
+                                ? 'text-[#10B981]'
+                                : 'text-[#EF4444]'
+                          }`}
+                        >
                           {row.slaCompliancePct !== null ? `${row.slaCompliancePct}%` : '—'}
                         </td>
                       </tr>
@@ -237,24 +245,24 @@ export default function ReportsPage() {
 
             {/* Peak Occupancy & Task Completion */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <section className="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-5 print-break-inside-avoid">
-                <h2 className="text-base font-semibold text-slate-900 pb-3 border-b border-slate-200">
+              <section className="lg:col-span-7 bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] print:bg-white print:border-slate-300 rounded-lg p-5 print-break-inside-avoid">
+                <h2 className="text-base font-semibold text-white print:text-slate-900 pb-3 border-b border-[#1E293B] print:border-slate-200">
                   {en.reports.peakOccupancyTitle}
                 </h2>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
+                      <tr className="border-b border-[#1E293B] print:border-slate-200 text-xs font-medium text-slate-400 print:text-slate-600">
                         <th className="py-2 pr-3">Zone</th>
                         <th className="py-2 pr-3 text-right">Peak Count</th>
                         <th className="py-2 pr-3 text-right">Peak %</th>
                         <th className="py-2 text-right">Time (IST)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                    <tbody className="divide-y divide-[#1E293B]/70 print:divide-slate-200 font-mono tabular-nums text-slate-200 print:text-slate-900">
                       {report.metrics.peakOccupancyByZone.map((z) => (
                         <tr key={z.zoneId}>
-                          <td className="py-2 pr-3 font-sans font-medium text-slate-900">
+                          <td className="py-2 pr-3 font-sans font-medium text-white print:text-slate-900">
                             {z.zoneName}
                           </td>
                           <td className="py-2 pr-3 text-right">
@@ -263,15 +271,15 @@ export default function ReportsPage() {
                           <td
                             className={`py-2 pr-3 text-right font-semibold ${
                               z.peakOccupancyPct >= 95
-                                ? 'text-[#DC2626]'
+                                ? 'text-[#EF4444]'
                                 : z.peakOccupancyPct >= 80
-                                  ? 'text-[#D97706]'
-                                  : 'text-slate-900'
+                                  ? 'text-[#F59E0B]'
+                                  : 'text-[#10B981]'
                             }`}
                           >
                             {z.peakOccupancyPct}%
                           </td>
-                          <td className="py-2 text-right text-xs text-slate-500">
+                          <td className="py-2 text-right text-xs text-slate-400 print:text-slate-600">
                             {z.peakAt ? formatIST(z.peakAt) : '—'}
                           </td>
                         </tr>
@@ -281,25 +289,25 @@ export default function ReportsPage() {
                 </div>
               </section>
 
-              <section className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-5 space-y-5 print-break-inside-avoid">
+              <section className="lg:col-span-5 bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] print:bg-white print:border-slate-300 rounded-lg p-5 space-y-5 print-break-inside-avoid">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 pb-3 border-b border-slate-200">
+                  <h2 className="text-base font-semibold text-white print:text-slate-900 pb-3 border-b border-[#1E293B] print:border-slate-200">
                     {en.reports.taskCompletionTitle}
                   </h2>
                   <div className="mt-3 space-y-3">
                     {report.metrics.taskCompletionByPhase.map((p) => (
                       <div key={p.phase}>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="font-medium text-slate-800">
+                          <span className="font-medium text-slate-200 print:text-slate-800">
                             {humanizeEnum(p.phase)}
                           </span>
-                          <span className="font-mono tabular-nums text-slate-600">
+                          <span className="font-mono tabular-nums text-slate-400 print:text-slate-600">
                             {p.done}/{p.total} ({p.completionPct}%)
                           </span>
                         </div>
-                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="w-full h-2 bg-slate-800 print:bg-slate-200 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#1D4ED8]"
+                            className="h-full bg-[#00E5FF] print:bg-slate-900"
                             style={{ width: `${p.completionPct}%` }}
                           />
                         </div>
@@ -309,11 +317,11 @@ export default function ReportsPage() {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 mb-2">
+                  <h3 className="text-sm font-semibold text-white print:text-slate-900 mb-2">
                     Alerts by 15-Minute Bucket
                   </h3>
                   {report.metrics.alertsByBucket15m.length === 0 ? (
-                    <p className="text-xs text-slate-500">No alerts triggered during this event.</p>
+                    <p className="text-xs text-slate-400">No alerts triggered during this event.</p>
                   ) : (
                     <div className="h-36 w-full">
                       <ResponsiveContainer width="100%" height="100%">
@@ -323,10 +331,17 @@ export default function ReportsPage() {
                             total: b.total,
                           }))}
                         >
-                          <XAxis dataKey="time" tick={{ fontSize: 11 }} stroke="#64748B" />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="#64748B" />
-                          <Tooltip />
-                          <Bar dataKey="total" fill="#DC2626" radius={[3, 3, 0, 0]} />
+                          <XAxis dataKey="time" tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="#334155" />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="#334155" />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: '#0F172A',
+                              borderColor: '#1E293B',
+                              color: '#F1F5F9',
+                              fontSize: '12px',
+                            }}
+                          />
+                          <Bar dataKey="total" fill="#EF4444" radius={[3, 3, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -336,13 +351,13 @@ export default function ReportsPage() {
             </div>
 
             {/* Chronological Sev-1 and Sev-2 Incident Timelines */}
-            <section className="bg-white border border-slate-200 rounded-lg p-5">
-              <h2 className="text-base font-semibold text-slate-900 pb-3 border-b border-slate-200">
+            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] print:bg-white print:border-slate-300 rounded-lg p-5">
+              <h2 className="text-base font-semibold text-white print:text-slate-900 pb-3 border-b border-[#1E293B] print:border-slate-200">
                 {en.reports.timelineTitle} ({report.majorIncidents.length})
               </h2>
 
               {report.majorIncidents.length === 0 ? (
-                <p className="py-6 text-sm text-slate-500">
+                <p className="py-6 text-sm text-slate-400">
                   No Sev-1 or Sev-2 incidents have been logged for this event.
                 </p>
               ) : (
@@ -350,32 +365,42 @@ export default function ReportsPage() {
                   {report.majorIncidents.map((inc) => (
                     <article
                       key={inc.id}
-                      className="pb-5 border-b border-slate-200 last:border-b-0 print-break-inside-avoid"
+                      className="pb-5 border-b border-[#1E293B] print:border-slate-200 last:border-b-0 print-break-inside-avoid"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">
-                          {inc.severity} · {inc.title}
+                        <h3 className="text-sm font-bold text-white print:text-slate-900">
+                          <span
+                            className={
+                              inc.severity === 'SEV1' ? 'text-[#EF4444]' : 'text-[#F59E0B]'
+                            }
+                          >
+                            {inc.severity}
+                          </span>{' '}
+                          · {inc.title}
                         </h3>
-                        <span className="text-xs font-mono tabular-nums text-slate-500">
+                        <span className="text-xs font-mono tabular-nums text-slate-400 print:text-slate-600">
                           {inc.zoneName} · {humanizeEnum(inc.status)}
                           {inc.escalated ? ` · Escalated L${inc.escalationLevel}` : ''}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 mt-1">
+                      <p className="text-xs text-slate-400 print:text-slate-600 mt-1">
                         Reported by {inc.reporterName} · Assignee: {inc.assigneeName ?? 'Unassigned'}
                         {inc.resolutionNote ? ` · Resolution: ${inc.resolutionNote}` : ''}
                       </p>
 
-                      <ol className="mt-2.5 pl-4 border-l border-slate-200 space-y-1.5 text-xs">
+                      <ol className="mt-2.5 pl-4 border-l border-[#1E293B] print:border-slate-300 space-y-1.5 text-xs">
                         {inc.timeline.map((ev) => (
                           <li key={ev.id} className="flex flex-wrap justify-between gap-2">
-                            <span className="text-slate-800">
-                              <strong className="font-semibold">{humanizeEnum(ev.kind)}</strong> ({ev.actorName})
+                            <span className="text-slate-200 print:text-slate-800">
+                              <strong className="font-semibold text-[#00E5FF] print:text-slate-900">
+                                {humanizeEnum(ev.kind)}
+                              </strong>{' '}
+                              ({ev.actorName})
                               {ev.payload?.reason ? ` — ${ev.payload.reason}` : ''}
                               {ev.payload?.text ? ` — ${ev.payload.text}` : ''}
                               {ev.payload?.resolutionNote ? ` — ${ev.payload.resolutionNote}` : ''}
                             </span>
-                            <span className="font-mono tabular-nums text-slate-500">
+                            <span className="font-mono tabular-nums text-slate-400 print:text-slate-600">
                               {formatIST(ev.at)} IST
                             </span>
                           </li>
@@ -387,14 +412,14 @@ export default function ReportsPage() {
               )}
             </section>
 
-            {/* Paginated Immutable Audit Log (screen interactive) */}
-            <section className="no-print bg-white border border-slate-200 rounded-lg p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+            {/* Paginated Immutable Audit Log */}
+            <section className="no-print bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1E293B]">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">
+                  <h2 className="text-base font-semibold text-white">
                     {en.reports.auditTitle}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-400 mt-0.5">
                     Append-only record of every state change ({audit?.total ?? 0} total entries)
                   </p>
                 </div>
@@ -405,23 +430,31 @@ export default function ReportsPage() {
                     setEntityFilter(e.target.value);
                     setAuditPage(1);
                   }}
-                  className="h-9 px-2.5 text-xs border border-slate-300 rounded-md bg-white"
+                  className="h-9 px-2.5 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
                 >
                   <option value="">All Entities</option>
-                  {['Event', 'Zone', 'StaffAssignment', 'Task', 'CrowdReading', 'Incident', 'IncidentEvent', 'Alert', 'Broadcast'].map(
-                    (ent) => (
-                      <option key={ent} value={ent}>
-                        {ent}
-                      </option>
-                    )
-                  )}
+                  {[
+                    'Event',
+                    'Zone',
+                    'StaffAssignment',
+                    'Task',
+                    'CrowdReading',
+                    'Incident',
+                    'IncidentEvent',
+                    'Alert',
+                    'Broadcast',
+                  ].map((ent) => (
+                    <option key={ent} value={ent}>
+                      {ent}
+                    </option>
+                  ))}
                 </select>
               </div>
 
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 font-medium">
+                    <tr className="border-b border-[#1E293B] text-slate-400 font-medium">
                       <th className="py-2 pr-3">Timestamp (IST)</th>
                       <th className="py-2 pr-3">Actor</th>
                       <th className="py-2 pr-3">Action</th>
@@ -429,15 +462,15 @@ export default function ReportsPage() {
                       <th className="py-2">Entity ID</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#1E293B]/70">
                     {(audit?.items ?? []).map((row) => (
-                      <tr key={row.id}>
-                        <td className="py-2 pr-3 font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                      <tr key={row.id} className="hover:bg-slate-800/40">
+                        <td className="py-2 pr-3 font-mono tabular-nums text-slate-400 whitespace-nowrap">
                           {formatIST(row.at)}
                         </td>
-                        <td className="py-2 pr-3 font-medium text-slate-900">{row.actorName}</td>
-                        <td className="py-2 pr-3 font-mono text-slate-800">{row.action}</td>
-                        <td className="py-2 pr-3 text-slate-600">{row.entity}</td>
+                        <td className="py-2 pr-3 font-medium text-slate-100">{row.actorName}</td>
+                        <td className="py-2 pr-3 font-mono text-[#00E5FF]">{row.action}</td>
+                        <td className="py-2 pr-3 text-slate-300">{row.entity}</td>
                         <td className="py-2 font-mono text-slate-500">{row.entityId}</td>
                       </tr>
                     ))}
@@ -446,7 +479,7 @@ export default function ReportsPage() {
               </div>
 
               {audit && audit.totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between text-xs text-slate-600">
+                <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
                   <span>
                     Page {audit.page} of {audit.totalPages}
                   </span>
@@ -455,7 +488,7 @@ export default function ReportsPage() {
                       type="button"
                       disabled={auditPage <= 1}
                       onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1.5 border border-slate-300 rounded disabled:opacity-40 cursor-pointer"
+                      className="px-3 py-1.5 border border-[#1E293B] bg-[#080C14] text-slate-200 rounded disabled:opacity-40 cursor-pointer"
                     >
                       Previous
                     </button>
@@ -463,7 +496,7 @@ export default function ReportsPage() {
                       type="button"
                       disabled={auditPage >= audit.totalPages}
                       onClick={() => setAuditPage((p) => p + 1)}
-                      className="px-3 py-1.5 border border-slate-300 rounded disabled:opacity-40 cursor-pointer"
+                      className="px-3 py-1.5 border border-[#1E293B] bg-[#080C14] text-slate-200 rounded disabled:opacity-40 cursor-pointer"
                     >
                       Next
                     </button>

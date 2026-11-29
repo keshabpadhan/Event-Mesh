@@ -69,16 +69,76 @@ interface FieldIncident {
   assigneeId: string | null;
 }
 
-const INCIDENT_TYPE_OPTIONS: Array<{ type: IncidentType; label: string; Icon: any }> = [
-  { type: 'MEDICAL', label: 'Medical', Icon: HeartPulse },
-  { type: 'CROWD_SURGE', label: 'Crowd Surge', Icon: Users },
-  { type: 'STAMPEDE_RISK', label: 'Stampede Risk', Icon: AlertOctagon },
-  { type: 'FIGHT_OR_SECURITY', label: 'Security', Icon: Shield },
-  { type: 'FIRE_OR_SMOKE', label: 'Fire / Smoke', Icon: Flame },
-  { type: 'LOST_PERSON', label: 'Lost Person', Icon: UserSearch },
-  { type: 'VENDOR_ISSUE', label: 'Vendor Issue', Icon: Store },
-  { type: 'INFRASTRUCTURE', label: 'Infrastructure', Icon: Wrench },
-  { type: 'OTHER', label: 'Other', Icon: HelpCircle },
+const INCIDENT_TYPE_OPTIONS: Array<{
+  type: IncidentType;
+  label: string;
+  Icon: any;
+  activeCls: string;
+  accentText: string;
+}> = [
+  {
+    type: 'MEDICAL',
+    label: 'Medical',
+    Icon: HeartPulse,
+    activeCls: 'bg-[#EF4444] text-white border-[#EF4444]',
+    accentText: 'text-[#EF4444]',
+  },
+  {
+    type: 'CROWD_SURGE',
+    label: 'Crowd Surge',
+    Icon: Users,
+    activeCls: 'bg-[#F97316] text-[#080C14] border-[#F97316]',
+    accentText: 'text-[#F97316]',
+  },
+  {
+    type: 'STAMPEDE_RISK',
+    label: 'Stampede Risk',
+    Icon: AlertOctagon,
+    activeCls: 'bg-[#EF4444] text-white border-[#EF4444]',
+    accentText: 'text-[#EF4444]',
+  },
+  {
+    type: 'FIGHT_OR_SECURITY',
+    label: 'Security',
+    Icon: Shield,
+    activeCls: 'bg-[#3B82F6] text-white border-[#3B82F6]',
+    accentText: 'text-[#3B82F6]',
+  },
+  {
+    type: 'FIRE_OR_SMOKE',
+    label: 'Fire / Smoke',
+    Icon: Flame,
+    activeCls: 'bg-[#F97316] text-[#080C14] border-[#F97316]',
+    accentText: 'text-[#F97316]',
+  },
+  {
+    type: 'LOST_PERSON',
+    label: 'Lost Person',
+    Icon: UserSearch,
+    activeCls: 'bg-[#00E5FF] text-[#080C14] border-[#00E5FF]',
+    accentText: 'text-[#00E5FF]',
+  },
+  {
+    type: 'VENDOR_ISSUE',
+    label: 'Vendor Issue',
+    Icon: Store,
+    activeCls: 'bg-[#8B5CF6] text-white border-[#8B5CF6]',
+    accentText: 'text-[#8B5CF6]',
+  },
+  {
+    type: 'INFRASTRUCTURE',
+    label: 'Infrastructure',
+    Icon: Wrench,
+    activeCls: 'bg-[#F59E0B] text-[#080C14] border-[#F59E0B]',
+    accentText: 'text-[#F59E0B]',
+  },
+  {
+    type: 'OTHER',
+    label: 'Other',
+    Icon: HelpCircle,
+    activeCls: 'bg-slate-200 text-[#080C14] border-slate-200',
+    accentText: 'text-slate-400',
+  },
 ];
 
 export default function FieldAppPage() {
@@ -99,16 +159,17 @@ export default function FieldAppPage() {
   const [incidents, setIncidents] = useState<FieldIncident[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Report incident state
   const [incType, setIncType] = useState<IncidentType>('MEDICAL');
   const [incSeverity, setIncSeverity] = useState<Severity>('SEV2');
   const [incZoneId, setIncZoneId] = useState<string>('');
   const [incTitle, setIncTitle] = useState('');
   const [incDesc, setIncDesc] = useState('');
-  const [reportBanner, setReportBanner] = useState<{ kind: 'ok' | 'offline' | 'err'; text: string } | null>(null);
+  const [reportBanner, setReportBanner] = useState<{
+    kind: 'ok' | 'offline' | 'err';
+    text: string;
+  } | null>(null);
   const [queuedCount, setQueuedCount] = useState<number>(() => readOfflineQueue().length);
 
-  // Crowd counter state
   const [crowdZoneId, setCrowdZoneId] = useState<string>('');
   const [crowdCount, setCrowdCount] = useState<number>(0);
   const [crowdSavedAt, setCrowdSavedAt] = useState<string | null>(null);
@@ -151,7 +212,6 @@ export default function FieldAppPage() {
     void fetchFieldData();
   }, [fetchFieldData]);
 
-  // Retry offline queued incidents every 10 seconds (AC5.3)
   const flushOfflineQueue = useCallback(async () => {
     const queue = readOfflineQueue();
     if (queue.length === 0) return;
@@ -193,7 +253,6 @@ export default function FieldAppPage() {
     };
   }, [flushOfflineQueue]);
 
-  // Optional GPS nearest-zone helper
   const handleDetectZone = () => {
     if (!navigator.geolocation || zones.length === 0) return;
     navigator.geolocation.getCurrentPosition(
@@ -227,7 +286,6 @@ export default function FieldAppPage() {
       description: incDesc.trim(),
     };
 
-    // Optimistic confirmation (< 1s, AC5.2)
     setReportBanner({ kind: 'ok', text: en.field.confirmed });
     setIncTitle('');
     setIncDesc('');
@@ -316,11 +374,11 @@ export default function FieldAppPage() {
   if (!eventId) return null;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] pb-20">
+    <div className="min-h-screen bg-transparent text-slate-100 pb-20">
       {/* Compact Top App Bar (48px) */}
-      <header className="sticky top-0 z-30 h-12 bg-[#0F172A] text-white px-4 flex items-center justify-between gap-4 border-b border-slate-800">
+      <header className="sticky top-0 z-30 h-12 bg-[#0F172A]/85 backdrop-blur-md text-slate-100 px-4 flex items-center justify-between gap-4 border-b border-[#1E293B]">
         <span
-          className="font-semibold text-sm tracking-tight whitespace-nowrap truncate"
+          className="font-bold text-sm tracking-tight text-[#00E5FF] whitespace-nowrap truncate"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {en.brand}
@@ -330,7 +388,7 @@ export default function FieldAppPage() {
           {(role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR' || role === 'ZONE_LEAD') && (
             <Link
               to={`/command/${eventId}`}
-              className="text-xs font-medium text-blue-300 hover:text-white whitespace-nowrap"
+              className="text-xs font-medium text-[#00E5FF] hover:text-cyan-200 whitespace-nowrap"
             >
               Command
             </Link>
@@ -342,7 +400,7 @@ export default function FieldAppPage() {
               navigate('/login', { replace: true });
             }}
             aria-label="Sign out"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -351,8 +409,8 @@ export default function FieldAppPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-4 space-y-4">
         {queuedCount > 0 && (
-          <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 flex items-center gap-2">
-            <WifiOff className="w-4 h-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+          <div className="p-3 bg-[#F59E0B]/15 border border-[#F59E0B]/40 rounded-lg text-xs text-amber-200 flex items-center gap-2">
+            <WifiOff className="w-4 h-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
             <span>
               {queuedCount} incident report(s) queued offline — retrying every 10s.
             </span>
@@ -361,11 +419,11 @@ export default function FieldAppPage() {
 
         {activeTab === 'board' && (
           <div className="space-y-4">
-            {/* Big Red Report CTA */}
+            {/* Tactical Emergency SOS Report CTA */}
             <button
               type="button"
               onClick={() => setActiveTab('report')}
-              className="w-full min-h-[56px] px-4 py-3.5 bg-[#DC2626] hover:bg-red-700 active:scale-[0.99] text-white font-bold text-base rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-3.5 bg-[#EF4444] hover:bg-rose-500 active:scale-[0.99] text-white font-bold text-base rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <AlertOctagon className="w-5 h-5" aria-hidden="true" />
               <span>{en.field.reportCta}</span>
@@ -373,11 +431,11 @@ export default function FieldAppPage() {
 
             {/* Current Zone Status */}
             {currentZone && (
-              <section className="bg-white border border-slate-200 rounded-lg p-4">
+              <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs text-slate-500">Current Zone</div>
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <div className="text-xs text-slate-400">Current Zone</div>
+                    <h2 className="text-base font-semibold text-white">
                       {currentZone.zoneName}
                     </h2>
                   </div>
@@ -385,19 +443,19 @@ export default function FieldAppPage() {
                     <div
                       className={`text-xl font-bold ${
                         currentZone.band === 'CRITICAL'
-                          ? 'text-[#DC2626]'
+                          ? 'text-[#EF4444]'
                           : currentZone.band === 'WARN'
-                            ? 'text-[#D97706]'
+                            ? 'text-[#F59E0B]'
                             : currentZone.band === 'STALE'
-                              ? 'text-[#64748B]'
-                              : 'text-[#16A34A]'
+                              ? 'text-slate-400'
+                              : 'text-[#10B981]'
                       }`}
                     >
                       {currentZone.band === 'STALE'
                         ? 'Stale'
                         : `${Math.round(currentZone.occupancyPct)}%`}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-slate-400">
                       {currentZone.count} / {currentZone.capacity}
                     </div>
                   </div>
@@ -406,18 +464,18 @@ export default function FieldAppPage() {
             )}
 
             {/* Open Incidents Assigned to Me */}
-            <section className="bg-white border border-slate-200 rounded-lg p-4">
-              <h2 className="text-sm font-semibold text-slate-900 pb-2 border-b border-slate-200">
+            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4">
+              <h2 className="text-sm font-semibold text-white pb-2 border-b border-[#1E293B]">
                 My Assigned Incidents ({myIncidents.length})
               </h2>
               {loading ? (
-                <p className="py-4 text-xs text-slate-500">{en.common.loading}</p>
+                <p className="py-4 text-xs text-slate-400">{en.common.loading}</p>
               ) : myIncidents.length === 0 ? (
-                <p className="py-4 text-xs text-slate-500">
+                <p className="py-4 text-xs text-slate-400">
                   No open incidents currently assigned to you.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100 mt-1">
+                <ul className="divide-y divide-[#1E293B] mt-1">
                   {myIncidents.map((inc) => (
                     <li key={inc.id} className="py-2.5">
                       <Link
@@ -425,14 +483,25 @@ export default function FieldAppPage() {
                         className="min-h-[44px] flex items-center justify-between gap-2"
                       >
                         <div>
-                          <div className="text-sm font-medium text-slate-900">
+                          <div className="text-sm font-medium text-slate-100">
                             {inc.title}
                           </div>
-                          <div className="text-xs text-slate-500">
-                            {inc.severity} · {inc.zoneName} · {humanizeEnum(inc.status)}
+                          <div className="text-xs text-slate-400">
+                            <span
+                              className={
+                                inc.severity === 'SEV1'
+                                  ? 'text-[#EF4444] font-semibold'
+                                  : inc.severity === 'SEV2'
+                                    ? 'text-[#F59E0B] font-semibold'
+                                    : 'text-slate-300'
+                              }
+                            >
+                              {inc.severity}
+                            </span>{' '}
+                            · {inc.zoneName} · {humanizeEnum(inc.status)}
                           </div>
                         </div>
-                        <span className="text-xs font-medium text-blue-700 shrink-0">
+                        <span className="text-xs font-medium text-[#00E5FF] shrink-0">
                           Details
                         </span>
                       </Link>
@@ -442,15 +511,15 @@ export default function FieldAppPage() {
               )}
             </section>
 
-            {/* Assigned Tasks (Large Checkboxes >= 44px) */}
-            <section className="bg-white border border-slate-200 rounded-lg p-4">
-              <h2 className="text-sm font-semibold text-slate-900 pb-2 border-b border-slate-200">
+            {/* Assigned Tasks */}
+            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4">
+              <h2 className="text-sm font-semibold text-white pb-2 border-b border-[#1E293B]">
                 My Tasks ({myTasks.length})
               </h2>
               {myTasks.length === 0 ? (
-                <p className="py-4 text-xs text-slate-500">No tasks assigned directly to you.</p>
+                <p className="py-4 text-xs text-slate-400">No tasks assigned directly to you.</p>
               ) : (
-                <ul className="divide-y divide-slate-100 mt-1">
+                <ul className="divide-y divide-[#1E293B] mt-1">
                   {myTasks.map((t) => {
                     const done = t.status === 'DONE';
                     return (
@@ -462,26 +531,28 @@ export default function FieldAppPage() {
                         >
                           {done ? (
                             <CheckSquare
-                              className="w-6 h-6 text-[#16A34A] shrink-0 mt-0.5"
+                              className="w-6 h-6 text-[#10B981] shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
                           ) : (
                             <Square
-                              className="w-6 h-6 text-slate-400 shrink-0 mt-0.5"
+                              className="w-6 h-6 text-slate-500 shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
                           )}
                           <div className="min-w-0">
                             <div
                               className={`text-sm font-medium ${
-                                done ? 'line-through text-slate-400' : 'text-slate-900'
+                                done ? 'line-through text-slate-500' : 'text-slate-100'
                               }`}
                             >
                               {t.title}
                             </div>
-                            <div className="text-xs text-slate-500 mt-0.5">
+                            <div className="text-xs text-slate-400 mt-0.5">
                               {humanizeEnum(t.phase)} · {t.zoneName ?? 'Venue-wide'}
-                              {t.overdue && !done ? ' · Overdue' : ''}
+                              {t.overdue && !done ? (
+                                <span className="text-[#F59E0B] font-medium"> · Overdue</span>
+                              ) : null}
                             </div>
                           </div>
                         </button>
@@ -495,9 +566,9 @@ export default function FieldAppPage() {
         )}
 
         {activeTab === 'report' && (
-          <section className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
-            <h1 className="text-lg font-bold text-slate-900">Report Incident</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+          <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4 sm:p-6">
+            <h1 className="text-lg font-bold text-white">Report Incident</h1>
+            <p className="text-xs text-slate-400 mt-0.5">
               Select incident type, severity, and zone for immediate dispatch.
             </p>
 
@@ -505,10 +576,10 @@ export default function FieldAppPage() {
               <div
                 className={`mt-4 p-3 rounded-md border text-sm font-medium ${
                   reportBanner.kind === 'ok'
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    ? 'bg-[#10B981]/15 border-[#10B981]/40 text-emerald-200'
                     : reportBanner.kind === 'offline'
-                      ? 'bg-amber-50 border-amber-300 text-amber-900'
-                      : 'bg-red-50 border-red-200 text-red-800'
+                      ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-amber-200'
+                      : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-rose-200'
                 }`}
               >
                 {reportBanner.text}
@@ -516,26 +587,29 @@ export default function FieldAppPage() {
             )}
 
             <form onSubmit={handleSubmitIncident} className="mt-4 space-y-5">
-              {/* Type Icon Grid */}
+              {/* Tactical Color-Coded Type Grid */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-2">
+                <label className="block text-xs font-semibold text-slate-300 mb-2">
                   Incident Type
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {INCIDENT_TYPE_OPTIONS.map(({ type, label, Icon }) => {
+                  {INCIDENT_TYPE_OPTIONS.map(({ type, label, Icon, activeCls, accentText }) => {
                     const selected = incType === type;
                     return (
                       <button
                         key={type}
                         type="button"
                         onClick={() => setIncType(type)}
-                        className={`min-h-[60px] p-2 rounded-md border flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`min-h-[60px] p-2 rounded-md border flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
                           selected
-                            ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                            ? activeCls
+                            : 'bg-[#080C14] text-slate-200 border-[#1E293B] hover:border-slate-600'
                         }`}
                       >
-                        <Icon className="w-5 h-5" aria-hidden="true" />
+                        <Icon
+                          className={`w-5 h-5 ${selected ? '' : accentText}`}
+                          aria-hidden="true"
+                        />
                         <span className="text-center leading-tight">{label}</span>
                       </button>
                     );
@@ -545,15 +619,27 @@ export default function FieldAppPage() {
 
               {/* 3 Large Severity Buttons */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-2">
+                <label className="block text-xs font-semibold text-slate-300 mb-2">
                   Severity
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { value: 'SEV1', label: 'SEV-1 Critical', activeCls: 'bg-[#DC2626] text-white border-[#DC2626]' },
-                      { value: 'SEV2', label: 'SEV-2 High', activeCls: 'bg-[#D97706] text-white border-[#D97706]' },
-                      { value: 'SEV3', label: 'SEV-3 Minor', activeCls: 'bg-[#1D4ED8] text-white border-[#1D4ED8]' },
+                      {
+                        value: 'SEV1',
+                        label: 'SEV-1 Critical',
+                        activeCls: 'bg-[#EF4444] text-white border-[#EF4444]',
+                      },
+                      {
+                        value: 'SEV2',
+                        label: 'SEV-2 High',
+                        activeCls: 'bg-[#F59E0B] text-[#080C14] border-[#F59E0B]',
+                      },
+                      {
+                        value: 'SEV3',
+                        label: 'SEV-3 Minor',
+                        activeCls: 'bg-[#3B82F6] text-white border-[#3B82F6]',
+                      },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -563,7 +649,7 @@ export default function FieldAppPage() {
                       className={`min-h-[48px] px-2 rounded-md border text-xs font-bold transition-colors cursor-pointer ${
                         incSeverity === opt.value
                           ? opt.activeCls
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          : 'bg-[#080C14] text-slate-300 border-[#1E293B] hover:border-slate-600'
                       }`}
                     >
                       {opt.label}
@@ -576,7 +662,7 @@ export default function FieldAppPage() {
               <div>
                 <label
                   htmlFor="field-zone"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
                 >
                   Zone
                 </label>
@@ -586,7 +672,7 @@ export default function FieldAppPage() {
                     required
                     value={incZoneId}
                     onChange={(e) => setIncZoneId(e.target.value)}
-                    className="flex-1 min-h-[44px] px-3 text-sm border border-slate-300 rounded-md bg-white"
+                    className="flex-1 min-h-[44px] px-3 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
                   >
                     {zones.map((z) => (
                       <option key={z.zoneId} value={z.zoneId}>
@@ -597,7 +683,7 @@ export default function FieldAppPage() {
                   <button
                     type="button"
                     onClick={handleDetectZone}
-                    className="min-h-[44px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-md inline-flex items-center gap-1 text-xs font-medium cursor-pointer shrink-0"
+                    className="min-h-[44px] px-3 bg-slate-800 hover:bg-slate-700 text-[#00E5FF] border border-[#1E293B] rounded-md inline-flex items-center gap-1 text-xs font-medium cursor-pointer shrink-0"
                   >
                     <MapPin className="w-4 h-4" aria-hidden="true" />
                     <span>GPS</span>
@@ -605,11 +691,11 @@ export default function FieldAppPage() {
                 </div>
               </div>
 
-              {/* One-line Title & Optional Notes */}
+              {/* Short Description */}
               <div>
                 <label
                   htmlFor="field-title"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
                 >
                   Short Description
                 </label>
@@ -620,13 +706,13 @@ export default function FieldAppPage() {
                   value={incTitle}
                   onChange={(e) => setIncTitle(e.target.value)}
                   placeholder="e.g., Attendee fainted near north counter"
-                  className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-md"
+                  className="w-full min-h-[44px] px-3 text-sm bg-[#080C14] text-slate-100 placeholder:text-slate-500 border border-[#1E293B] rounded-md focus:outline-none focus:ring-2 focus:ring-[#00E5FF]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[52px] bg-[#DC2626] hover:bg-red-700 text-white font-bold text-sm rounded-md cursor-pointer"
+                className="w-full min-h-[52px] bg-[#EF4444] hover:bg-rose-500 text-white font-bold text-sm rounded-md cursor-pointer"
               >
                 {en.field.submitIncident}
               </button>
@@ -635,10 +721,10 @@ export default function FieldAppPage() {
         )}
 
         {activeTab === 'crowd' && canSubmitCrowd && (
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-5">
+          <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-5 space-y-5">
             <div>
-              <h1 className="text-lg font-bold text-slate-900">Manual Crowd Counter</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-lg font-bold text-white">Manual Crowd Counter</h1>
+              <p className="text-xs text-slate-400 mt-0.5">
                 Adjust headcount and save a MANUAL reading for live occupancy alerts.
               </p>
             </div>
@@ -646,7 +732,7 @@ export default function FieldAppPage() {
             <div>
               <label
                 htmlFor="crowd-zone-select"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-slate-300 mb-1.5"
               >
                 Zone
               </label>
@@ -662,7 +748,7 @@ export default function FieldAppPage() {
                     setCrowdSavedAt(found.lastReadingAt);
                   }
                 }}
-                className="w-full min-h-[44px] px-3 text-sm border border-slate-300 rounded-md bg-white"
+                className="w-full min-h-[44px] px-3 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
               >
                 {zones.map((z) => (
                   <option key={z.zoneId} value={z.zoneId}>
@@ -672,17 +758,17 @@ export default function FieldAppPage() {
               </select>
             </div>
 
-            <div className="p-5 bg-slate-50 border border-slate-200 rounded-lg text-center">
-              <div className="text-4xl font-bold font-mono tabular-nums text-slate-900">
+            <div className="p-5 bg-[#080C14] border border-[#1E293B] rounded-lg text-center">
+              <div className="text-4xl font-bold font-mono tabular-nums text-[#00E5FF]">
                 {crowdCount.toLocaleString()}
               </div>
               {activeCrowdZone && (
-                <div className="mt-1 text-xs font-mono tabular-nums text-slate-600">
+                <div className="mt-1 text-xs font-mono tabular-nums text-slate-300">
                   {Math.round((crowdCount / activeCrowdZone.capacity) * 100)}% of{' '}
                   {activeCrowdZone.capacity.toLocaleString()} capacity
                 </div>
               )}
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="mt-1 text-xs text-slate-400">
                 Last updated: {formatISTTimeOnly(crowdSavedAt)} IST
               </div>
             </div>
@@ -693,7 +779,7 @@ export default function FieldAppPage() {
                   key={delta}
                   type="button"
                   onClick={() => setCrowdCount((c) => Math.max(0, c + delta))}
-                  className="min-h-[52px] bg-white hover:bg-slate-100 border border-slate-300 rounded-md font-mono font-bold text-base text-slate-900 cursor-pointer"
+                  className="min-h-[52px] bg-[#080C14] hover:bg-slate-800 border border-[#1E293B] rounded-md font-mono font-bold text-base text-slate-100 cursor-pointer"
                 >
                   {delta > 0 ? `+${delta}` : delta}
                 </button>
@@ -703,13 +789,13 @@ export default function FieldAppPage() {
             <button
               type="button"
               onClick={() => void handleSaveCrowdReading()}
-              className="w-full min-h-[52px] bg-[#1D4ED8] hover:bg-blue-800 text-white font-semibold text-sm rounded-md cursor-pointer"
+              className="w-full min-h-[52px] bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] font-bold text-sm rounded-md cursor-pointer"
             >
               {en.field.saveReading}
             </button>
 
             {crowdStatusMsg && (
-              <p className="text-sm font-medium text-slate-800 text-center">
+              <p className="text-sm font-medium text-[#10B981] text-center">
                 {crowdStatusMsg}
               </p>
             )}
@@ -717,10 +803,10 @@ export default function FieldAppPage() {
         )}
       </main>
 
-      {/* Fixed Thumb-Zone Bottom Tab Bar (56px, combined sticky chrome <= 15% mobile height) */}
+      {/* Fixed Thumb-Zone Bottom Tab Bar (56px) */}
       <nav
         aria-label="Field navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 h-14 bg-white border-t border-slate-200"
+        className="fixed bottom-0 left-0 right-0 z-40 h-14 bg-[#0F172A]/95 backdrop-blur-md border-t border-[#1E293B]"
       >
         <div
           className={`max-w-4xl mx-auto h-full grid ${
@@ -731,7 +817,7 @@ export default function FieldAppPage() {
             type="button"
             onClick={() => setActiveTab('board')}
             className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
-              activeTab === 'board' ? 'text-[#1D4ED8]' : 'text-slate-600'
+              activeTab === 'board' ? 'text-[#00E5FF]' : 'text-slate-400'
             }`}
           >
             <ClipboardList className="w-5 h-5" aria-hidden="true" />
@@ -742,7 +828,7 @@ export default function FieldAppPage() {
             type="button"
             onClick={() => setActiveTab('report')}
             className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
-              activeTab === 'report' ? 'text-[#DC2626]' : 'text-slate-600'
+              activeTab === 'report' ? 'text-[#EF4444]' : 'text-slate-400'
             }`}
           >
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
@@ -754,7 +840,7 @@ export default function FieldAppPage() {
               type="button"
               onClick={() => setActiveTab('crowd')}
               className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
-                activeTab === 'crowd' ? 'text-[#1D4ED8]' : 'text-slate-600'
+                activeTab === 'crowd' ? 'text-[#00E5FF]' : 'text-slate-400'
               }`}
             >
               <Users className="w-5 h-5" aria-hidden="true" />

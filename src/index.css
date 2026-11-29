@@ -4,18 +4,35 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-kinetix-bg: #080C14;
+  --color-kinetix-surface: #0F172A;
+  --color-kinetix-border: #1E293B;
+  --color-kinetix-cyan: #00E5FF;
+  --color-kinetix-crimson: #EF4444;
+  --color-kinetix-amber: #F59E0B;
+  --color-kinetix-emerald: #10B981;
+  --color-kinetix-cobalt: #3B82F6;
+
+  --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-sonar: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #F8FAFC;
-    color: #0F172A;
+    background-color: #080C14;
+    color: #F1F5F9;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -23,10 +40,153 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Dark tactical styling for Leaflet controls & tooltips */
+.leaflet-container {
+  background: #080C14 !important;
+  font-family: var(--font-sans) !important;
+  z-index: 1;
+}
+
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.leaflet-bar {
+  border: 1px solid #1E293B !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+.leaflet-bar a {
+  background-color: #0F172A !important;
+  color: #E2E8F0 !important;
+  border-bottom: 1px solid #1E293B !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: #1E293B !important;
+  color: #00E5FF !important;
+}
+
+.leaflet-tooltip {
+  background-color: #0F172A !important;
+  border: 1px solid #1E293B !important;
+  color: #F1F5F9 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  font-size: 12px !important;
+}
+
+.leaflet-tooltip-top::before {
+  border-top-color: #1E293B !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(8, 12, 20, 0.8) !important;
+  color: #94A3B8 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #00E5FF !important;
+}
+
+.kinetix-map-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+@keyframes kinetix-sonar {
+  0% {
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.kinetix-sonar-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  animation: kinetix-sonar 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+/* Smooth Spline-inspired animated mesh gradient motion */
+@keyframes kinetix-drift-1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(7%, 6%, 0) scale(1.1);
+  }
+}
+
+@keyframes kinetix-drift-2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-6%, -7%, 0) scale(0.95);
+  }
+}
+
+@keyframes kinetix-drift-3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-8%, 5%, 0) scale(1.12);
+  }
+}
+
+@keyframes kinetix-drift-4 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  50% {
+    transform: translate3d(6%, -8%, 0) scale(1.08);
+  }
+}
+
+.kinetix-orb-1 {
+  animation: kinetix-drift-1 18s ease-in-out infinite;
+}
+
+.kinetix-orb-2 {
+  animation: kinetix-drift-2 22s ease-in-out infinite;
+}
+
+.kinetix-orb-3 {
+  animation: kinetix-drift-3 20s ease-in-out infinite;
+}
+
+.kinetix-orb-4 {
+  animation: kinetix-drift-4 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinetix-orb-1,
+  .kinetix-orb-2,
+  .kinetix-orb-3,
+  .kinetix-orb-4 {
+    animation: none;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;
     margin: 12mm;
+  }
+
+  html {
+    color-scheme: light;
   }
 
   body {
