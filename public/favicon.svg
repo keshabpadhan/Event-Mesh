@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111C33" />
+      <stop offset="100%" stop-color="#050810" />
+    </linearGradient>
+    <linearGradient id="rim" x1="32" y1="0" x2="32" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.7" />
+    </linearGradient>
+    <linearGradient id="facet-top" x1="16" y1="14" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CFFAFE" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="facet-mid" x1="16" y1="24" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="facet-bot" x1="16" y1="34" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0891B2" />
+      <stop offset="100%" stop-color="#0369A1" />
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="16" fill="url(#bg)" />
+  <rect x="1.25" y="1.25" width="61.5" height="61.5" rx="14.75" stroke="url(#rim)" stroke-width="1.5" />
+
+  <!-- Layered isometric mesh chevrons -->
+  <path d="M32 13L49 22.5L32 32L15 22.5L32 13Z" fill="url(#facet-top)" />
+  <path d="M15 31.5L32 41L49 31.5L49 37L32 46.5L15 37V31.5Z" fill="url(#facet-mid)" />
+  <path d="M15 41.5L32 51L49 41.5L49 46.5L32 56L15 46.5V41.5Z" fill="url(#facet-bot)" opacity="0.9" />
+</svg>

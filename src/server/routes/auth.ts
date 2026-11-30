@@ -12,13 +12,14 @@ import {
   verifyPin,
 } from '../../lib/auth';
 import { logStructured } from '../../lib/logger';
-import { DEMO_EVENT_ID, DEMO_USERS, DEMO_ZONES } from '../../../prisma/seed';
+import { DEMO_EVENT_ID, DEMO_USERS, DEMO_ZONES, SOA_FEST_ZONES } from '../../../prisma/seed';
 
 const router = Router();
 
 const loginSchema = z.object({
   phone: z.string().trim().min(4).max(32),
   pin: z.string().trim().regex(/^\d{4}$/, 'PIN must be exactly 4 digits'),
+  eventId: z.string().trim().min(1).optional(),
 });
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -112,7 +113,7 @@ router.post('/login', async (req, res) => {
 
   return res.status(200).json({
     user: authUser,
-    landingRoute: getDefaultLandingRoute(authUser),
+    landingRoute: getDefaultLandingRoute(authUser, parsed.data.eventId),
     token,
   });
 });
@@ -130,14 +131,49 @@ router.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
   });
 });
 
-router.get('/demo-accounts', async (_req, res) => {
-  const demoEvent = await prisma.event.findUnique({ where: { id: DEMO_EVENT_ID } });
-  if (!demoEvent) {
-    return res.status(200).json({ accounts: [] });
+router.get('/demo-accounts', async (req, res) => {
+  const events = await prisma.event.findMany({
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, name: true, venue: true },
+  });
+  if (events.length === 0) {
+    return res.status(200).json({ events: [], accounts: [] });
   }
-  const zoneMap = new Map<string, string>(DEMO_ZONES.map((z) => [z.id, z.name]));
+
+  const requestedEventId = typeof req.query.eventId === 'string' ? req.query.eventId : undefined;
+  const selectedEvent =
+    events.find((e) => e.id === requestedEventId) ??
+    events.find((e) => e.id === DEMO_EVENT_ID) ??
+    events[0];
+
+  const assignments = await prisma.staffAssignment.findMany({
+    where: { eventId: selectedEvent.id },
+    include: { user: true, zone: true },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  if (assignments.length > 0) {
+    return res.status(200).json({
+      eventId: selectedEvent.id,
+      eventName: selectedEvent.name,
+      events,
+      accounts: assignments.map((a) => ({
+        name: a.user.name,
+        phone: a.user.phone,
+        role: a.role,
+        zoneName: a.zone?.name ?? 'All Zones',
+      })),
+    });
+  }
+
+  const zoneMap = new Map<string, string>([
+    ...DEMO_ZONES.map((z) => [z.id, z.name] as const),
+    ...SOA_FEST_ZONES.map((z) => [z.id, z.name] as const),
+  ]);
   return res.status(200).json({
-    eventName: demoEvent.name,
+    eventId: selectedEvent.id,
+    eventName: selectedEvent.name,
+    events,
     accounts: DEMO_USERS.map((u) => ({
       name: u.name,
       phone: u.phone,

@@ -382,10 +382,13 @@ export function canPerformAction(
   }
 }
 
-export function getDefaultLandingRoute(user: AuthenticatedUser): string {
-  const firstAssignment = user.assignments[0];
-  if (!firstAssignment) return '/login';
-  const eventId = firstAssignment.eventId;
+export function getDefaultLandingRoute(user: AuthenticatedUser, preferredEventId?: string): string {
+  const preferredAssignment = preferredEventId
+    ? user.assignments.find((a) => a.eventId === preferredEventId)
+    : undefined;
+  const targetAssignment = preferredAssignment ?? user.assignments[0];
+  if (!targetAssignment) return '/login';
+  const eventId = targetAssignment.eventId;
   const role = getPrimaryEventRole(user, eventId);
   if (role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR') {
     return `/command/${eventId}`;

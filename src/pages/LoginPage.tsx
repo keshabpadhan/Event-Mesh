@@ -21,6 +21,17 @@ interface DemoAccount {
   zoneName: string | null;
 }
 
+interface DemoEventOption {
+  id: string;
+  name: string;
+  venue: string;
+}
+
+const SHORT_EVENT_NAMES: Record<string, string> = {
+  evt_bhubaneswar_2025: 'Cultural Fest 2025',
+  evt_soa_iter_fest_2025: 'SOA ITER Fest',
+};
+
 export default function LoginPage() {
   const { user, landingRoute, login } = useAuth();
   const navigate = useNavigate();
@@ -31,6 +42,8 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
+  const [demoEvents, setDemoEvents] = useState<DemoEventOption[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [demoEventName, setDemoEventName] = useState<string>('');
   const [staffOpen, setStaffOpen] = useState(false);
 
@@ -41,13 +54,25 @@ export default function LoginPage() {
   }, [user, landingRoute, navigate]);
 
   useEffect(() => {
-    apiRequest<{ eventName?: string; accounts: DemoAccount[] }>('/api/auth/demo-accounts')
+    const query = selectedEventId ? `?eventId=${encodeURIComponent(selectedEventId)}` : '';
+    apiRequest<{
+      eventId?: string;
+      eventName?: string;
+      events?: DemoEventOption[];
+      accounts: DemoAccount[];
+    }>(`/api/auth/demo-accounts${query}`)
       .then((res) => {
         setDemoAccounts(res.accounts || []);
         setDemoEventName(res.eventName || '');
+        if (res.events && res.events.length > 0) {
+          setDemoEvents(res.events);
+        }
+        if (!selectedEventId && res.eventId) {
+          setSelectedEventId(res.eventId);
+        }
       })
       .catch(() => undefined);
-  }, []);
+  }, [selectedEventId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,7 +80,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const normalizedPhone = phone.replace(/\s+/g, '');
-      const res = await login(normalizedPhone, pin.trim());
+      const res = await login(normalizedPhone, pin.trim(), selectedEventId || undefined);
       navigate(res.landingRoute, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -115,6 +140,37 @@ export default function LoginPage() {
               {en.login.subtitle}
             </p>
           </header>
+
+          {demoEvents.length > 1 && (
+            <div
+              role="tablist"
+              aria-label="Select event"
+              className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#070B12]/80 border border-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] shrink-0"
+            >
+              {demoEvents.map((ev) => {
+                const active = ev.id === selectedEventId;
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setSelectedEventId(ev.id);
+                      setError(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 truncate cursor-pointer ${
+                      active
+                        ? 'bg-gradient-to-b from-[#06B6D4]/22 to-[#06B6D4]/[0.07] text-white ring-1 ring-[#06B6D4]/45 shadow-[0_2px_10px_rgba(6,182,212,0.18)]'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    {SHORT_EVENT_NAMES[ev.id] ?? ev.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-3 shrink-0">
             {/* COMPONENT: input-field-icon (Phone Number) */}
@@ -229,8 +285,8 @@ export default function LoginPage() {
               className={`${staffOpen ? 'flex' : 'hidden'} flex-col min-h-0 rounded-xl bg-[#080C14] border border-white/10 overflow-hidden`}
             >
               <div className="px-4 py-2 border-b border-white/5 flex items-center justify-between gap-2 shrink-0">
-                <span className="font-body text-xs text-slate-400" data-design-text-token="body-sm">{demoEventName || 'Event Mesh Operations'}</span>
-                <span className="font-mono text-[10px] font-medium text-[#06B6D4] tabular-nums">{demoAccounts.length || 13} Active</span>
+                <span className="font-body text-xs text-slate-400 truncate" data-design-text-token="body-sm">{demoEventName || 'Event Mesh Operations'}</span>
+                <span className="font-mono text-[10px] font-medium text-[#06B6D4] tabular-nums shrink-0">{demoAccounts.length} Active</span>
               </div>
               <div className="flex-1 min-h-0 max-h-44 overflow-y-auto">
                 {/* COMPONENT: table-selectable */}

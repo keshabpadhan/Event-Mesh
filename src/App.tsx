@@ -1,7 +1,8 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AmbientGradientBackground } from './components/AmbientGradientBackground';
+import { TopNav } from './components/TopNav';
 import LoginPage from './pages/LoginPage';
 
 // Code-split routes so Field App bundle stays lightweight (<300 KB gzipped)
@@ -26,6 +27,28 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function EventLayout() {
+  const { eventId } = useParams<{ eventId: string }>();
+  if (!eventId) return <Navigate to="/login" replace />;
+
+  return (
+    <ProtectedRoute>
+      <div className="min-h-screen flex flex-col bg-transparent text-slate-100 print:bg-white print:text-slate-900">
+        <TopNav eventId={eventId} />
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-sm text-slate-300">
+              Loading view...
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
+      </div>
+    </ProtectedRoute>
+  );
+}
+
 function RootRedirect() {
   const { user, landingRoute, loading } = useAuth();
   if (loading) {
@@ -45,59 +68,29 @@ export default function App() {
         <AmbientGradientBackground />
         <div className="relative z-10 min-h-screen">
           <BrowserRouter>
-            <Suspense
-              fallback={
-                <div className="min-h-screen flex items-center justify-center text-sm text-slate-300">
-                  Loading view...
-                </div>
-              }
-            >
-              <Routes>
-                <Route path="/" element={<RootRedirect />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route
-                  path="/command/:eventId"
-                  element={
-                    <ProtectedRoute>
-                      <CommandCenterPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/command/:eventId/incidents/:id"
-                  element={
-                    <ProtectedRoute>
-                      <IncidentDetailPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/plan/:eventId"
-                  element={
-                    <ProtectedRoute>
-                      <PlanBoardPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/field/:eventId"
-                  element={
-                    <ProtectedRoute>
-                      <FieldAppPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/reports/:eventId"
-                  element={
-                    <ProtectedRoute>
-                      <ReportsPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="*" element={<RootRedirect />} />
-              </Routes>
-            </Suspense>
+            <Routes>
+              <Route path="/" element={<RootRedirect />} />
+              <Route path="/login" element={<LoginPage />} />
+
+              <Route path="/command/:eventId" element={<EventLayout />}>
+                <Route index element={<CommandCenterPage />} />
+                <Route path="incidents/:id" element={<IncidentDetailPage />} />
+              </Route>
+
+              <Route path="/plan/:eventId" element={<EventLayout />}>
+                <Route index element={<PlanBoardPage />} />
+              </Route>
+
+              <Route path="/field/:eventId" element={<EventLayout />}>
+                <Route index element={<FieldAppPage />} />
+              </Route>
+
+              <Route path="/reports/:eventId" element={<EventLayout />}>
+                <Route index element={<ReportsPage />} />
+              </Route>
+
+              <Route path="*" element={<RootRedirect />} />
+            </Routes>
           </BrowserRouter>
         </div>
       </div>

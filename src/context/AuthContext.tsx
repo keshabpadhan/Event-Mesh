@@ -22,7 +22,7 @@ interface AuthContextValue {
   landingRoute: string;
   loading: boolean;
   refreshAuth: () => Promise<void>;
-  login: (phone: string, pin: string) => Promise<{ user: SessionUser; landingRoute: string }>;
+  login: (phone: string, pin: string, eventId?: string) => Promise<{ user: SessionUser; landingRoute: string }>;
   logout: () => Promise<void>;
   getEventRole: (eventId: string) => Role | null;
 }
@@ -62,10 +62,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshAuth();
   }, [refreshAuth]);
 
-  const login = useCallback(async (phone: string, pin: string) => {
+  const login = useCallback(async (phone: string, pin: string, eventId?: string) => {
     const res = await apiRequest<{ user: SessionUser; landingRoute: string }>(
       '/api/auth/login',
-      { method: 'POST', body: { phone, pin } }
+      { method: 'POST', body: { phone, pin, ...(eventId ? { eventId } : {}) } }
     );
     setUser(res.user);
     setLandingRoute(res.landingRoute);
