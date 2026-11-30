@@ -126,7 +126,7 @@ const BAND_META: Record<
     textClass: 'text-[#10B981]',
     barClass: 'bg-[#10B981]',
     borderClass: 'border-[#1E293B]',
-    bgClass: 'bg-[#080C14]/70 hover:bg-slate-900/90',
+    bgClass: 'bg-slate-800/60 hover:bg-slate-900/80',
     Icon: CheckCircle2,
   },
   WARN: {
@@ -134,7 +134,7 @@ const BAND_META: Record<
     textClass: 'text-[#F59E0B]',
     barClass: 'bg-[#F59E0B]',
     borderClass: 'border-[#F59E0B]/50',
-    bgClass: 'bg-[#F59E0B]/10 hover:bg-[#F59E0B]/15',
+    bgClass: 'bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20',
     Icon: AlertTriangle,
   },
   CRITICAL: {
@@ -142,7 +142,7 @@ const BAND_META: Record<
     textClass: 'text-[#EF4444]',
     barClass: 'bg-[#EF4444]',
     borderClass: 'border-[#EF4444]/60',
-    bgClass: 'bg-[#EF4444]/10 hover:bg-[#EF4444]/15',
+    bgClass: 'bg-[#EF4444]/10 hover:bg-[#EF4444]/20',
     Icon: AlertOctagon,
   },
   STALE: {
@@ -150,7 +150,7 @@ const BAND_META: Record<
     textClass: 'text-slate-400',
     barClass: 'bg-slate-500',
     borderClass: 'border-[#1E293B]',
-    bgClass: 'bg-[#080C14]/50 hover:bg-slate-900/70',
+    bgClass: 'bg-slate-800/40 hover:bg-slate-900/60',
     Icon: Clock,
   },
 };
@@ -405,41 +405,40 @@ export default function CommandCenterPage() {
 
   return (
     <AppShell eventId={eventId}>
-      <div className="space-y-5">
+      <div className="space-y-6">
         {/* Page Header */}
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight text-balance">
               {eventInfo?.name ?? en.command.title}
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+            <p className="font-body text-sm text-slate-400 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span>{eventInfo?.venue ?? 'Live Operations'}</span>
-              <span>·</span>
+              <span className="w-px h-3.5 bg-slate-700" aria-hidden="true" />
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className={`w-2 h-2 rounded-full ${
-                    connected ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
-                  }`}
+                  className={`w-2 h-2 rounded-full ${connected ? 'bg-[#10B981] shadow-[0_0_8px_#10B981]' : 'bg-[#F59E0B] animate-pulse'}`}
                   aria-hidden="true"
                 />
-                <span className={connected ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                <span className={connected ? 'text-[#10B981] font-medium' : 'text-[#F59E0B] font-medium'}>
                   {connected ? 'Live stream active' : 'Reconnecting stream...'}
                 </span>
               </span>
             </p>
           </div>
-          <div className="flex items-center gap-3 text-xs text-[#00E5FF] font-mono tabular-nums">
-            <span>IST {formatISTTimeOnly(new Date(nowMs))}</span>
+          <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 font-mono tabular-nums text-sm shadow-lg">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">IST</span>
+            <span className="text-[#06B6D4] font-semibold">{formatISTTimeOnly(new Date(nowMs))}</span>
           </div>
-        </div>
+        </header>
 
         {error && (
-          <div className="p-4 bg-[#EF4444]/15 border border-[#EF4444]/40 rounded-lg text-sm text-rose-200 flex items-center justify-between gap-4">
+          <div className="p-4 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/20 text-sm text-rose-200 flex items-center justify-between gap-4">
             <span>{error}</span>
             <button
               type="button"
               onClick={() => void fetchAll()}
-              className="px-3 py-1.5 bg-slate-900 border border-[#EF4444]/50 rounded-md text-xs font-medium text-rose-200 hover:bg-slate-800 cursor-pointer"
+              className="px-3 py-1.5 rounded-md bg-slate-900/50 border border-[#EF4444]/20 text-xs font-medium text-rose-200 hover:bg-slate-800 cursor-pointer transition-colors"
             >
               {en.common.retry}
             </button>
@@ -449,60 +448,66 @@ export default function CommandCenterPage() {
         {/* 6-Column KPI Strip */}
         <section
           aria-label="Key Performance Indicators"
-          className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#1E293B]"
+          className="rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/10"
         >
           {[
-            { label: en.command.kpi.openIncidents, value: kpis.openIncidents, cobalt: kpis.openIncidents > 0 },
+            { label: en.command.kpi.openIncidents, value: kpis.openIncidents, danger: kpis.openIncidents > 0 },
             { label: en.command.kpi.sev1Open, value: kpis.sev1Open, danger: kpis.sev1Open > 0 },
             { label: en.command.kpi.slaBreaches, value: kpis.slaBreaches, danger: kpis.slaBreaches > 0 },
             { label: en.command.kpi.overdueTasks, value: kpis.overdueTasks, warn: kpis.overdueTasks > 0 },
             { label: en.command.kpi.criticalZones, value: kpis.criticalZones, danger: kpis.criticalZones > 0 },
             { label: en.command.kpi.activeAlerts, value: kpis.activeAlerts, warn: kpis.activeAlerts > 0 },
-          ].map((kpi) => (
-            <div key={kpi.label} className="p-4">
-              <div className="text-xs font-medium text-slate-400">{kpi.label}</div>
+          ].map((kpi) => {
+            const valueColor = kpi.danger
+              ? 'text-[#EF4444]'
+              : kpi.warn
+                ? 'text-[#F59E0B]'
+                : 'text-slate-100';
+            const dotColor = kpi.danger
+              ? 'bg-[#EF4444] shadow-[0_0_8px_rgba(239,68,68,0.6)]'
+              : kpi.warn
+                ? 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.6)]'
+                : 'bg-slate-600';
+            return (
               <div
-                className={`mt-1 text-2xl font-bold font-mono tabular-nums ${
-                  kpi.danger
-                    ? 'text-[#EF4444]'
-                    : kpi.warn
-                      ? 'text-[#F59E0B]'
-                      : kpi.cobalt
-                        ? 'text-[#3B82F6]'
-                        : 'text-white'
-                }`}
+                key={kpi.label}
+                className="px-5 py-4 flex flex-col justify-between gap-2 hover:bg-white/[0.02] transition-colors"
               >
-                {loading ? '—' : kpi.value}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-body text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    {kpi.label}
+                  </span>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
+                </div>
+                <div className={`text-3xl font-bold font-mono tabular-nums tracking-tight ${valueColor}`}>
+                  {loading ? '—' : kpi.value}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
 
         {/* Main 2-Column Operations Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Zones + Incident Feed */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Venue Zones (Grid / Map Toggle) */}
-            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E293B]">
+          <div className="lg:col-span-7 space-y-6">
+            {/* Venue Zones */}
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
                 <div>
-                  <h2 className="text-base font-semibold text-white">
+                  <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">
                     {en.command.zonesTitle}
                   </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="font-body text-xs text-slate-400 mt-0.5">
                     Click any zone to inspect occupancy trend and recent incidents
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-1 p-1 bg-[#080C14] border border-[#1E293B] rounded-md">
+                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-slate-800/50 border border-white/10">
                   <button
                     type="button"
                     onClick={() => setZoneView('map')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                      zoneView === 'map'
-                        ? 'bg-[#00E5FF] text-[#080C14] font-semibold'
-                        : 'text-slate-400 hover:text-slate-100'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'map' ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
                   >
                     <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.command.mapView}</span>
@@ -510,11 +515,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('split')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                      zoneView === 'split'
-                        ? 'bg-[#00E5FF] text-[#080C14] font-semibold'
-                        : 'text-slate-400 hover:text-slate-100'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'split' ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
                   >
                     <LayoutPanelTop className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Split</span>
@@ -522,11 +523,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('grid')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                      zoneView === 'grid'
-                        ? 'bg-[#00E5FF] text-[#080C14] font-semibold'
-                        : 'text-slate-400 hover:text-slate-100'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'grid' ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
                   >
                     <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.command.gridView}</span>
@@ -536,19 +533,13 @@ export default function CommandCenterPage() {
 
               <div className="mt-4 space-y-4">
                 {loading ? (
-                  <div
-                    style={{ height: '420px' }}
-                    className="bg-slate-800/50 rounded-lg animate-pulse"
-                  />
+                  <div style={{ height: '420px' }} className="rounded-xl bg-slate-800/50 animate-pulse" />
                 ) : (
                   <>
                     {(zoneView === 'map' || zoneView === 'split') && (
                       <Suspense
                         fallback={
-                          <div
-                            style={{ height: zoneView === 'split' ? '320px' : '420px' }}
-                            className="rounded-lg bg-[#080C14] border border-[#1E293B] flex items-center justify-center text-sm text-slate-400"
-                          >
+                          <div style={{ height: zoneView === 'split' ? '320px' : '420px' }} className="rounded-xl bg-[#080C14] border border-white/10 flex items-center justify-center text-sm text-slate-400">
                             Loading tactical venue map...
                           </div>
                         }
@@ -557,9 +548,7 @@ export default function CommandCenterPage() {
                           zones={zones}
                           incidents={incidents}
                           selectedZoneId={selectedZoneId}
-                          onSelectZone={(id) =>
-                            setSelectedZoneId((prev) => (prev === id ? null : id))
-                          }
+                          onSelectZone={(id) => setSelectedZoneId((prev) => (prev === id ? null : id))}
                           height={zoneView === 'split' ? 320 : 420}
                         />
                       </Suspense>
@@ -575,34 +564,23 @@ export default function CommandCenterPage() {
                             <button
                               key={z.zoneId}
                               type="button"
-                              onClick={() =>
-                                setSelectedZoneId(isSelected ? null : z.zoneId)
-                              }
-                              className={`text-left p-3.5 rounded-md border transition-colors cursor-pointer ${
-                                isSelected
-                                  ? 'border-[#00E5FF] bg-[#00E5FF]/10'
-                                  : `${meta.borderClass} ${meta.bgClass}`
-                              }`}
+                              onClick={() => setSelectedZoneId(isSelected ? null : z.zoneId)}
+                              className={`text-left p-4 rounded-xl border transition-all duration-150 ease-state-change cursor-pointer ${isSelected ? 'border-[#06B6D4] bg-[#06B6D4]/10 shadow-[0_0_8px_rgba(6,182,212,0.15)]' : `${meta.borderClass} ${meta.bgClass} hover:border-white/10`}`}
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <span className="font-semibold text-sm text-white truncate">
+                                <span className="font-body text-sm font-medium text-slate-100 truncate">
                                   {z.zoneName}
                                 </span>
-                                <span className="font-mono tabular-nums text-sm font-semibold text-slate-100 shrink-0">
+                                <span className="font-mono text-sm font-semibold text-slate-100 shrink-0 tabular-nums">
                                   {z.band === 'STALE' ? '—' : `${Math.round(z.occupancyPct)}%`}
                                 </span>
                               </div>
 
-                              <div className="mt-2 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full ${meta.barClass}`}
-                                  style={{
-                                    width: `${Math.min(100, Math.max(0, z.occupancyPct))}%`,
-                                  }}
-                                />
+                              <div className="mt-2.5 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div className={`h-full ${meta.barClass}`} style={{ width: `${Math.min(100, Math.max(0, z.occupancyPct))}%` }} />
                               </div>
 
-                              <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+                              <div className="mt-3 flex items-center justify-between gap-2 text-xs">
                                 <span className={`inline-flex items-center gap-1 font-medium ${meta.textClass}`}>
                                   <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                   <span>{meta.label}</span>
@@ -622,20 +600,20 @@ export default function CommandCenterPage() {
 
               {/* Zone Inspection Drawer */}
               {selectedZone && (
-                <div className="mt-4 pt-4 border-t border-[#1E293B]">
+                <div className="mt-4 pt-4 border-t border-white/10">
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-white">
+                      <h3 className="font-body text-sm font-semibold text-slate-100">
                         {selectedZone.zoneName} — Occupancy Trend (60 min)
                       </h3>
-                      <p className="text-xs text-slate-400 font-mono tabular-nums">
+                      <p className="font-mono text-[10px] text-slate-400 tabular-nums">
                         {selectedZone.count} / {selectedZone.capacity} ({selectedZone.occupancyPct}%) · Updated {formatISTTimeOnly(selectedZone.lastReadingAt)} IST
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setSelectedZoneId(null)}
-                      className="p-1.5 text-slate-400 hover:text-white rounded cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-white rounded-md cursor-pointer transition-colors"
                       aria-label="Close zone details"
                     >
                       <X className="w-4 h-4" />
@@ -651,8 +629,8 @@ export default function CommandCenterPage() {
                             pct: h.occupancyPct,
                           }))}
                         >
-                          <XAxis dataKey="time" tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="#334155" />
-                          <YAxis domain={[0, 110]} tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="#334155" unit="%" />
+                          <XAxis dataKey="time" tick={{ fontSize: 10, fill: '#64748B' }} stroke="#334155" />
+                          <YAxis domain={[0, 110]} tick={{ fontSize: 10, fill: '#64748B' }} stroke="#334155" unit="%" />
                           <Tooltip
                             contentStyle={{
                               backgroundColor: '#0F172A',
@@ -661,40 +639,33 @@ export default function CommandCenterPage() {
                               fontSize: '12px',
                             }}
                           />
-                          <Area
-                            type="monotone"
-                            dataKey="pct"
-                            stroke="#00E5FF"
-                            fill="#00E5FF"
-                            fillOpacity={0.16}
-                            strokeWidth={2}
-                          />
+                          <Area type="monotone" dataKey="pct" stroke="#06B6D4" fill="#06B6D4" fillOpacity={0.16} strokeWidth={2} />
                         </AreaChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-400 bg-[#080C14] rounded border border-[#1E293B]">
+                      <div className="h-full flex items-center justify-center text-xs text-slate-400 rounded-xl bg-[#080C14] border border-white/10">
                         No readings recorded in the last 60 minutes.
                       </div>
                     )}
                   </div>
 
-                  <div className="mt-3">
-                    <div className="text-xs font-medium text-slate-300 mb-1.5">
+                  <div className="mt-4">
+                    <div className="font-body text-xs font-medium text-slate-300 mb-1.5">
                       Recent Incidents in {selectedZone.zoneName}
                     </div>
                     {selectedZoneIncidents.length === 0 ? (
-                      <p className="text-xs text-slate-500">No incidents logged for this zone.</p>
+                      <p className="py-2 text-xs text-slate-500">No incidents logged for this zone.</p>
                     ) : (
-                      <ul className="divide-y divide-[#1E293B] text-xs">
+                      <ul className="divide-y divide-white/5 text-xs">
                         {selectedZoneIncidents.map((inc) => (
                           <li key={inc.id} className="py-1.5 flex items-center justify-between gap-2">
                             <Link
                               to={`/command/${eventId}/incidents/${inc.id}`}
-                              className="text-[#00E5FF] hover:underline font-medium truncate"
+                              className="text-[#06B6D4] hover:underline font-medium truncate"
                             >
                               {inc.severity} · {inc.title}
                             </Link>
-                            <span className="text-slate-400 shrink-0">{humanizeEnum(inc.status)}</span>
+                            <span className="text-slate-400 shrink-0 font-mono tabular-nums">{humanizeEnum(inc.status)}</span>
                           </li>
                         ))}
                       </ul>
@@ -705,31 +676,21 @@ export default function CommandCenterPage() {
             </section>
 
             {/* Incident Feed */}
-            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E293B]">
-                <h2 className="text-base font-semibold text-white">
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">
                   {en.command.incidentFeedTitle}
                 </h2>
 
-                <div className="inline-flex items-center gap-1 p-1 bg-[#080C14] border border-[#1E293B] rounded-md">
+                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-slate-800/50 border border-white/10">
                   {(['ALL', 'OPEN', 'SEV1', 'ESCALATED'] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setIncidentFilter(tab)}
-                      className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                        incidentFilter === tab
-                          ? 'bg-[#00E5FF] text-[#080C14] font-semibold'
-                          : 'text-slate-400 hover:text-slate-100'
-                      }`}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${incidentFilter === tab ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_10px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
                     >
-                      {tab === 'ALL'
-                        ? 'All'
-                        : tab === 'OPEN'
-                          ? 'Active'
-                          : tab === 'SEV1'
-                            ? 'Sev-1'
-                            : 'Escalated'}
+                      {tab === 'ALL' ? 'All' : tab === 'OPEN' ? 'Active' : tab === 'SEV1' ? 'Sev-1' : 'Escalated'}
                     </button>
                   ))}
                 </div>
@@ -738,99 +699,71 @@ export default function CommandCenterPage() {
               {loading ? (
                 <div className="py-6 space-y-2.5">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-12 bg-slate-800/60 rounded animate-pulse" />
+                    <div key={i} className="h-12 rounded-xl bg-slate-800/60 animate-pulse" />
                   ))}
                 </div>
               ) : filteredIncidents.length === 0 ? (
-                <p className="py-8 text-center text-sm text-slate-400">
-                  {en.command.noIncidents}
-                </p>
+                <div className="py-10 flex flex-col items-center justify-center text-center">
+                  <CheckCircle2 className="w-8 h-8 text-slate-600 mb-2" aria-hidden="true" />
+                  <p className="font-body text-sm text-slate-400">{en.command.noIncidents}</p>
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-[#1E293B] text-xs font-medium text-slate-400">
-                        <th className="py-2.5 pr-3">Severity</th>
-                        <th className="py-2.5 pr-3">Incident</th>
-                        <th className="py-2.5 pr-3">Status</th>
-                        <th className="py-2.5 pr-3 text-right">SLA Timer</th>
-                        <th className="py-2.5 text-right">Action</th>
+                      <tr className="border-b border-white/10 text-[10px] font-medium text-slate-400 tracking-wider uppercase">
+                        <th className="py-3 pr-3">Severity</th>
+                        <th className="py-3 pr-3">Incident</th>
+                        <th className="py-3 pr-3">Status</th>
+                        <th className="py-3 pr-3 text-right">SLA Timer</th>
+                        <th className="py-3 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1E293B]/70">
+                    <tbody className="divide-y divide-white/5">
                       {filteredIncidents.map((inc) => {
-                        const isResolved =
-                          inc.status === 'RESOLVED' || inc.status === 'CLOSED';
+                        const isResolved = inc.status === 'RESOLVED' || inc.status === 'CLOSED';
                         const targetIso = inc.ackedAt ? inc.resolveDueAt : inc.ackDueAt;
-                        const countdown = isResolved
-                          ? { label: 'Done', overdue: false }
-                          : formatCountdown(targetIso, nowMs);
+                        const countdown = isResolved ? { label: 'Done', overdue: false } : formatCountdown(targetIso, nowMs);
 
                         return (
-                          <tr key={inc.id} className="hover:bg-slate-800/50 transition-colors">
+                          <tr key={inc.id} className="hover:bg-slate-800/30 transition-colors">
                             <td className="py-3 pr-3 align-top whitespace-nowrap">
-                              <span
-                                className={`inline-flex items-center gap-1 font-semibold text-xs font-mono ${
-                                  inc.severity === 'SEV1'
-                                    ? 'text-[#EF4444]'
-                                    : inc.severity === 'SEV2'
-                                      ? 'text-[#F59E0B]'
-                                      : 'text-slate-300'
-                                }`}
-                              >
+                              <span className={`inline-flex items-center gap-1 font-semibold text-[10px] font-mono ${inc.severity === 'SEV1' ? 'text-[#EF4444]' : inc.severity === 'SEV2' ? 'text-[#F59E0B]' : 'text-slate-400'}`}>
                                 {inc.severity === 'SEV1' ? (
                                   <AlertOctagon className="w-3.5 h-3.5" aria-hidden="true" />
                                 ) : (
                                   <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                                 )}
-                                <span>{inc.severity}</span>
+                                <span className="tabular-nums">{inc.severity}</span>
                               </span>
                             </td>
 
                             <td className="py-3 pr-3 align-top">
                               <Link
                                 to={`/command/${eventId}/incidents/${inc.id}`}
-                                className="font-medium text-slate-100 hover:text-[#00E5FF] hover:underline block"
+                                className="font-medium text-slate-100 hover:text-[#06B6D4] hover:underline block"
                               >
                                 {inc.title}
                               </Link>
-                              <div className="mt-0.5 text-xs text-slate-400">
+                              <div className="mt-0.5 text-[10px] text-slate-400 tabular-nums">
                                 {humanizeEnum(inc.type)} · {inc.zoneName} · {inc.assigneeName ?? humanizeEnum(inc.assignedTeam)}
                               </div>
                             </td>
 
-                            <td className="py-3 pr-3 align-top whitespace-nowrap text-xs">
-                              <div
-                                className={`font-medium ${
-                                  inc.status === 'RESOLVED' || inc.status === 'CLOSED'
-                                    ? 'text-[#10B981]'
-                                    : inc.status === 'IN_PROGRESS'
-                                      ? 'text-[#3B82F6]'
-                                      : 'text-slate-200'
-                                }`}
-                              >
+                            <td className="py-3 pr-3 align-top whitespace-nowrap text-[10px]">
+                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? 'text-[#06B6D4]' : 'text-slate-200'}`}>
                                 {humanizeEnum(inc.status)}
                               </div>
                               {inc.escalated && (
-                                <div className="text-[#EF4444] font-semibold mt-0.5">
-                                  Escalated L{inc.escalationLevel}
-                                </div>
+                                <div className="text-[#EF4444] font-semibold mt-0.5 tabular-nums">Escalated L{inc.escalationLevel}</div>
                               )}
                             </td>
 
-                            <td className="py-3 pr-3 align-top text-right whitespace-nowrap font-mono tabular-nums text-xs">
-                              <div
-                                className={
-                                  countdown.overdue && !isResolved
-                                    ? 'text-[#EF4444] font-bold'
-                                    : isResolved
-                                      ? 'text-[#10B981] font-medium'
-                                      : 'text-slate-100 font-medium'
-                                }
-                              >
+                            <td className="py-3 pr-3 align-top text-right whitespace-nowrap font-mono tabular-nums text-[10px]">
+                              <div className={countdown.overdue && !isResolved ? 'text-[#EF4444] font-bold' : isResolved ? 'text-[#10B981] font-medium' : 'text-slate-100 font-medium'}>
                                 {countdown.label}
                               </div>
-                              <div className="text-[11px] text-slate-400">
+                              <div className="text-[9px] text-slate-500">
                                 {isResolved ? 'Closed/Resolved' : inc.ackedAt ? 'Resolve SLA' : 'Ack SLA'}
                               </div>
                             </td>
@@ -840,14 +773,14 @@ export default function CommandCenterPage() {
                                 <button
                                   type="button"
                                   onClick={() => void handleQuickAckIncident(inc.id)}
-                                  className="px-2.5 py-1.5 text-xs font-semibold bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] rounded transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)]"
                                 >
                                   Ack
                                 </button>
                               ) : (
                                 <Link
                                   to={`/command/${eventId}/incidents/${inc.id}`}
-                                  className="text-xs font-medium text-[#00E5FF] hover:underline"
+                                  className="text-[10px] font-medium text-[#06B6D4] hover:underline"
                                 >
                                   Open
                                 </Link>
@@ -864,57 +797,44 @@ export default function CommandCenterPage() {
           </div>
 
           {/* Right Column: Active Alerts + Broadcast Composer */}
-          <div className="lg:col-span-5 space-y-5">
+          <div className="lg:col-span-5 space-y-6">
             {/* Active Alerts */}
-            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-5">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E293B]">
-                <h2 className="text-base font-semibold text-white">
-                  {en.command.alertsTitle}
-                </h2>
-                <span className="text-xs font-mono tabular-nums text-slate-400">
-                  {alerts.length} active
-                </span>
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">{en.command.alertsTitle}</h2>
+                <span className="font-mono tabular-nums text-[10px] text-slate-400">{alerts.length} active</span>
               </div>
 
               {loading ? (
                 <div className="py-4 space-y-2">
-                  <div className="h-14 bg-slate-800/60 rounded animate-pulse" />
-                  <div className="h-14 bg-slate-800/60 rounded animate-pulse" />
+                  <div className="h-14 rounded-xl bg-slate-800/60 animate-pulse" />
+                  <div className="h-14 rounded-xl bg-slate-800/60 animate-pulse" />
                 </div>
               ) : alerts.length === 0 ? (
-                <p className="py-6 text-sm text-[#10B981] text-center">
-                  {en.command.noAlerts}
-                </p>
+                <div className="py-10 flex flex-col items-center justify-center text-center">
+                  <CheckCircle2 className="w-8 h-8 text-[#10B981] mb-2" aria-hidden="true" />
+                  <p className="font-body text-sm text-[#10B981]">{en.command.noAlerts}</p>
+                </div>
               ) : (
-                <ul className="divide-y divide-[#1E293B] mt-2">
+                <ul className="divide-y divide-white/5 mt-2">
                   {alerts.map((alert) => (
                     <li key={alert.id} className="py-3 flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold">
+                        <div className="flex items-center gap-1.5 text-[10px] font-semibold">
                           {alert.severity === 'CRITICAL' ? (
                             <AlertOctagon className="w-3.5 h-3.5 text-[#EF4444] shrink-0" aria-hidden="true" />
                           ) : (
                             <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
                           )}
-                          <span
-                            className={
-                              alert.severity === 'CRITICAL'
-                                ? 'text-[#EF4444]'
-                                : 'text-[#F59E0B]'
-                            }
-                          >
+                          <span className={alert.severity === 'CRITICAL' ? 'text-[#EF4444]' : 'text-[#F59E0B]'}>
                             {humanizeEnum(alert.kind)}
                           </span>
                           {alert.repeatCount > 1 && (
-                            <span className="font-mono tabular-nums text-slate-400">
-                              · ×{alert.repeatCount}
-                            </span>
+                            <span className="font-mono tabular-nums text-slate-400">· ×{alert.repeatCount}</span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm text-slate-200 leading-snug">
-                          {alert.message}
-                        </p>
-                        <div className="mt-1 text-xs text-slate-400 font-mono tabular-nums">
+                        <p className="mt-1 text-sm text-slate-200 leading-snug">{alert.message}</p>
+                        <div className="mt-1 text-[10px] text-slate-400 font-mono tabular-nums">
                           {alert.zoneName ? `${alert.zoneName} · ` : ''}
                           {formatISTTimeOnly(alert.createdAt)} IST
                         </div>
@@ -922,7 +842,7 @@ export default function CommandCenterPage() {
                       <button
                         type="button"
                         onClick={() => void handleAckAlert(alert.id)}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-100 bg-slate-800 hover:bg-slate-700 border border-[#1E293B] rounded transition-colors shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 rounded-md text-[10px] font-medium text-slate-100 bg-slate-900/50 border border-white/10 hover:bg-slate-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
                       >
                         {en.command.acknowledge}
                       </button>
@@ -933,16 +853,14 @@ export default function CommandCenterPage() {
             </section>
 
             {/* Broadcast Composer & WhatsApp Deep-Links */}
-            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-5">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1E293B]">
-                <h2 className="text-base font-semibold text-white">
-                  {en.command.broadcastTitle}
-                </h2>
-                <Radio className="w-4 h-4 text-[#00E5FF]" aria-hidden="true" />
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">{en.command.broadcastTitle}</h2>
+                <Radio className="w-4 h-4 text-[#06B6D4]" aria-hidden="true" />
               </div>
 
               {canBroadcast ? (
-                <form onSubmit={handleSendBroadcast} className="mt-4 space-y-3">
+                <form onSubmit={handleSendBroadcast} className="mt-4 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <select
                       aria-label="Audience scope"
@@ -953,7 +871,7 @@ export default function CommandCenterPage() {
                         if (val === 'ROLE') setAudienceValue('SECURITY');
                         if (val === 'ZONE') setAudienceValue(zones[0]?.zoneId ?? '');
                       }}
-                      className="h-9 px-2.5 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#00E5FF]"
+                      className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                     >
                       <option value="ALL">All Event Staff</option>
                       <option value="ROLE">By Role</option>
@@ -965,12 +883,10 @@ export default function CommandCenterPage() {
                         aria-label="Target role"
                         value={audienceValue}
                         onChange={(e) => setAudienceValue(e.target.value)}
-                        className="h-9 px-2.5 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#00E5FF]"
+                        className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                       >
                         {Roles.map((r) => (
-                          <option key={r} value={r}>
-                            {humanizeEnum(r)}
-                          </option>
+                          <option key={r} value={r}>{humanizeEnum(r)}</option>
                         ))}
                       </select>
                     )}
@@ -980,12 +896,10 @@ export default function CommandCenterPage() {
                         aria-label="Target zone"
                         value={audienceValue}
                         onChange={(e) => setAudienceValue(e.target.value)}
-                        className="h-9 px-2.5 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#00E5FF]"
+                        className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                       >
                         {zones.map((z) => (
-                          <option key={z.zoneId} value={z.zoneId}>
-                            {z.zoneName}
-                          </option>
+                          <option key={z.zoneId} value={z.zoneId}>{z.zoneName}</option>
                         ))}
                       </select>
                     )}
@@ -999,16 +913,14 @@ export default function CommandCenterPage() {
                       value={broadcastMessage}
                       onChange={(e) => setBroadcastMessage(e.target.value)}
                       placeholder={en.command.broadcastPlaceholder}
-                      className="w-full p-2.5 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#00E5FF]"
+                      className="w-full p-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                     />
-                    <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400">
-                      <span className="font-mono tabular-nums">
-                        {broadcastMessage.length} / 500
-                      </span>
+                    <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+                      <span>{broadcastMessage.length} / 500</span>
                       <button
                         type="submit"
                         disabled={broadcastSending || !broadcastMessage.trim()}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#00E5FF] hover:bg-cyan-300 disabled:opacity-50 text-[#080C14] text-xs font-bold rounded-md transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold transition-all duration-150 ease-state-change disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)]"
                       >
                         <Send className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{en.command.sendBroadcast}</span>
@@ -1017,40 +929,32 @@ export default function CommandCenterPage() {
                   </div>
 
                   {broadcastError && (
-                    <p className="text-xs text-[#EF4444] font-medium">{broadcastError}</p>
+                    <p className="text-[10px] text-[#EF4444] font-medium tabular-nums">{broadcastError}</p>
                   )}
                   {broadcastSuccess && (
-                    <p className="text-xs text-[#10B981] font-medium">{broadcastSuccess}</p>
+                    <p className="text-[10px] text-[#10B981] font-medium tabular-nums">{broadcastSuccess}</p>
                   )}
                 </form>
               ) : (
-                <p className="mt-3 text-xs text-slate-400">
+                <p className="mt-3 text-[10px] text-slate-400 tabular-nums">
                   Broadcast sending is restricted to Event Directors and Command Operators.
                 </p>
               )}
 
               {/* Recent Broadcasts & Manual WhatsApp Links */}
-              <div className="mt-5 pt-4 border-t border-[#1E293B]">
-                <h3 className="text-xs font-semibold text-slate-300 mb-2">
-                  Recent Broadcast Dispatches
-                </h3>
+              <div className="mt-5 pt-4 border-t border-white/10">
+                <h3 className="font-body text-[10px] font-semibold text-slate-300 mb-2 tracking-tight">Recent Broadcast Dispatches</h3>
                 {broadcasts.length === 0 ? (
-                  <p className="text-xs text-slate-500">No broadcasts sent yet.</p>
+                  <p className="text-[10px] text-slate-500 tabular-nums">No broadcasts sent yet.</p>
                 ) : (
                   <ul className="space-y-3 max-h-72 overflow-y-auto pr-1">
                     {broadcasts.slice(0, 6).map((b) => {
-                      const waLinks = b.dispatches.filter(
-                        (d) => d.channel === 'WHATSAPP_LINK' && d.payload?.url
-                      );
+                      const waLinks = b.dispatches.filter((d) => d.channel === 'WHATSAPP_LINK' && d.payload?.url);
                       return (
-                        <li key={b.id} className="pb-3 border-b border-[#1E293B] last:border-b-0">
-                          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-                            <span className="font-medium text-slate-200">
-                              {b.audience} · {b.sentByName}
-                            </span>
-                            <span className="font-mono tabular-nums">
-                              {formatISTTimeOnly(b.sentAt)} IST
-                            </span>
+                        <li key={b.id} className="pb-3 border-b border-white/5 last:border-b-0">
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                            <span className="font-medium text-slate-200">{b.audience} · {b.sentByName}</span>
+                            <span className="font-mono tabular-nums">{formatISTTimeOnly(b.sentAt)} IST</span>
                           </div>
                           <p className="mt-1 text-sm text-slate-100">{b.message}</p>
                           {waLinks.length > 0 && (
@@ -1061,22 +965,20 @@ export default function CommandCenterPage() {
                                   href={d.payload.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-xs font-medium text-[#10B981] hover:underline"
+                                  className="inline-flex items-center gap-1 text-[10px] font-medium text-[#10B981] hover:underline"
                                 >
                                   <span>{en.command.whatsappOpen}: {d.userName}</span>
                                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                                 </a>
                               ))}
                               {waLinks.length > 5 && (
-                                <span className="text-xs text-slate-500">
-                                  +{waLinks.length - 5} more
-                                </span>
+                                <span className="text-[10px] text-slate-500">+{waLinks.length - 5} more</span>
                               )}
                             </div>
                           )}
                         </li>
-                      );
-                    })}
+                      )
+                    })})
                   </ul>
                 )}
               </div>

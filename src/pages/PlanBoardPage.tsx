@@ -67,6 +67,16 @@ interface EventRow {
   expectedAttendance: number;
 }
 
+const STATUS_ACCENT: Record<
+  TaskStatus,
+  { text: string; bg: string; border: string; dot: string }
+> = {
+  TODO: { text: 'text-slate-200', bg: 'bg-slate-800/50', border: 'border-white/10', dot: 'bg-slate-400' },
+  IN_PROGRESS: { text: 'text-[#06B6D4]', bg: 'bg-[#06B6D4]/10', border: 'border-[#06B6D4]/20', dot: 'bg-[#06B6D4]' },
+  DONE: { text: 'text-[#10B981]', bg: 'bg-[#10B981]/10', border: 'border-[#10B981]/20', dot: 'bg-[#10B981]' },
+  BLOCKED: { text: 'text-[#F59E0B]', bg: 'bg-[#F59E0B]/10', border: 'border-[#F59E0B]/20', dot: 'bg-[#F59E0B]' },
+};
+
 export default function PlanBoardPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const { getEventRole } = useAuth();
@@ -314,215 +324,194 @@ export default function PlanBoardPage() {
 
   if (!eventId) return null;
 
-  const colAccent = (col: TaskStatus) => {
-    if (col === 'DONE') return 'text-[#10B981]';
-    if (col === 'IN_PROGRESS') return 'text-[#3B82F6]';
-    if (col === 'BLOCKED') return 'text-[#F59E0B]';
-    return 'text-slate-200';
-  };
+  const colAccent = STATUS_ACCENT;
+  const tabItems = [
+    { id: 'tasks', label: en.plan.tabs.tasks },
+    { id: 'zones', label: en.plan.tabs.zones },
+    { id: 'staff', label: en.plan.tabs.staff },
+    { id: 'event', label: en.plan.tabs.event },
+  ] as const;
 
   return (
     <AppShell eventId={eventId}>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-6">
+        {/* Page Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <h1 className="font-display text-[28px] font-bold text-slate-100 tracking-tight text-balance">
               {en.plan.title}
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="font-body text-sm text-slate-400 mt-0.5 leading-none">
               {eventInfo?.name ?? 'Event Setup'} · Status:{' '}
-              <span className="text-[#10B981] font-medium">{eventInfo?.status ?? '—'}</span>
+              <span className={`font-medium ${eventInfo?.status === 'LIVE' ? 'text-[#10B981]' : 'text-slate-200'}`}>
+                {eventInfo?.status ?? '—'}
+              </span>
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 bg-[#0F172A] border border-[#1E293B] rounded-md">
-            {(
-              [
-                { id: 'tasks', label: en.plan.tabs.tasks },
-                { id: 'zones', label: en.plan.tabs.zones },
-                { id: 'staff', label: en.plan.tabs.staff },
-                { id: 'event', label: en.plan.tabs.event },
-              ] as const
-            ).map((item) => (
+          {/* Tab Navigation */}
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-800/50 border border-white/10">
+            {tabItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                  tab === item.id
-                    ? 'bg-[#00E5FF] text-[#080C14] font-semibold'
-                    : 'text-slate-400 hover:text-slate-100'
-                }`}
+                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${tab === item.id ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_10px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
               >
                 {item.label}
               </button>
             ))}
           </div>
-        </div>
+        </header>
 
         {feedback && (
           <div
-            className={`p-3.5 rounded-md border text-sm ${
-              feedback.type === 'error'
-                ? 'bg-[#EF4444]/15 border-[#EF4444]/40 text-rose-200'
-                : 'bg-[#10B981]/15 border-[#10B981]/40 text-emerald-200'
-            }`}
+            className={`p-4 rounded-xl border text-sm ${feedback.type === 'error' ? 'bg-[#EF4444]/10 border-[#EF4444]/20 text-rose-200' : 'bg-[#10B981]/10 border-[#10B981]/20 text-emerald-200'}`}
           >
             {feedback.text}
           </div>
         )}
 
         {loading ? (
-          <div className="bg-[#0F172A]/80 border border-[#1E293B] rounded-lg p-8 text-sm text-slate-400">
+          <div className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-8 text-sm text-slate-400">
             {en.common.loading}
           </div>
         ) : tab === 'tasks' ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {/* Filters & Add Task Bar */}
-            <div className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <select
-                  aria-label="Filter by phase"
-                  value={phaseFilter}
-                  onChange={(e) => setPhaseFilter(e.target.value)}
-                  className="h-9 px-2.5 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
-                >
-                  <option value="ALL">All Phases</option>
-                  {RunOfShowPhases.map((p) => (
-                    <option key={p} value={p}>
-                      {humanizeEnum(p)}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Filter by zone"
-                  value={zoneFilter}
-                  onChange={(e) => setZoneFilter(e.target.value)}
-                  className="h-9 px-2.5 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
-                >
-                  <option value="ALL">All Zones</option>
-                  {zones.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-xs text-slate-400 font-mono tabular-nums">
-                  {filteredTasks.length} tasks ·{' '}
-                  <span className="text-[#F59E0B]">
-                    {filteredTasks.filter((t) => t.overdue).length} overdue
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    aria-label="Filter by phase"
+                    value={phaseFilter}
+                    onChange={(e) => setPhaseFilter(e.target.value)}
+                    className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  >
+                    <option value="ALL">All Phases</option>
+                    {RunOfShowPhases.map((p) => (
+                      <option key={p} value={p}>{humanizeEnum(p)}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Filter by zone"
+                    value={zoneFilter}
+                    onChange={(e) => setZoneFilter(e.target.value)}
+                    className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  >
+                    <option value="ALL">All Zones</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>{z.name}</option>
+                    ))}
+                  </select>
+                  <span className="font-mono tabular-nums text-xs text-slate-400">
+                    {filteredTasks.length} tasks ·{' '}
+                    <span className="text-[#F59E0B]">
+                      {filteredTasks.filter((t) => t.overdue).length} overdue
+                    </span>
                   </span>
-                </span>
-              </div>
+                </div>
 
-              <form onSubmit={handleCreateTask} className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  required
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="New task title..."
-                  className="h-9 px-3 text-xs border border-[#1E293B] bg-[#080C14] text-slate-100 placeholder:text-slate-500 rounded-md w-52"
-                />
-                <select
-                  aria-label="New task phase"
-                  value={newTaskPhase}
-                  onChange={(e) => setNewTaskPhase(e.target.value)}
-                  className="h-9 px-2 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
-                >
-                  {RunOfShowPhases.map((p) => (
-                    <option key={p} value={p}>
-                      {humanizeEnum(p)}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="New task zone"
-                  value={newTaskZoneId}
-                  onChange={(e) => setNewTaskZoneId(e.target.value)}
-                  className="h-9 px-2 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
-                >
-                  <option value="">All Zones</option>
-                  {zones.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="New task assignee"
-                  value={newTaskAssigneeId}
-                  onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                  className="h-9 px-2 text-xs border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
-                >
-                  <option value="">Unassigned</option>
-                  {staff.map((s) => (
-                    <option key={s.userId} value={s.userId}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="submit"
-                  className="h-9 px-3 bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] text-xs font-bold rounded-md inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{en.plan.addTask}</span>
-                </button>
-              </form>
-            </div>
+                <form onSubmit={handleCreateTask} className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    placeholder="New task title..."
+                    className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors w-52"
+                  />
+                  <select
+                    aria-label="New task phase"
+                    value={newTaskPhase}
+                    onChange={(e) => setNewTaskPhase(e.target.value)}
+                    className="h-10 px-2.5 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  >
+                    {RunOfShowPhases.map((p) => (
+                      <option key={p} value={p}>{humanizeEnum(p)}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="New task zone"
+                    value={newTaskZoneId}
+                    onChange={(e) => setNewTaskZoneId(e.target.value)}
+                    className="h-10 px-2.5 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  >
+                    <option value="">All Zones</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>{z.name}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="New task assignee"
+                    value={newTaskAssigneeId}
+                    onChange={(e) => setNewTaskAssigneeId(e.target.value)}
+                    className="h-10 px-2.5 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  >
+                    <option value="">Unassigned</option>
+                    {staff.map((s) => (
+                      <option key={s.userId} value={s.userId}>{s.name}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all duration-150 ease-state-change shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{en.plan.addTask}</span>
+                  </button>
+                </form>
+              </div>
+            </section>
 
             {/* 4-Column Kanban */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
               {TaskStatuses.map((statusCol) => {
                 const colTasks = filteredTasks.filter((t) => t.status === statusCol);
+                const accent = colAccent[statusCol];
                 return (
                   <section
                     key={statusCol}
-                    className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-3.5"
+                    className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-4 sm:p-5"
                   >
-                    <div className="flex items-center justify-between pb-2.5 border-b border-[#1E293B]">
-                      <h2 className={`text-xs font-semibold ${colAccent(statusCol)}`}>
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                      <h2 className={`text-xs font-semibold ${accent.text} tracking-tight`}>
                         {humanizeEnum(statusCol)}
                       </h2>
-                      <span className="text-xs font-mono tabular-nums text-slate-400">
+                      <span className="font-mono tabular-nums text-[10px] text-slate-400">
                         {colTasks.length}
                       </span>
                     </div>
 
                     <div className="mt-3 space-y-2.5">
                       {colTasks.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-4 text-center">No tasks</p>
+                        <div className="h-8 flex items-center justify-center">
+                          <p className="text-[10px] text-slate-500 tabular-nums">No tasks</p>
+                        </div>
                       ) : (
                         colTasks.map((t) => (
                           <div
                             key={t.id}
-                            className={`p-3 rounded-md border ${
-                              t.overdue
-                                ? 'border-[#F59E0B]/50 bg-[#F59E0B]/10'
-                                : 'border-[#1E293B] bg-[#080C14]/75'
-                            }`}
+                            className={`p-3 rounded-lg border ${t.overdue ? 'border-[#F59E0B]/30 bg-[#F59E0B]/5' : 'border-white/10 bg-slate-800/40 hover:border-white/20 transition-colors duration-150 ease-state-change cursor-pointer'}`}
                           >
-                            <div className="text-sm font-medium text-slate-100 leading-snug">
-                              {t.title}
-                            </div>
-                            <div className="mt-1.5 text-xs text-slate-400">
+                            <div className="text-sm font-medium text-slate-100 leading-snug">{t.title}</div>
+                            <div className="mt-1.5 text-[10px] text-slate-400 tabular-nums">
                               {humanizeEnum(t.phase)} · {t.zoneName ?? 'Venue-wide'}
                               {t.assigneeName ? ` · ${t.assigneeName}` : ''}
                             </div>
                             {t.overdue && (
-                              <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#F59E0B]">
-                                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                              <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-[#F59E0B]">
+                                <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                                 <span>Overdue ({formatIST(t.dueAt)})</span>
                               </div>
                             )}
-                            <div className="mt-2.5 pt-2 border-t border-[#1E293B] flex flex-wrap gap-1.5">
+                            <div className="mt-3 pt-2 border-t border-white/10 flex flex-wrap gap-1.5">
                               {TaskStatuses.filter((s) => s !== t.status).map((nextS) => (
                                 <button
                                   key={nextS}
                                   type="button"
                                   onClick={() => void handleTaskStatus(t.id, nextS)}
-                                  className="px-2 py-1 text-[11px] font-medium bg-slate-900 border border-[#1E293B] hover:border-[#00E5FF]/50 hover:text-[#00E5FF] text-slate-300 rounded cursor-pointer transition-colors"
+                                  className={`px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${nextS === 'DONE' ? 'bg-[#10B981] text-[#0F172A]' : 'border border-white/10 bg-slate-800/50 text-slate-300 hover:text-[#06B6D4] hover:border-[#06B6D4]/30'}`}
                                 >
                                   {nextS === 'DONE' ? 'Mark Done' : humanizeEnum(nextS)}
                                 </button>
@@ -538,20 +527,20 @@ export default function PlanBoardPage() {
             </div>
           </div>
         ) : tab === 'zones' ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {/* Interactive Venue Map & Coordinate Picker */}
-            <div className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4 space-y-3">
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Venue Zone Layout Map</h2>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="font-display text-sm font-semibold text-slate-100 tracking-tight">Venue Zone Layout Map</h2>
+                  <p className="font-body text-xs text-slate-400">
                     {isDirectorOrOp
                       ? 'Click anywhere on the map to populate latitude and longitude for a new zone.'
                       : 'Live geographic layout of configured event zones.'}
                   </p>
                 </div>
                 {newZoneLat && newZoneLng && (
-                  <span className="text-xs font-mono tabular-nums text-[#00E5FF]">
+                  <span className="font-mono tabular-nums text-xs text-[#06B6D4]">
                     Pin: {newZoneLat}, {newZoneLng}
                   </span>
                 )}
@@ -559,10 +548,7 @@ export default function PlanBoardPage() {
 
               <Suspense
                 fallback={
-                  <div
-                    style={{ height: '340px' }}
-                    className="rounded-lg bg-[#080C14] border border-[#1E293B] flex items-center justify-center text-sm text-slate-400"
-                  >
+                  <div style={{ height: '340px' }} className="rounded-xl bg-[#080C14] border border-white/10 flex items-center justify-center text-sm text-slate-400">
                     Loading venue map...
                   </div>
                 }
@@ -595,90 +581,84 @@ export default function PlanBoardPage() {
                   height={340}
                 />
               </Suspense>
-            </div>
+            </section>
 
             {isDirectorOrOp && (
               <form
                 onSubmit={handleCreateZone}
-                className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end"
+                className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
               >
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Zone Name
-                  </label>
+                  <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Zone Name</label>
                   <input
                     type="text"
                     required
                     value={newZoneName}
                     onChange={(e) => setNewZoneName(e.target.value)}
                     placeholder="e.g., East Entry Gate"
-                    className="w-full h-9 px-3 text-sm bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                    className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Type</label>
+                  <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Type</label>
                   <select
                     value={newZoneType}
                     onChange={(e) => setNewZoneType(e.target.value)}
-                    className="w-full h-9 px-2 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
+                    className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                   >
                     {ZoneTypes.map((zt) => (
-                      <option key={zt} value={zt}>
-                        {humanizeEnum(zt)}
-                      </option>
+                      <option key={zt} value={zt}>{humanizeEnum(zt)}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Capacity
-                  </label>
+                  <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Capacity</label>
                   <input
                     type="number"
                     min={1}
                     required
                     value={newZoneCap}
                     onChange={(e) => setNewZoneCap(e.target.value)}
-                    className="w-full h-9 px-3 text-sm font-mono bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                    className="h-10 px-3 text-sm font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors tabular-nums"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">Lat</label>
+                    <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Lat</label>
                     <input
                       type="number"
                       step="any"
                       value={newZoneLat}
                       onChange={(e) => setNewZoneLat(e.target.value)}
                       placeholder="20.29"
-                      className="w-full h-9 px-2 text-xs font-mono bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                      className="h-10 px-2.5 text-xs font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">Lng</label>
+                    <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Lng</label>
                     <input
                       type="number"
                       step="any"
                       value={newZoneLng}
                       onChange={(e) => setNewZoneLng(e.target.value)}
                       placeholder="85.82"
-                      className="w-full h-9 px-2 text-xs font-mono bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                      className="h-10 px-2.5 text-xs font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
-                  className="h-9 px-4 bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] text-xs font-bold rounded-md cursor-pointer"
+                  className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
                 >
                   {en.plan.addZone}
                 </button>
               </form>
             )}
 
-            <div className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg overflow-x-auto">
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-x-auto p-4 sm:p-5">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[#1E293B] text-xs font-medium text-slate-400 bg-[#080C14]/60">
+                  <tr className="border-b border-white/10 text-[10px] font-medium text-slate-400 tracking-wider uppercase bg-slate-800/30">
                     <th className="py-3 px-4">Zone</th>
                     <th className="py-3 px-4">Type</th>
                     <th className="py-3 px-4 text-right">Capacity</th>
@@ -687,30 +667,24 @@ export default function PlanBoardPage() {
                     {isDirectorOrOp && <th className="py-3 px-4 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E293B]/70">
+                <tbody className="divide-y divide-white/5">
                   {zones.map((z) => (
-                    <tr key={z.id} className="hover:bg-slate-800/50">
-                      <td className="py-3 px-4 font-medium text-white">{z.name}</td>
-                      <td className="py-3 px-4 text-slate-300">{humanizeEnum(z.type)}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-200">
-                        {z.capacity.toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-200">
-                        {z.latestCount.toLocaleString()} ({z.occupancyPct}%)
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-slate-400">
-                        {z.lat !== null && z.lng !== null
-                          ? `${z.lat.toFixed(4)}, ${z.lng.toFixed(4)}`
-                          : '—'}
+                    <tr key={z.id} className="hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3 px-4 font-medium text-slate-100">{z.name}</td>
+                      <td className="py-3 px-4 text-slate-400">{humanizeEnum(z.type)}</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-200">{z.capacity.toLocaleString()}</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-200">{z.latestCount.toLocaleString()} ({z.occupancyPct}%)</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[10px] text-slate-400">
+                        {z.lat !== null && z.lng !== null ? `${z.lat.toFixed(4)}, ${z.lng.toFixed(4)}` : '—'}
                       </td>
                       {isDirectorOrOp && (
                         <td className="py-3 px-4 text-right">
                           <button
                             type="button"
                             onClick={() => void handleDeleteZone(z.id)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#EF4444] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[10px] font-medium text-[#EF4444] hover:underline cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Trash2 className="w-3 h-3" aria-hidden="true" />
                             <span>Remove</span>
                           </button>
                         </td>
@@ -719,77 +693,73 @@ export default function PlanBoardPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
           </div>
         ) : tab === 'staff' ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <form
               onSubmit={handleAddStaff}
-              className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end"
+              className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Full Name</label>
                 <input
                   type="text"
                   required
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
                   placeholder="Staff member name"
-                  className="w-full h-9 px-3 text-sm bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                  className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Phone</label>
+                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Phone</label>
                 <input
                   type="tel"
                   required
                   value={newStaffPhone}
                   onChange={(e) => setNewStaffPhone(e.target.value)}
                   placeholder="+919861000099"
-                  className="w-full h-9 px-3 text-sm font-mono bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                  className="h-10 px-3 text-sm font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Role</label>
+                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Role</label>
                 <select
                   value={newStaffRole}
                   onChange={(e) => setNewStaffRole(e.target.value)}
-                  className="w-full h-9 px-2 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
+                  className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                 >
                   {Roles.map((r) => (
-                    <option key={r} value={r}>
-                      {humanizeEnum(r)}
-                    </option>
+                    <option key={r} value={r}>{humanizeEnum(r)}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Zone</label>
+                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Zone</label>
                 <select
                   value={newStaffZoneId}
                   onChange={(e) => setNewStaffZoneId(e.target.value)}
-                  className="w-full h-9 px-2 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
+                  className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                 >
                   <option value="">All Zones</option>
                   {zones.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name}
-                    </option>
+                    <option key={z.id} value={z.id}>{z.name}</option>
                   ))}
                 </select>
               </div>
               <button
                 type="submit"
-                className="h-9 px-4 bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] text-xs font-bold rounded-md cursor-pointer"
+                className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
               >
                 {en.plan.addStaff}
               </button>
             </form>
 
-            <div className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg overflow-x-auto">
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-x-auto p-4 sm:p-5">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[#1E293B] text-xs font-medium text-slate-400 bg-[#080C14]/60">
+                  <tr className="border-b border-white/10 text-[10px] font-medium text-slate-400 tracking-wider uppercase bg-slate-800/30">
                     <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Role</th>
                     <th className="py-3 px-4">Assigned Zone</th>
@@ -797,24 +767,18 @@ export default function PlanBoardPage() {
                     <th className="py-3 px-4 text-right">Duty Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E293B]/70">
+                <tbody className="divide-y divide-white/5">
                   {staff.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-800/50">
-                      <td className="py-3 px-4 font-medium text-white">{s.name}</td>
-                      <td className="py-3 px-4 text-slate-300">{humanizeEnum(s.role)}</td>
+                    <tr key={s.id} className="hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3 px-4 font-medium text-slate-100">{s.name}</td>
+                      <td className="py-3 px-4 text-slate-400">{humanizeEnum(s.role)}</td>
                       <td className="py-3 px-4 text-slate-400">{s.zoneName ?? 'All Zones'}</td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-xs text-slate-400">
-                        {s.phone}
-                      </td>
+                      <td className="py-3 px-4 font-mono tabular-nums text-[10px] text-slate-400">{s.phone}</td>
                       <td className="py-3 px-4 text-right">
                         <button
                           type="button"
                           onClick={() => void handleToggleDuty(s)}
-                          className={`px-3 py-1.5 text-xs font-medium rounded border cursor-pointer ${
-                            s.onDuty
-                              ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
-                              : 'bg-slate-800 border-[#1E293B] text-slate-400'
-                          }`}
+                          className={`px-3 py-1.5 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${s.onDuty ? 'bg-[#10B981]/10 border border-[#10B981]/20 text-[#10B981]' : 'border border-white/10 bg-slate-800/50 text-slate-400 hover:text-slate-200'}`}
                         >
                           {s.onDuty ? 'On Duty' : 'Off Duty'}
                         </button>
@@ -823,46 +787,40 @@ export default function PlanBoardPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-6 space-y-4">
-              <h2 className="text-base font-semibold text-white">
-                Active Event Lifecycle
-              </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8 space-y-4">
+              <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">Active Event Lifecycle</h2>
               {eventInfo && (
-                <dl className="grid grid-cols-2 gap-4 text-sm">
+                <dl className="grid grid-cols-2 gap-4">
                   <div>
-                    <dt className="text-xs text-slate-400">Event Name</dt>
-                    <dd className="font-medium text-white mt-0.5">{eventInfo.name}</dd>
+                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Event Name</dt>
+                    <dd className="font-medium text-slate-100 mt-0.5">{eventInfo.name}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Type</dt>
-                    <dd className="font-medium text-slate-200 mt-0.5">
-                      {humanizeEnum(eventInfo.type)}
-                    </dd>
+                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Type</dt>
+                    <dd className="font-medium text-slate-200 mt-0.5">{humanizeEnum(eventInfo.type)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Venue</dt>
+                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Venue</dt>
                     <dd className="font-medium text-slate-200 mt-0.5">{eventInfo.venue}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Expected Attendance</dt>
-                    <dd className="font-mono tabular-nums font-medium text-[#00E5FF] mt-0.5">
-                      {eventInfo.expectedAttendance.toLocaleString()}
-                    </dd>
+                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Expected Attendance</dt>
+                    <dd className="font-mono tabular-nums font-medium text-[#06B6D4] mt-0.5">{eventInfo.expectedAttendance.toLocaleString()}</dd>
                   </div>
                 </dl>
               )}
 
               {isDirectorOrOp && eventInfo && (
-                <div className="pt-4 border-t border-[#1E293B] flex flex-wrap gap-3">
+                <div className="pt-4 border-t border-white/10 flex flex-wrap gap-3">
                   {eventInfo.status === 'PLANNING' && (
                     <button
                       type="button"
                       onClick={() => void handleEventStatusChange('LIVE')}
-                      className="px-4 py-2 bg-[#10B981] hover:bg-emerald-400 text-[#080C14] text-xs font-bold rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#0F172A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all duration-150 ease-state-change active:scale-[0.99]"
                     >
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                       <span>Transition to LIVE</span>
@@ -872,13 +830,13 @@ export default function PlanBoardPage() {
                     <button
                       type="button"
                       onClick={() => void handleEventStatusChange('CLOSED')}
-                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-[#1E293B] text-white text-xs font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-xs font-bold cursor-pointer transition-colors"
                     >
                       Close Event
                     </button>
                   )}
                   {eventInfo.status === 'CLOSED' && (
-                    <span className="text-xs text-slate-400">
+                    <span className="font-body text-[10px] text-slate-400">
                       Event is closed. Status transitions are finalized.
                     </span>
                   )}
@@ -887,10 +845,8 @@ export default function PlanBoardPage() {
             </section>
 
             {isDirector && (
-              <section className="bg-[#0F172A]/80 backdrop-blur-md border border-[#1E293B] rounded-lg p-6">
-                <h2 className="text-base font-semibold text-white mb-4">
-                  Create New Event
-                </h2>
+              <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight mb-4">Create New Event</h2>
                 <form onSubmit={handleCreateEvent} className="space-y-3">
                   <input
                     type="text"
@@ -898,18 +854,16 @@ export default function PlanBoardPage() {
                     value={newEventName}
                     onChange={(e) => setNewEventName(e.target.value)}
                     placeholder="Event name (e.g., Utkal University Convocation 2025)"
-                    className="w-full h-10 px-3 text-sm bg-[#080C14] text-slate-100 placeholder:text-slate-500 border border-[#1E293B] rounded-md"
+                    className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <select
                       value={newEventType}
                       onChange={(e) => setNewEventType(e.target.value)}
-                      className="h-10 px-2.5 text-sm border border-[#1E293B] rounded-md bg-[#080C14] text-slate-100"
+                      className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                     >
                       {EventTypes.map((et) => (
-                        <option key={et} value={et}>
-                          {humanizeEnum(et)}
-                        </option>
+                        <option key={et} value={et}>{humanizeEnum(et)}</option>
                       ))}
                     </select>
                     <input
@@ -919,7 +873,7 @@ export default function PlanBoardPage() {
                       value={newEventAttendance}
                       onChange={(e) => setNewEventAttendance(e.target.value)}
                       placeholder="Expected attendance"
-                      className="h-10 px-3 text-sm font-mono bg-[#080C14] text-slate-100 border border-[#1E293B] rounded-md"
+                      className="h-10 px-3 text-sm font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors tabular-nums"
                     />
                   </div>
                   <input
@@ -928,11 +882,11 @@ export default function PlanBoardPage() {
                     value={newEventVenue}
                     onChange={(e) => setNewEventVenue(e.target.value)}
                     placeholder="Venue address"
-                    className="w-full h-10 px-3 text-sm bg-[#080C14] text-slate-100 placeholder:text-slate-500 border border-[#1E293B] rounded-md"
+                    className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
                   />
                   <button
                     type="submit"
-                    className="h-10 px-4 bg-[#00E5FF] hover:bg-cyan-300 text-[#080C14] text-sm font-bold rounded-md cursor-pointer"
+                    className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-sm font-bold transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
                   >
                     Create Event
                   </button>
