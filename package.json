@@ -19,6 +19,8 @@
     "@google/genai": "^2.4.0",
     "@playwright/test": "^1.65.1",
     "@prisma/client": "6",
+    "@splinetool/react-spline": "^4.2.0",
+    "@splinetool/runtime": "^2.0.225",
     "@tailwindcss/vite": "^4.3.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
