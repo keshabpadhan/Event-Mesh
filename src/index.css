@@ -36,6 +36,72 @@
   }
 }
 
+/* page.html design system extensions — applied on top of Kinetics colors */
+@tailwind components;
+@tailwind utilities;
+
+/* Custom theme extensions for page.html visual language */
+@layer theme {
+  /* Font families from page.html */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Text size scale from page.html */
+  --text-display-lg: 40px;
+  --text-display-lg-line-height: 48px;
+  --text-display-lg-letter-spacing: -0.5px;
+  --text-display-lg-font-weight: 700;
+
+  --text-headline-lg: 28px;
+  --text-headline-lg-line-height: 34px;
+  --text-headline-lg-letter-spacing: -0.25px;
+  --text-headline-lg-font-weight: 700;
+
+  --text-title-md: 16px;
+  --text-title-md-line-height: 24px;
+  --text-title-md-letter-spacing: 0px;
+  --text-title-md-font-weight: 600;
+
+  --text-body-sm: 14px;
+  --text-body-sm-line-height: 20px;
+  --text-body-sm-letter-spacing: 0px;
+  --text-body-sm-font-weight: 400;
+
+  --text-label-sm: 12px;
+  --text-label-sm-line-height: 16px;
+  --text-label-sm-letter-spacing: 0.2px;
+  --text-label-sm-font-weight: 500;
+
+  /* Spacing scale from page.html */
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 16px;
+  --gutter-lg: 24px;
+  --gutter-xl: 32px;
+  --section: 48px;
+  --page-margin: 32px;
+
+  /* Border radius scale */
+  --radius-sm: 4px;
+  --radius-default: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Transition timing from page.html */
+  --transition-state-change: 120ms;
+  --transition-surface-enter: 220ms;
+
+  /* Color overlays — map page.html accents to kinetics where possible */
+  --accent-overlay: #00F5E9;   /* page.html accent, used as kinetic cyan highlight */
+  --primary-overlay: #006A64;  /* page.html light-primary */
+  --on-primary-overlay: #FFFFFF;
+  --surface-container-overlay: #00F5E9;
+  --on-surface-container-overlay: #003734;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

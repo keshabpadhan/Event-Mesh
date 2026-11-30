@@ -1,4 +1,4 @@
-# PRD: Integrated Event Operations & Real-Time Incident Response (IEOIR)
+# PRD: Integrated Event Operations & Real-Time Incident Response (K.O.R.E.)
 
 Team: **Kinetix**
 Version: 1.0 (Hackathon)
@@ -13,7 +13,7 @@ Status: Ready for build
 - Items marked **[MUST]** are required for the demo. Items marked **[STRETCH]** may be skipped.
 - Anything not stated here is out of scope. If you need an assumption, pick the simplest option and record it in `DECISIONS.md`.
 - Use the exact names for enums, routes, and event types defined here. Do not rename them.
-- Branding: the product is shown as "IEOIR by Team Kinetix" in the app header, the README, and the pitch deck. The npm package name is `kinetix-ieoir`.
+- Branding: the product is shown as "K.O.R.E." in the app header, the README, and the pitch deck. The npm package name is `kinetix-ieoir`.
 
 ---
 

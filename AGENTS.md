@@ -1,7 +1,7 @@
-# AGENTS.md — IEOIR by Team Kinetix
+# AGENTS.md — K.O.R.E.
 
 ## Project Rules
-- Product Name: **IEOIR by Team Kinetix** (`kinetix-ieoir`).
+- Product Name: **K.O.R.E.** (`kinetix-ieoir`).
 - Scope: Strict MVP (M0–M7). Do not add out-of-scope features (ticketing, IoT sensors, WhatsApp Business API, biometric/face recognition, auto-dispatch, or S1–S4 stretch modules).
 - Architecture Order: Every mutating API route MUST execute in strict order:
   1. Validate request payload with Zod

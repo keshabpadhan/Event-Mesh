@@ -1,4 +1,4 @@
-# IEOIR by Team Kinetix
+# K.O.R.E.
 
 **Integrated Event Operations & Real-Time Incident Response** (`kinetix-ieoir`) — a unified Plan Board, live Command Center, mobile-first Field App, append-only audit log, and post-event accountability report for large institutional events.
 

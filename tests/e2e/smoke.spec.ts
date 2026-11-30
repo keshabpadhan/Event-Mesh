@@ -10,7 +10,7 @@ test('IEOIR smoke test: login -> create incident -> ack -> resolve', async ({ pa
   await page.click('button[type="submit"]');
 
   await expect(page).toHaveURL(/\/command\/evt_bhubaneswar_2025/);
-  await expect(page.getByText('IEOIR by Team Kinetix')).toBeVisible();
+  await expect(page.getByText('K.O.R.E.')).toBeVisible();
 
   // 2. Navigate to Field App and create an incident
   await page.click('a[href="/field/evt_bhubaneswar_2025"]');

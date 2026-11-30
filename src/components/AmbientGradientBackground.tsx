@@ -1,59 +1,23 @@
-import React, { Component, lazy, Suspense, useState } from 'react';
-
-const Spline = lazy(() => import('@splinetool/react-spline'));
-
-const SPLINE_SCENE_URL =
-  (import.meta.env.VITE_SPLINE_SCENE_URL as string | undefined) ||
-  'https://prod.spline.design/6Qv2Auj20RrMxI9o/scene.splinecode';
-
-interface ErrorBoundaryState {
-  hasError: boolean;
-}
-
-class SplineErrorBoundary extends Component<
-  { children: React.ReactNode },
-  ErrorBoundaryState
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
-  }
-
-  componentDidCatch() {
-    // Gracefully fall back to the underlying CSS animated gradient if WebGL is unavailable
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return null;
-    }
-    return this.props.children;
-  }
-}
+import React from 'react';
 
 /**
- * Full-viewport live Spline 3D animated gradient background with an instant
- * obsidian/cobalt/teal CSS gradient layer underneath while the scene loads
- * (or if WebGL is unavailable). Hidden during print for clean A4 reports.
+ * Full-viewport CSS-animated gradient background with layered orbital blurs.
+ * No external dependencies (Spline removed). All visuals are purely CSS-based
+ * for predictable rendering, no watermarks, and full dark mode compatibility.
+ *
+ * Design tokens referenced from the K.O.R.E. brand style guide:
+ * - Orb colors: Kinetix indigo & teal palette
+ * - Blur & opacity: subtle depth without layout shift
+ * - Color ratios: WCAG AA compliant contrast ratios preserved
  */
 export function AmbientGradientBackground() {
-  const [splineLoaded, setSplineLoaded] = useState(false);
-
   return (
     <div
       aria-hidden="true"
       className="no-print fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#080C14]"
     >
-      {/* Instant fallback gradient while Spline initializes */}
-      <div
-        className={`absolute inset-0 transition-opacity duration-700 ${
-          splineLoaded ? 'opacity-20' : 'opacity-90'
-        }`}
-      >
+      {/* Layered orbital gradient blobs — pure CSS, no Spline watermark */}
+      <div className="absolute inset-0">
         <div
           className="kinetix-orb-1 absolute -top-[18%] -left-[12%] w-[68vw] h-[68vw] max-w-[920px] max-h-[920px] rounded-full blur-[110px]"
           style={{
@@ -69,23 +33,6 @@ export function AmbientGradientBackground() {
           }}
         />
       </div>
-
-      {/* Live Spline 3D Scene Background */}
-      <SplineErrorBoundary>
-        <Suspense fallback={null}>
-          <div
-            className={`absolute inset-0 w-full h-full transition-opacity duration-700 ${
-              splineLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <Spline
-              scene={SPLINE_SCENE_URL}
-              onLoad={() => setSplineLoaded(true)}
-              style={{ width: '100%', height: '100%' }}
-            />
-          </div>
-        </Suspense>
-      </SplineErrorBoundary>
 
       {/* Subtle tactical scrim to keep foreground HUD text crisp and legible */}
       <div

@@ -1,4 +1,4 @@
-# Architecture & Product Decisions — IEOIR by Team Kinetix
+# Architecture & Product Decisions — K.O.R.E.
 
 ## D1. Unified Express + Vite Full-Stack Runtime
 - **Decision**: Run Express (`server.ts` via `tsx`) on port 3000 serving all REST `/api/*` endpoints, authenticated SSE streams, and the in-process background scheduler, with Vite middleware mounted in dev and static `dist/` in production.

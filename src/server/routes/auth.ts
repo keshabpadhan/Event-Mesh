@@ -35,7 +35,8 @@ router.post('/login', async (req, res) => {
     );
   }
 
-  const { phone, pin } = parsed.data;
+  const { phone: rawPhone, pin } = parsed.data;
+  const phone = rawPhone.replace(/\s+/g, '');
   const user = await prisma.user.findUnique({
     where: { phone },
     include: { assignments: true },
