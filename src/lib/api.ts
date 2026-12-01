@@ -24,7 +24,8 @@ export async function apiRequest<T>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(path, {
+  const baseUrl = import.meta.env.VITE_API_URL ?? '';
+  const res = await fetch(`${baseUrl}${path}`, {
     method: options.method ?? 'GET',
     credentials: 'include',
     headers,

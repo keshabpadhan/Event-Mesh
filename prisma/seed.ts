@@ -22,13 +22,13 @@ export const DEMO_ZONES = [
 ] as const;
 
 export const SOA_FEST_ZONES = [
-  { id: 'zone_soa_gate', name: 'ITER Main Gate', type: 'GATE', capacity: 1200, lat: 20.2508, lng: 85.7995, initCount: 420 },
-  { id: 'zone_soa_concert', name: 'Amphitheatre Concert Arena', type: 'STAGE', capacity: 4000, lat: 20.2496, lng: 85.8009, initCount: 1850 },
-  { id: 'zone_soa_auditorium', name: 'Bansuri Guru Auditorium', type: 'STAGE', capacity: 1000, lat: 20.2490, lng: 85.8016, initCount: 460 },
-  { id: 'zone_soa_tech', name: 'Robotics & Tech Expo Pavilion', type: 'GENERAL', capacity: 900, lat: 20.2502, lng: 85.8014, initCount: 340 },
-  { id: 'zone_soa_food', name: 'Campus Food & Stall Street', type: 'FOOD', capacity: 700, lat: 20.2487, lng: 85.8001, initCount: 295 },
-  { id: 'zone_soa_medical', name: 'SUM First-Aid & Medical Bay', type: 'MEDICAL', capacity: 50, lat: 20.2493, lng: 85.7996, initCount: 8 },
-  { id: 'zone_soa_parking', name: 'ITER South Parking & Shuttle Bay', type: 'PARKING', capacity: 500, lat: 20.2479, lng: 85.8005, initCount: 190 },
+  { id: 'zone_soa_gate', name: 'ITER Main Gate', type: 'GATE', capacity: 1200, lat: 20.2508, lng: 85.7995, initCount: 680, band: 'NORMAL' },
+  { id: 'zone_soa_concert', name: 'Amphitheatre Concert Arena', type: 'STAGE', capacity: 4000, lat: 20.2496, lng: 85.8009, initCount: 3280, band: 'WARN' },
+  { id: 'zone_soa_auditorium', name: 'Bansuri Guru Auditorium', type: 'STAGE', capacity: 1000, lat: 20.2490, lng: 85.8016, initCount: 640, band: 'NORMAL' },
+  { id: 'zone_soa_tech', name: 'Robotics & Tech Expo Pavilion', type: 'GENERAL', capacity: 900, lat: 20.2502, lng: 85.8014, initCount: 520, band: 'NORMAL' },
+  { id: 'zone_soa_food', name: 'Campus Food & Stall Street', type: 'FOOD', capacity: 700, lat: 20.2487, lng: 85.8001, initCount: 580, band: 'WARN' },
+  { id: 'zone_soa_medical', name: 'SUM First-Aid & Medical Bay', type: 'MEDICAL', capacity: 50, lat: 20.2493, lng: 85.7996, initCount: 14, band: 'NORMAL' },
+  { id: 'zone_soa_parking', name: 'ITER South Parking & Shuttle Bay', type: 'PARKING', capacity: 500, lat: 20.2479, lng: 85.8005, initCount: 310, band: 'NORMAL' },
 ] as const;
 
 export const DEMO_USERS = [
@@ -250,7 +250,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
           capacity: z.capacity,
           lat: z.lat,
           lng: z.lng,
-          currentBand: 'NORMAL',
+          currentBand: z.band,
           lastReadingAt: now,
         },
       });
@@ -263,14 +263,18 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       role: string;
       zoneId: string | null;
     }> = [
-      { id: 'usr_director', name: 'Dr. Pradeep Mohanty', phone: '+919861000001', role: 'EVENT_DIRECTOR', zoneId: null },
-      { id: 'usr_operator', name: 'Ananya Dash', phone: '+919861000002', role: 'COMMAND_OPERATOR', zoneId: null },
-      { id: 'usr_zl_stage', name: 'Bikram Nayak', phone: '+919861000005', role: 'ZONE_LEAD', zoneId: 'zone_soa_concert' },
-      { id: 'usr_sec_2', name: 'Manoj Behera', phone: '+919861000008', role: 'SECURITY', zoneId: 'zone_soa_concert' },
-      { id: 'usr_med_1', name: 'Dr. Swati Mishra', phone: '+919861000009', role: 'MEDICAL', zoneId: 'zone_soa_medical' },
-      { id: 'usr_vendor_1', name: 'Ramesh Tripathy', phone: '+919861000010', role: 'VENDOR_COORD', zoneId: 'zone_soa_food' },
-      { id: 'usr_auditor', name: 'Ashok Rath', phone: '+919861000014', role: 'AUDITOR', zoneId: null },
+      { id: 'usr_soa_director', name: 'Prof. Sitanshu Sekhar', phone: '+919861000021', role: 'EVENT_DIRECTOR', zoneId: null },
+      { id: 'usr_soa_operator', name: 'Ipsita Mohapatra', phone: '+919861000022', role: 'COMMAND_OPERATOR', zoneId: null },
+      { id: 'usr_soa_zl_gate', name: 'Satyajit Pattnaik', phone: '+919861000023', role: 'ZONE_LEAD', zoneId: 'zone_soa_gate' },
+      { id: 'usr_soa_zl_concert', name: 'Abhishek Kar', phone: '+919861000024', role: 'ZONE_LEAD', zoneId: 'zone_soa_concert' },
+      { id: 'usr_soa_zl_food', name: 'Niharika Senapati', phone: '+919861000025', role: 'ZONE_LEAD', zoneId: 'zone_soa_food' },
+      { id: 'usr_soa_sec_1', name: 'Biswajit Parida', phone: '+919861000026', role: 'SECURITY', zoneId: 'zone_soa_gate' },
+      { id: 'usr_soa_sec_2', name: 'Tapan Sahu', phone: '+919861000027', role: 'SECURITY', zoneId: 'zone_soa_concert' },
+      { id: 'usr_soa_med_1', name: 'Dr. Soumya Ranjan', phone: '+919861000028', role: 'MEDICAL', zoneId: 'zone_soa_medical' },
+      { id: 'usr_soa_vendor_1', name: 'Debasis Pradhan', phone: '+919861000029', role: 'VENDOR_COORD', zoneId: 'zone_soa_food' },
+      { id: 'usr_soa_vol_1', name: 'Ankita Barik', phone: '+919861000030', role: 'VOLUNTEER', zoneId: 'zone_soa_tech' },
       { id: 'usr_vol_keshab', name: 'Keshab Padhan', phone: '+919861000015', role: 'VOLUNTEER', zoneId: 'zone_soa_concert' },
+      { id: 'usr_soa_auditor', name: 'Chandan Mishra', phone: '+919861000031', role: 'AUDITOR', zoneId: null },
     ];
 
     for (const u of soaStaff) {
@@ -296,40 +300,48 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       });
     }
 
+    // 8 historical crowd readings over the past 56 minutes per zone for trend charts
+    const trendFactors = [0.46, 0.54, 0.62, 0.71, 0.78, 0.86, 0.94, 1.0];
     for (const z of SOA_FEST_ZONES) {
-      const prevTime = new Date(now.getTime() - 4 * 60 * 1000);
       await prisma.crowdReading.createMany({
-        data: [
-          {
-            zoneId: z.id,
-            count: Math.max(0, Math.round(z.initCount * 0.88)),
-            source: 'MANUAL',
-            suspect: false,
-            recordedAt: prevTime,
-            recordedBy: 'usr_vol_keshab',
-          },
-          {
-            zoneId: z.id,
-            count: z.initCount,
-            source: 'MANUAL',
-            suspect: false,
-            recordedAt: now,
-            recordedBy: 'usr_vol_keshab',
-          },
-        ],
+        data: trendFactors.map((factor, idx) => ({
+          zoneId: z.id,
+          count: Math.max(0, Math.round(z.initCount * factor)),
+          source: idx % 2 === 0 ? 'SIMULATED' : 'MANUAL',
+          suspect: false,
+          recordedAt: new Date(now.getTime() - (trendFactors.length - 1 - idx) * 8 * 60 * 1000),
+          recordedBy: 'usr_vol_keshab',
+        })),
       });
     }
 
+    const festOverdue2 = new Date(now.getTime() - 9 * 60 * 1000);
+    const festTeardown = new Date(now.getTime() + 240 * 60 * 1000);
+
     const soaTasks = [
-      { zoneId: 'zone_soa_gate', phase: 'SETUP', title: 'Verify student ID & fest pass QR scanners at ITER Main Gate', description: 'Confirm 4 entry lanes active for evening concert rush.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_operator', completedAt: festStart, completedBy: 'usr_operator' },
-      { zoneId: 'zone_soa_concert', phase: 'SETUP', title: 'Complete headliner concert line-array soundcheck & truss check', description: 'Verify stage monitor mix and 4m front-of-house barricade.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_zl_stage', completedAt: festStart, completedBy: 'usr_zl_stage' },
-      { zoneId: 'zone_soa_tech', phase: 'SETUP', title: 'Power & fire-safety clearance for Robotics & Hackathon booths', description: 'Inspect surge protectors across 32 student project stalls.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_vendor_1', completedAt: festStart, completedBy: 'usr_vendor_1' },
-      { zoneId: 'zone_soa_medical', phase: 'SETUP', title: 'Stage SUM Hospital ambulance & ORS hydration bay', description: 'Keep emergency exit lane clear near academic block.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_med_1', completedAt: festStart, completedBy: 'usr_med_1' },
+      // SETUP (7 tasks)
+      { zoneId: 'zone_soa_gate', phase: 'SETUP', title: 'Verify student ID & fest pass QR scanners at ITER Main Gate', description: 'Confirm 4 entry lanes active for evening concert rush.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_soa_zl_gate', completedAt: festStart, completedBy: 'usr_soa_zl_gate' },
+      { zoneId: 'zone_soa_concert', phase: 'SETUP', title: 'Complete headliner concert line-array soundcheck & truss check', description: 'Verify stage monitor mix and 4m front-of-house barricade.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_soa_zl_concert', completedAt: festStart, completedBy: 'usr_soa_zl_concert' },
+      { zoneId: 'zone_soa_auditorium', phase: 'SETUP', title: 'Test Bansuri Guru Auditorium wireless mics & spotlight rig', description: 'Confirm backup battery packs for Battle of Bands.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_soa_zl_concert', completedAt: festStart, completedBy: 'usr_soa_zl_concert' },
+      { zoneId: 'zone_soa_tech', phase: 'SETUP', title: 'Power & fire-safety clearance for Robotics & Hackathon booths', description: 'Inspect surge protectors across 32 student project stalls.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_soa_vol_1', completedAt: festStart, completedBy: 'usr_soa_vol_1' },
+      { zoneId: 'zone_soa_medical', phase: 'SETUP', title: 'Stage SUM Hospital ambulance & ORS hydration bay', description: 'Keep emergency exit lane clear near academic block.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_soa_med_1', completedAt: festStart, completedBy: 'usr_soa_med_1' },
+      { zoneId: 'zone_soa_food', phase: 'SETUP', title: 'Verify LPG safety valves & ABC extinguishers at Food Street', description: 'All 18 campus food stalls inspected before opening.', dueAt: festStart, status: 'DONE', assigneeId: 'usr_soa_vendor_1', completedAt: festStart, completedBy: 'usr_soa_vendor_1' },
+      { zoneId: 'zone_soa_concert', phase: 'SETUP', title: 'Position VIP artist green-room escort marshals & barriers', description: 'Verify backstage pass list with security desk.', dueAt: festOverdue, status: 'TODO', assigneeId: 'usr_soa_sec_2' },
+
+      // OPERATIONS (8 tasks)
       { zoneId: 'zone_soa_concert', phase: 'OPERATIONS', title: 'Manage concert pit wristband verification & crowd flow', description: 'Guide student pass holders into east & west arena aisles.', dueAt: festSoon, status: 'IN_PROGRESS', assigneeId: 'usr_vol_keshab' },
-      { zoneId: 'zone_soa_concert', phase: 'OPERATIONS', title: 'Log 15-minute Amphitheatre Concert Arena headcounts', description: 'Watch for >80% occupancy surge ahead of DJ & band set.', dueAt: festSoon, status: 'IN_PROGRESS', assigneeId: 'usr_vol_keshab' },
-      { zoneId: 'zone_soa_auditorium', phase: 'OPERATIONS', title: 'Coordinate Battle of Bands & cultural dance backstage queue', description: 'Keep auditorium wing corridors clear between performances.', dueAt: festMid, status: 'TODO', assigneeId: 'usr_zl_stage' },
-      { zoneId: 'zone_soa_food', phase: 'OPERATIONS', title: 'Monitor food stall queues and LPG safety during dinner break', description: 'Deploy extra waste bins near south food stalls.', dueAt: festOverdue, status: 'IN_PROGRESS', assigneeId: 'usr_vendor_1' },
-      { zoneId: 'zone_soa_parking', phase: 'OPERATIONS', title: 'Direct college shuttle buses & guest parking at South Bay', description: 'Keep ambulance ingress unobstructed.', dueAt: festMid, status: 'TODO', assigneeId: 'usr_sec_2' },
+      { zoneId: 'zone_soa_concert', phase: 'OPERATIONS', title: 'Log 15-minute Amphitheatre Concert Arena headcounts', description: 'Watch for >85% occupancy surge ahead of DJ & band set.', dueAt: festSoon, status: 'IN_PROGRESS', assigneeId: 'usr_vol_keshab' },
+      { zoneId: 'zone_soa_gate', phase: 'OPERATIONS', title: 'Open overflow lane 5 & 6 at ITER Main Gate for alumni', description: 'Prevent queue spillover onto Khandagiri main road.', dueAt: festSoon, status: 'IN_PROGRESS', assigneeId: 'usr_soa_sec_1' },
+      { zoneId: 'zone_soa_auditorium', phase: 'OPERATIONS', title: 'Coordinate Battle of Bands & cultural dance backstage queue', description: 'Keep auditorium wing corridors clear between performances.', dueAt: festMid, status: 'TODO', assigneeId: 'usr_soa_zl_concert' },
+      { zoneId: 'zone_soa_tech', phase: 'OPERATIONS', title: 'Track Robotics Robo-Wars arena safety shield integrity', description: 'Ensure polycarbonate barrier latches remain locked.', dueAt: festMid, status: 'DONE', assigneeId: 'usr_soa_vol_1', completedAt: now, completedBy: 'usr_soa_vol_1' },
+      { zoneId: 'zone_soa_food', phase: 'OPERATIONS', title: 'Monitor food stall queues and waste clearance during rush', description: 'Deploy extra waste bins near south food stalls.', dueAt: festOverdue2, status: 'IN_PROGRESS', assigneeId: 'usr_soa_zl_food' },
+      { zoneId: 'zone_soa_food', phase: 'OPERATIONS', title: 'Restock chilled drinking water & ORS dispensers at Food Street', description: 'Waiting on campus tanker refill at north corner.', dueAt: festMid, status: 'BLOCKED', assigneeId: 'usr_soa_vendor_1' },
+      { zoneId: 'zone_soa_parking', phase: 'OPERATIONS', title: 'Direct college shuttle buses & guest parking at South Bay', description: 'Keep ambulance ingress unobstructed.', dueAt: festMid, status: 'IN_PROGRESS', assigneeId: 'usr_soa_sec_1' },
+
+      // TEARDOWN (3 tasks)
+      { zoneId: 'zone_soa_concert', phase: 'TEARDOWN', title: 'Open all 6 Amphitheatre exit gates for post-concert egress', description: 'Coordinate illuminated exit marshals across South & West ramps.', dueAt: festTeardown, status: 'TODO', assigneeId: 'usr_vol_keshab' },
+      { zoneId: 'zone_soa_tech', phase: 'TEARDOWN', title: 'Power down Robotics & Hackathon main distribution boards', description: 'Confirm all student teams collect hardware kits.', dueAt: festTeardown, status: 'TODO', assigneeId: 'usr_soa_vol_1' },
+      { zoneId: null, phase: 'TEARDOWN', title: 'Final campus sweep & handover log with SOA Security Office', description: 'Compile incident summary and lost-and-found inventory.', dueAt: festTeardown, status: 'TODO', assigneeId: 'usr_soa_operator' },
     ];
 
     for (const t of soaTasks) {
@@ -349,8 +361,37 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       });
     }
 
+    const ackDueUrgent = new Date(now.getTime() + 4 * 60 * 1000);
+    const resolveDueUrgent = new Date(now.getTime() + 20 * 60 * 1000);
     const ackDueSoon = new Date(now.getTime() + 10 * 60 * 1000);
     const resolveDueMid = new Date(now.getTime() + 40 * 60 * 1000);
+
+    await prisma.incident.create({
+      data: {
+        id: 'inc_soa_barricade_surge',
+        eventId: SOA_FEST_EVENT_ID,
+        zoneId: 'zone_soa_concert',
+        type: 'CROWD_SURGE',
+        severity: 'SEV1',
+        status: 'OPEN',
+        title: 'Front-pit barricade pressure rising at Amphitheatre Concert Arena',
+        description: 'Headliner warm-up set triggered forward crowd push near Left Pit barricade; immediate security reinforcement needed.',
+        assignedTeam: 'SECURITY',
+        reporterId: 'usr_vol_keshab',
+        assigneeId: 'usr_soa_sec_2',
+        ackDueAt: ackDueUrgent,
+        resolveDueAt: resolveDueUrgent,
+        events: {
+          create: [
+            {
+              actorId: 'usr_vol_keshab',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Reported front-pit barricade pressure near Left Speaker Stack.' }),
+            },
+          ],
+        },
+      },
+    });
 
     await prisma.incident.create({
       data: {
@@ -364,7 +405,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         description: 'Pre-concert crowd gathering rapidly near West Gate; opening secondary wristband lane.',
         assignedTeam: 'SECURITY',
         reporterId: 'usr_vol_keshab',
-        assigneeId: 'usr_sec_2',
+        assigneeId: 'usr_soa_sec_2',
         ackDueAt: ackDueSoon,
         resolveDueAt: resolveDueMid,
         ackedAt: new Date(now.getTime() - 5 * 60 * 1000),
@@ -376,9 +417,42 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
               payload: JSON.stringify({ note: 'Reported queue congestion at Amphitheatre West Entry prior to concert headliner.' }),
             },
             {
-              actorId: 'usr_sec_2',
+              actorId: 'usr_soa_sec_2',
               kind: 'ACKED',
               payload: JSON.stringify({ note: 'Deployed 2 additional security marshals and opened overflow lane.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.incident.create({
+      data: {
+        id: 'inc_soa_power_tech',
+        eventId: SOA_FEST_EVENT_ID,
+        zoneId: 'zone_soa_tech',
+        type: 'POWER_FAILURE',
+        severity: 'SEV2',
+        status: 'IN_PROGRESS',
+        title: 'Sub-panel breaker trip at Robotics & Tech Expo Bay B',
+        description: 'Overload on 3D-printer and autonomous rover charging strip; switching bay to backup feeder.',
+        assignedTeam: 'VENDOR_COORD',
+        reporterId: 'usr_soa_vol_1',
+        assigneeId: 'usr_soa_vendor_1',
+        ackDueAt: ackDueSoon,
+        resolveDueAt: resolveDueMid,
+        ackedAt: new Date(now.getTime() - 14 * 60 * 1000),
+        events: {
+          create: [
+            {
+              actorId: 'usr_soa_vol_1',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Power lost across stalls 14-20 in Robotics Pavilion.' }),
+            },
+            {
+              actorId: 'usr_soa_vendor_1',
+              kind: 'STATUS_CHANGED',
+              payload: JSON.stringify({ status: 'IN_PROGRESS', note: 'Campus electrician isolating faulty strip and resetting MCB.' }),
             },
           ],
         },
@@ -397,7 +471,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         description: 'Participant feeling dizzy after robotics demo; escorted toward SUM Medical Bay.',
         assignedTeam: 'MEDICAL',
         reporterId: 'usr_vol_keshab',
-        assigneeId: 'usr_med_1',
+        assigneeId: 'usr_soa_med_1',
         ackDueAt: ackDueSoon,
         resolveDueAt: resolveDueMid,
         events: {
@@ -412,19 +486,87 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       },
     });
 
+    await prisma.incident.create({
+      data: {
+        id: 'inc_soa_lost_pass',
+        eventId: SOA_FEST_EVENT_ID,
+        zoneId: 'zone_soa_gate',
+        type: 'LOST_PERSON',
+        severity: 'SEV3',
+        status: 'RESOLVED',
+        title: 'Lost student ID card & concert wristband recovered at ITER Main Gate',
+        description: 'Found near QR scanner lane 2; verified student registration and returned at help desk.',
+        assignedTeam: 'ZONE_LEAD',
+        reporterId: 'usr_soa_sec_1',
+        assigneeId: 'usr_soa_zl_gate',
+        reportedAt: new Date(now.getTime() - 45 * 60 * 1000),
+        ackDueAt: new Date(now.getTime() - 35 * 60 * 1000),
+        resolveDueAt: new Date(now.getTime() - 10 * 60 * 1000),
+        ackedAt: new Date(now.getTime() - 41 * 60 * 1000),
+        resolvedAt: new Date(now.getTime() - 28 * 60 * 1000),
+        resolutionNote: 'Returned to student after verifying SOA registration ID.',
+        events: {
+          create: [
+            {
+              actorId: 'usr_soa_sec_1',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Student ID & pass handed to Gate A desk.' }),
+            },
+            {
+              actorId: 'usr_soa_zl_gate',
+              kind: 'RESOLVED',
+              payload: JSON.stringify({ note: 'Returned to student after verifying SOA registration ID.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.alert.createMany({
+      data: [
+        {
+          eventId: SOA_FEST_EVENT_ID,
+          zoneId: 'zone_soa_concert',
+          kind: 'CROWD_WARN',
+          severity: 'WARN',
+          message: 'Amphitheatre Concert Arena reached 82% capacity (3,280 / 4,000) ahead of headliner concert.',
+        },
+        {
+          eventId: SOA_FEST_EVENT_ID,
+          zoneId: 'zone_soa_concert',
+          incidentId: 'inc_soa_barricade_surge',
+          kind: 'INCIDENT_SEV1',
+          severity: 'CRITICAL',
+          message: 'SEV1 Crowd Surge reported at Amphitheatre Concert Arena — immediate security response required.',
+        },
+      ],
+    });
+
     await prisma.broadcast.createMany({
       data: [
         {
           eventId: SOA_FEST_EVENT_ID,
-          sentBy: 'usr_director',
+          sentBy: 'usr_soa_director',
           audience: 'ALL',
           message: 'SOA ITER Fest Operations LIVE: Headliner concert gates open at 18:30 IST. All volunteers report zone headcounts every 15 mins.',
         },
         {
           eventId: SOA_FEST_EVENT_ID,
-          sentBy: 'usr_operator',
+          sentBy: 'usr_soa_operator',
           audience: 'ROLE:VOLUNTEER',
           message: 'Keshab & Concert Arena volunteers: keep West Entry overflow lane open and direct VIP pass holders to South Ramp.',
+        },
+        {
+          eventId: SOA_FEST_EVENT_ID,
+          sentBy: 'usr_soa_operator',
+          audience: 'ZONE:zone_soa_concert',
+          message: 'Concert Arena Security & Volunteers: hold West Entry intake for 3 minutes while front-pit pressure clears.',
+        },
+        {
+          eventId: SOA_FEST_EVENT_ID,
+          sentBy: 'usr_soa_med_1',
+          audience: 'ALL',
+          message: 'SUM Medical Bay advisory: direct any dehydrated attendees to the shaded ORS hydration point beside Academic Block C.',
         },
       ],
     });
@@ -432,7 +574,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     await prisma.auditLog.create({
       data: {
         eventId: SOA_FEST_EVENT_ID,
-        actorId: 'usr_director',
+        actorId: 'usr_soa_director',
         action: 'event.seeded',
         entity: 'Event',
         entityId: SOA_FEST_EVENT_ID,

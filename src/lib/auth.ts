@@ -383,9 +383,8 @@ export function canPerformAction(
 }
 
 export function getDefaultLandingRoute(user: AuthenticatedUser, preferredEventId?: string): string {
-  const preferredAssignment = preferredEventId
-    ? user.assignments.find((a) => a.eventId === preferredEventId)
-    : undefined;
+  const targetEventId = preferredEventId || 'evt_soa_iter_fest_2025';
+  const preferredAssignment = user.assignments.find((a) => a.eventId === targetEventId);
   const targetAssignment = preferredAssignment ?? user.assignments[0];
   if (!targetAssignment) return '/login';
   const eventId = targetAssignment.eventId;

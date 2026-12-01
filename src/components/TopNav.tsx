@@ -231,30 +231,30 @@ export function TopNav({ eventId }: TopNavProps) {
           })}
         </nav>
 
-        {/* Right: User Role Pill + Sign Out */}
+        {/* Right: Minimal User Info + Icon-Only Sign Out */}
         <div className="flex items-center justify-end gap-2.5 shrink-0">
           {user && (
-            <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] text-xs whitespace-nowrap">
-              <span className="text-slate-200 font-medium">{user.name}</span>
+            <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-slate-400 whitespace-nowrap">
+              <span className="text-slate-300 font-medium">{user.name}</span>
               {role && (
                 <>
-                  <span className="w-1 h-1 rounded-full bg-slate-600" aria-hidden="true" />
-                  <span className="text-[#22D3EE]/90 font-medium">{humanizeEnum(role)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{humanizeEnum(role)}</span>
                 </>
               )}
-            </div>
+            </span>
           )}
           <button
             type="button"
             onClick={handleLogout}
-            aria-label="Sign out"
-            className="group inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 rounded-lg bg-slate-900/60 border border-white/10 hover:bg-slate-800/90 hover:text-white hover:border-[#06B6D4]/30 hover:shadow-[0_0_12px_rgba(6,182,212,0.12)] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+            title={en.nav.logout}
+            aria-label={en.nav.logout}
+            className="group w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-300 hover:bg-white/[0.05] active:scale-95 transition-all duration-150 shrink-0 cursor-pointer"
           >
             <LogOut
-              className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#22D3EE] group-hover:translate-x-0.5 transition-all duration-150"
+              className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150"
               aria-hidden="true"
             />
-            <span>{en.nav.logout}</span>
           </button>
         </div>
       </div>

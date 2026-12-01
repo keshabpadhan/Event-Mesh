@@ -2,13 +2,30 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
 import { createServer as createViteServer } from 'vite';
-import { createApiApp } from './src/server/app';
-import { prisma } from './src/lib/db';
-import { seedDatabase } from './prisma/seed';
-import { startScheduler } from './src/lib/scheduler';
-import { logStructured } from './src/lib/logger';
+
+const serverDir = path.dirname(fileURLToPath(import.meta.url));
+const isInSrcDir = serverDir.endsWith('src') || serverDir.endsWith('src\\');
+
+const createApiAppMod = await import(
+  path.join(serverDir, isInSrcDir ? 'server/app.ts' : 'src/server/app.ts')
+);
+const createApiApp: () => express.Application = createApiAppMod.createApiApp;
+
+const { prisma } = await import(
+  path.join(serverDir, isInSrcDir ? 'lib/db.ts' : 'src/lib/db.ts')
+);
+const { seedDatabase } = await import(
+  path.join(serverDir, isInSrcDir ? '../prisma/seed.ts' : 'prisma/seed.ts')
+);
+const { startScheduler } = await import(
+  path.join(serverDir, isInSrcDir ? 'lib/scheduler.ts' : 'src/lib/scheduler.ts')
+);
+const { logStructured } = await import(
+  path.join(serverDir, isInSrcDir ? 'lib/logger.ts' : 'src/lib/logger.ts')
+);
 
 async function bootstrapDatabase(): Promise<void> {
   const dbFile = path.resolve(process.cwd(), 'prisma', 'dev.db');
@@ -24,7 +41,6 @@ async function bootstrapDatabase(): Promise<void> {
   try {
     await seedDatabase(prisma);
   } catch (err) {
-    // Retry once after ensuring schema is pushed
     execSync('npx prisma db push --skip-generate', { stdio: 'inherit' });
     await seedDatabase(prisma);
   }
@@ -47,7 +63,7 @@ async function main() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('*', (_req: express.Request, res: express.Response) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

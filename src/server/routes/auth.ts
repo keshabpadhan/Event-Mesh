@@ -12,7 +12,7 @@ import {
   verifyPin,
 } from '../../lib/auth';
 import { logStructured } from '../../lib/logger';
-import { DEMO_EVENT_ID, DEMO_USERS, DEMO_ZONES, SOA_FEST_ZONES } from '../../../prisma/seed';
+import { DEMO_EVENT_ID, DEMO_USERS, DEMO_ZONES, SOA_FEST_EVENT_ID, SOA_FEST_ZONES } from '../../../prisma/seed';
 
 const router = Router();
 
@@ -132,17 +132,24 @@ router.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 router.get('/demo-accounts', async (req, res) => {
-  const events = await prisma.event.findMany({
+  const rawEvents = await prisma.event.findMany({
     orderBy: { createdAt: 'asc' },
     select: { id: true, name: true, venue: true },
   });
-  if (events.length === 0) {
+  if (rawEvents.length === 0) {
     return res.status(200).json({ events: [], accounts: [] });
   }
+
+  const events = [...rawEvents].sort((a, b) => {
+    if (a.id === SOA_FEST_EVENT_ID) return -1;
+    if (b.id === SOA_FEST_EVENT_ID) return 1;
+    return 0;
+  });
 
   const requestedEventId = typeof req.query.eventId === 'string' ? req.query.eventId : undefined;
   const selectedEvent =
     events.find((e) => e.id === requestedEventId) ??
+    events.find((e) => e.id === SOA_FEST_EVENT_ID) ??
     events.find((e) => e.id === DEMO_EVENT_ID) ??
     events[0];
 
