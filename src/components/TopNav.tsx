@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, LogOut, Moon, Sun } from 'lucide-react';
+import { Check, ChevronDown, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import en from '../lib/i18n/en.json';
 import { humanizeEnum } from '../lib/format';
@@ -77,6 +77,30 @@ export function TopNav({ eventId }: TopNavProps) {
   const assignedEventIds = Array.from(new Set(user?.assignments.map((a) => a.eventId) ?? []));
   const [eventMenuOpen, setEventMenuOpen] = useState(false);
   const eventMenuRef = useRef<HTMLDivElement | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!eventMenuOpen) return;
@@ -108,21 +132,39 @@ export function TopNav({ eventId }: TopNavProps) {
 
   return (
     <header
+      ref={mobileMenuRef}
       className={`no-print sticky top-0 z-30 border-b shadow-sm ${isLight
         ? 'bg-[#FFFFFF] text-[#023047] border-[#023047]/15 shadow-[0_1px_3px_rgba(2,48,71,0.06)]'
         : 'bg-[#0B1120]/85 backdrop-blur-xl text-slate-100 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
         }`}
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-4">
-        {/* Left: Brand with live beacon + Event Switcher */}
-        <div className="flex items-center justify-start gap-3 min-w-0">
+        {/* Left: Mobile Hamburger + Brand + Event Switcher */}
+        <div className="flex items-center justify-start gap-2.5 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            className={`md:hidden w-8 h-8 inline-flex items-center justify-center rounded-full border shadow-sm shrink-0 cursor-pointer transition-colors duration-150 ${isLight
+              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC]'
+              : 'bg-[#070B12]/60 border-white/[0.10] text-slate-200 hover:bg-white/[0.08]'
+              }`}
+          >
+            {mobileMenuOpen ? (
+              <X className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Menu className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+
           <Link
             to={navLinks[0]?.to ?? '/login'}
             className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0"
           >
             <span
               className={`font-display font-bold text-[19px] tracking-tight bg-clip-text text-transparent transition-all duration-200 ${isLight
-                ? 'bg-gradient-to-r from-[#003459] to-[#007EA7] group-hover:from-[#00171F] group-hover:to-[#003459]'
+                ? 'bg-gradient-to-r from-[#023047] to-[#219EBC] group-hover:from-[#219EBC] group-hover:to-[#023047]'
                 : 'bg-gradient-to-r from-[#22D3EE] to-[#06B6D4] group-hover:from-white group-hover:to-[#22D3EE]'
                 }`}
               style={{ fontFamily: 'var(--font-display)' }}
@@ -329,6 +371,88 @@ export function TopNav({ eventId }: TopNavProps) {
           </button>
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className={`md:hidden border-t px-4 py-3 space-y-3 ${isLight
+            ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_12px_28px_rgba(2,48,71,0.12)]'
+            : 'bg-[#0B1120]/95 backdrop-blur-xl border-white/[0.08] shadow-[0_14px_36px_rgba(0,0,0,0.65)]'
+            }`}
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {navLinks.map((item) => {
+              const active = item.to === activePath;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${active
+                    ? isLight
+                      ? 'bg-gradient-to-r from-[#8ECAE6]/35 to-[#219EBC]/15 text-[#023047] ring-1 ring-[#219EBC]/40 font-semibold'
+                      : 'bg-gradient-to-r from-[#06B6D4]/22 to-[#06B6D4]/[0.07] text-white ring-1 ring-[#06B6D4]/45 font-semibold'
+                    : isLight
+                      ? 'text-[#023047]/75 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+                    }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {assignedEventIds.length > 1 && (
+            <div className={`pt-2.5 border-t ${isLight ? 'border-[#023047]/15' : 'border-white/10'}`}>
+              <div className={`px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider ${isLight ? 'text-[#023047]/60' : 'text-slate-400'}`}>
+                Switch Event
+              </div>
+              <div className="flex flex-col gap-1">
+                {assignedEventIds.map((id) => {
+                  const selected = id === eventId;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleEventSwitch(id);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer ${selected
+                        ? isLight
+                          ? 'bg-[#FFB703]/20 text-[#023047] ring-1 ring-[#FB8500]/50'
+                          : 'bg-[#06B6D4]/15 text-white ring-1 ring-[#06B6D4]/45'
+                        : isLight
+                          ? 'text-[#023047]/75 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                        }`}
+                    >
+                      <span className="truncate">{EVENT_LABELS[id] ?? id}</span>
+                      {selected && (
+                        <Check
+                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#FB8500]' : 'text-[#22D3EE]'}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {user && (
+            <div className={`pt-2.5 border-t flex items-center justify-between text-xs ${isLight ? 'border-[#023047]/15 text-[#023047]/70' : 'border-white/10 text-slate-400'}`}>
+              <span className={`font-medium ${isLight ? 'text-[#023047]' : 'text-slate-200'}`}>
+                {user.name}
+              </span>
+              {role && <span>{humanizeEnum(role)}</span>}
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 }

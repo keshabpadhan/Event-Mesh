@@ -32,21 +32,21 @@ export const SOA_FEST_ZONES = [
 ] as const;
 
 export const DEMO_USERS = [
-  { id: 'usr_director', name: 'Dr. Pradeep Mohanty', phone: '+919861000001', role: 'EVENT_DIRECTOR', zoneId: null },
-  { id: 'usr_operator', name: 'Ananya Dash', phone: '+919861000002', role: 'COMMAND_OPERATOR', zoneId: null },
-  { id: 'usr_zl_gate_a', name: 'Rajesh Panda', phone: '+919861000003', role: 'ZONE_LEAD', zoneId: 'zone_gate_a' },
-  { id: 'usr_zl_gate_b', name: 'Sunita Swain', phone: '+919861000004', role: 'ZONE_LEAD', zoneId: 'zone_gate_b' },
+  { id: 'usr_director', name: 'Keshab Padhan', phone: '+918984052717', role: 'EVENT_DIRECTOR', zoneId: null },
+  { id: 'usr_operator', name: 'Anuska Singh', phone: '+917978786850', role: 'COMMAND_OPERATOR', zoneId: null },
+  { id: 'usr_zl_gate_a', name: 'Debashree Ganguly', phone: '+917070945977', role: 'ZONE_LEAD', zoneId: 'zone_gate_a' },
+  { id: 'usr_zl_gate_b', name: 'Shreyash Sinha', phone: '+918825288946', role: 'ZONE_LEAD', zoneId: 'zone_gate_b' },
   { id: 'usr_zl_stage', name: 'Bikram Nayak', phone: '+919861000005', role: 'ZONE_LEAD', zoneId: 'zone_stage' },
   { id: 'usr_zl_food', name: 'Meera Sahoo', phone: '+919861000006', role: 'ZONE_LEAD', zoneId: 'zone_food' },
   { id: 'usr_sec_1', name: 'Deepak Jena', phone: '+919861000007', role: 'SECURITY', zoneId: 'zone_gate_b' },
   { id: 'usr_sec_2', name: 'Manoj Behera', phone: '+919861000008', role: 'SECURITY', zoneId: 'zone_stage' },
   { id: 'usr_med_1', name: 'Dr. Swati Mishra', phone: '+919861000009', role: 'MEDICAL', zoneId: null },
-  { id: 'usr_vendor_1', name: 'Ramesh Tripathy', phone: '+919861000010', role: 'VENDOR_COORD', zoneId: 'zone_food' },
-  { id: 'usr_vol_1', name: 'Priya Patra', phone: '+919861000011', role: 'VOLUNTEER', zoneId: 'zone_gate_a' },
+  { id: 'usr_vendor_1', name: 'Ramesh Tripathy', phone: '+919861000011', role: 'VENDOR_COORD', zoneId: 'zone_food' },
+  { id: 'usr_vol_1', name: 'Prabhu Prasad Swain', phone: '+919438104951', role: 'VOLUNTEER', zoneId: 'zone_gate_a' },
   { id: 'usr_vol_2', name: 'Subham Rout', phone: '+919861000012', role: 'VOLUNTEER', zoneId: 'zone_food' },
   { id: 'usr_vol_3', name: 'Kavita Biswal', phone: '+919861000013', role: 'VOLUNTEER', zoneId: 'zone_vip' },
   { id: 'usr_auditor', name: 'Ashok Rath', phone: '+919861000014', role: 'AUDITOR', zoneId: null },
-  { id: 'usr_vol_keshab', name: 'Keshab Padhan', phone: '+919861000015', role: 'VOLUNTEER', zoneId: 'zone_soa_concert' },
+  { id: 'usr_vol_keshab', name: 'Knot', phone: '+919861000015', role: 'VOLUNTEER', zoneId: 'zone_soa_concert' },
 ] as const;
 
 export async function seedDatabase(prisma: PrismaClient): Promise<void> {
