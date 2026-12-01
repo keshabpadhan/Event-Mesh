@@ -108,20 +108,11 @@ export function TopNav({ eventId }: TopNavProps) {
 
   return (
     <header
-      className={`no-print sticky top-0 z-30 relative border-b shadow-sm ${isLight
-        ? 'bg-[#FFFFFF] text-[#00171F] border-[#003459]/15 shadow-[0_1px_3px_rgba(0,23,31,0.06)]'
+      className={`no-print sticky top-0 z-30 border-b shadow-sm ${isLight
+        ? 'bg-[#FFFFFF] text-[#023047] border-[#023047]/15 shadow-[0_1px_3px_rgba(2,48,71,0.06)]'
         : 'bg-[#0B1120]/85 backdrop-blur-xl text-slate-100 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
         }`}
     >
-      {/* Subtle top hairline accent — cerulean in light mode, cyan in dark */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px ${isLight
-          ? 'bg-gradient-to-r from-transparent via-[#007EA7]/35 to-transparent'
-          : 'bg-gradient-to-r from-transparent via-[#06B6D4]/40 to-transparent'
-          }`}
-      />
-
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-4">
         {/* Left: Brand with live beacon + Event Switcher */}
         <div className="flex items-center justify-start gap-3 min-w-0">

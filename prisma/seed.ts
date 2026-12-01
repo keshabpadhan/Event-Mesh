@@ -265,6 +265,8 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     }> = [
       { id: 'usr_soa_director', name: 'Prof. Sitanshu Sekhar', phone: '+919861000021', role: 'EVENT_DIRECTOR', zoneId: null },
       { id: 'usr_soa_operator', name: 'Ipsita Mohapatra', phone: '+919861000022', role: 'COMMAND_OPERATOR', zoneId: null },
+      { id: 'usr_director', name: 'Dr. Pradeep Mohanty', phone: '+919861000001', role: 'EVENT_DIRECTOR', zoneId: null },
+      { id: 'usr_operator', name: 'Ananya Dash', phone: '+919861000002', role: 'COMMAND_OPERATOR', zoneId: null },
       { id: 'usr_soa_zl_gate', name: 'Satyajit Pattnaik', phone: '+919861000023', role: 'ZONE_LEAD', zoneId: 'zone_soa_gate' },
       { id: 'usr_soa_zl_concert', name: 'Abhishek Kar', phone: '+919861000024', role: 'ZONE_LEAD', zoneId: 'zone_soa_concert' },
       { id: 'usr_soa_zl_food', name: 'Niharika Senapati', phone: '+919861000025', role: 'ZONE_LEAD', zoneId: 'zone_soa_food' },
