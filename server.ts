@@ -2,30 +2,13 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
 import { createServer as createViteServer } from 'vite';
-
-const serverDir = path.dirname(fileURLToPath(import.meta.url));
-const isInSrcDir = serverDir.endsWith('src') || serverDir.endsWith('src\\');
-
-const createApiAppMod = await import(
-  path.join(serverDir, isInSrcDir ? 'server/app.ts' : 'src/server/app.ts')
-);
-const createApiApp: () => express.Application = createApiAppMod.createApiApp;
-
-const { prisma } = await import(
-  path.join(serverDir, isInSrcDir ? 'lib/db.ts' : 'src/lib/db.ts')
-);
-const { seedDatabase } = await import(
-  path.join(serverDir, isInSrcDir ? '../prisma/seed.ts' : 'prisma/seed.ts')
-);
-const { startScheduler } = await import(
-  path.join(serverDir, isInSrcDir ? 'lib/scheduler.ts' : 'src/lib/scheduler.ts')
-);
-const { logStructured } = await import(
-  path.join(serverDir, isInSrcDir ? 'lib/logger.ts' : 'src/lib/logger.ts')
-);
+import { createApiApp } from './src/server/app';
+import { prisma } from './src/lib/db';
+import { seedDatabase } from './prisma/seed';
+import { startScheduler } from './src/lib/scheduler';
+import { logStructured } from './src/lib/logger';
 
 async function bootstrapDatabase(): Promise<void> {
   const dbFile = path.resolve(process.cwd(), 'prisma', 'dev.db');
