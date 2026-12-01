@@ -68,13 +68,27 @@ export default function LoginPage() {
   // Demo staff panel content — shared between desktop side-by-side and mobile overlay
   const staffPanelContent = (
     <div className={`flex flex-col h-full min-h-0 overflow-hidden ${ui.surface}`}>
-      <div className={`px-4 py-3 border-b ${ui.border} flex items-center justify-between gap-2 shrink-0`}>
+      <div className={`px-3 sm:px-4 py-3 border-b ${ui.border} flex items-center justify-between gap-2 shrink-0`}>
         <span className={`font-body text-xs font-medium ${ui.textPrimary} truncate`} data-design-text-token="body-sm">
           {demoEventName || 'Event Mesh Operations'}
         </span>
-        <span className={`font-mono text-[10px] font-medium tabular-nums shrink-0 ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`}>
-          {demoAccounts.length} Active
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className={`font-mono text-[10px] font-medium tabular-nums ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`}>
+            {demoAccounts.length} Active
+          </span>
+          <button
+            type="button"
+            onClick={() => setStaffOpen(false)}
+            aria-label="Close staff accounts"
+            className={`md:hidden w-6 h-6 inline-flex items-center justify-center rounded-full transition-colors cursor-pointer ${
+              isLight
+                ? 'text-[#023047]/70 hover:text-[#023047] hover:bg-[#8ECAE6]/20'
+                : 'text-slate-300 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
       </div>
       {demoEvents.length > 1 && (
         <div className={`px-3.5 py-2.5 border-b ${ui.border} shrink-0`}>
@@ -121,9 +135,9 @@ export default function LoginPage() {
           <table className="w-full text-left border-collapse">
             <thead className={`sticky top-0 z-10 border-b ${ui.border} ${isLight ? 'bg-[#F4FAFD]' : 'bg-[#080C14]'}`}>
               <tr className="text-[11px]">
-                <th scope="col" className={`py-2.5 px-3.5 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Staff Member</th>
-                <th scope="col" className={`py-2.5 px-3 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Role</th>
-                <th scope="col" className={`py-2.5 px-3.5 font-body font-medium ${ui.textMuted} tracking-tight text-right whitespace-nowrap`} data-design-text-token="label-sm">Phone</th>
+                <th scope="col" className={`py-2.5 px-2.5 sm:px-3.5 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Staff Member</th>
+                <th scope="col" className={`py-2.5 px-1.5 sm:px-3 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Role</th>
+                <th scope="col" className={`py-2.5 px-2.5 sm:px-3.5 font-body font-medium ${ui.textMuted} tracking-tight text-right whitespace-nowrap`} data-design-text-token="label-sm">Phone</th>
               </tr>
             </thead>
             <tbody id="staff-roster-body" className={`divide-y ${ui.divider}`}>
@@ -141,6 +155,7 @@ export default function LoginPage() {
                       setPhone(formatPhone(acc.phone.replace('+', '')));
                       setPin('1234');
                       setError(null);
+                      setStaffOpen(false);
                     }}
                     className={`cursor-pointer transition-all duration-150 ease-state-change ${
                       selected
@@ -152,11 +167,11 @@ export default function LoginPage() {
                           : 'hover:bg-white/[0.04] text-slate-200 focus-visible:outline-none focus-visible:bg-[#06B6D4]/10'
                     }`}
                   >
-                    <td className={`py-2.5 px-3.5 font-body text-xs whitespace-nowrap ${selected ? 'font-semibold' : 'font-medium'} ${ui.textPrimary}`} data-design-text-token="body-sm">
+                    <td className={`py-2.5 px-2.5 sm:px-3.5 font-body text-[11px] sm:text-xs max-w-[115px] sm:max-w-none truncate whitespace-nowrap ${selected ? 'font-semibold' : 'font-medium'} ${ui.textPrimary}`} data-design-text-token="body-sm">
                       {acc.name}
                     </td>
-                    <td className={`py-2.5 px-3 font-body text-xs whitespace-nowrap ${selected ? (isLight ? 'text-[#023047] font-medium' : 'text-slate-100 font-medium') : ui.textBody}`} data-design-text-token="body-sm">{acc.role}</td>
-                    <td className={`py-2.5 px-3.5 font-mono text-xs tabular-nums whitespace-nowrap text-right ${selected ? (isLight ? 'text-[#219EBC] font-semibold' : 'text-[#22D3EE] font-semibold') : ui.textBody}`} data-design-text-token="label-sm">{formatPhone(acc.phone)}</td>
+                    <td className={`py-2.5 px-1.5 sm:px-3 font-body text-[11px] sm:text-xs max-w-[96px] sm:max-w-none truncate whitespace-nowrap ${selected ? (isLight ? 'text-[#023047] font-medium' : 'text-slate-100 font-medium') : ui.textBody}`} data-design-text-token="body-sm">{acc.role}</td>
+                    <td className={`py-2.5 px-2.5 sm:px-3.5 font-mono text-[11px] sm:text-xs tabular-nums whitespace-nowrap text-right ${selected ? (isLight ? 'text-[#219EBC] font-semibold' : 'text-[#22D3EE] font-semibold') : ui.textBody}`} data-design-text-token="label-sm">{formatPhone(acc.phone)}</td>
                   </tr>
                 );
               })}
@@ -455,26 +470,13 @@ export default function LoginPage() {
                 onClick={() => setStaffOpen(false)}
               />
               <div
-                className="fixed inset-0 z-40 w-full h-full flex items-center justify-end p-4"
+                className="fixed inset-0 z-40 w-full h-full flex items-center justify-center p-3"
                 onClick={() => setStaffOpen(false)}
               >
                 <div
-                  className="relative w-full max-w-[400px] max-h-[80dvh] flex flex-col"
+                  className="relative w-full max-w-md max-h-[82dvh] flex flex-col"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setStaffOpen(false)}
-                    aria-label="Close staff accounts"
-                    className={`absolute top-2.5 right-2.5 z-20 w-7 h-7 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
-                      isLight
-                        ? 'text-[#023047]/70 hover:text-[#023047] hover:bg-[#8ECAE6]/20'
-                        : 'text-slate-300 hover:text-white hover:bg-white/10'
-                    }`}
-                  >
-                    <span className="sr-only">Close</span>
-                    <span aria-hidden="true">&times;</span>
-                  </button>
                   {staffPanelContent}
                 </div>
               </div>
