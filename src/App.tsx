@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AmbientGradientBackground } from './components/AmbientGradientBackground';
 import { TopNav } from './components/TopNav';
 import LoginPage from './pages/LoginPage';
+import { ThemeProvider, useTheme } from './lib/theme';
 
 // Code-split routes so Field App bundle stays lightweight (<300 KB gzipped)
 const CommandCenterPage = lazy(() => import('./pages/CommandCenterPage'));
@@ -11,6 +12,8 @@ const IncidentDetailPage = lazy(() => import('./pages/IncidentDetailPage'));
 const PlanBoardPage = lazy(() => import('./pages/PlanBoardPage'));
 const FieldAppPage = lazy(() => import('./pages/FieldAppPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+
+
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -29,11 +32,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function EventLayout() {
   const { eventId } = useParams<{ eventId: string }>();
+  const { theme } = useTheme();
   if (!eventId) return <Navigate to="/login" replace />;
+
+  const isLight = theme === 'light';
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen flex flex-col bg-transparent text-slate-100 print:bg-white print:text-slate-900">
+      <div
+        className="min-h-screen flex flex-col bg-transparent print:bg-white print:text-slate-900"
+        style={{ color: isLight ? '#00171F' : '#F1F5F9' }}
+      >
         <TopNav eventId={eventId} />
         <Suspense
           fallback={
@@ -64,8 +73,9 @@ function RootRedirect() {
 export default function App() {
   return (
     <AuthProvider>
-      <div className="relative min-h-screen">
-        <AmbientGradientBackground />
+      <ThemeProvider>
+        <div className="relative min-h-screen">
+          <AmbientGradientBackground />
         <div className="relative z-10 min-h-screen">
           <BrowserRouter>
             <Routes>
@@ -94,6 +104,7 @@ export default function App() {
           </BrowserRouter>
         </div>
       </div>
+      </ThemeProvider>
     </AuthProvider>
   );
 }

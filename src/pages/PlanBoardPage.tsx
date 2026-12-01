@@ -15,6 +15,7 @@ import {
 } from '../lib/enums';
 import { formatIST, humanizeEnum } from '../lib/format';
 import en from '../lib/i18n/en.json';
+import { useThemeUI } from '../lib/theme-ui';
 
 const ZoneLeafletMap = lazy(() => import('../components/ZoneLeafletMap'));
 
@@ -83,6 +84,7 @@ export default function PlanBoardPage() {
   const role = eventId ? getEventRole(eventId) : null;
   const isDirector = role === 'EVENT_DIRECTOR';
   const isDirectorOrOp = role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
+  const ui = useThemeUI();
 
   const [tab, setTab] = useState<'tasks' | 'zones' | 'staff' | 'event'>('tasks');
   const [eventInfo, setEventInfo] = useState<EventRow | null>(null);
@@ -338,25 +340,25 @@ export default function PlanBoardPage() {
         {/* Page Header */}
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-[28px] font-bold text-slate-100 tracking-tight text-balance">
+            <h1 className={`font-display text-[28px] font-bold ${ui.textPrimary} tracking-tight text-balance`}>
               {en.plan.title}
             </h1>
-            <p className="font-body text-sm text-slate-400 mt-0.5 leading-none">
+            <p className={`font-body text-sm ${ui.textMuted} mt-0.5 leading-none`}>
               {eventInfo?.name ?? 'Event Setup'} · Status:{' '}
-              <span className={`font-medium ${eventInfo?.status === 'LIVE' ? 'text-[#10B981]' : 'text-slate-200'}`}>
+              <span className={`font-medium ${eventInfo?.status === 'LIVE' ? 'text-[#10B981]' : ui.textSecondary}`}>
                 {eventInfo?.status ?? '—'}
               </span>
             </p>
           </div>
 
           {/* Tab Navigation */}
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-800/50 border border-white/10">
+          <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} bg-${ui.isLight ? 'white' : '#0F172A'} shadow-sm`}>
             {tabItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${tab === item.id ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_10px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
+                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${tab === item.id ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_10px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
               >
                 {item.label}
               </button>
@@ -373,20 +375,20 @@ export default function PlanBoardPage() {
         )}
 
         {loading ? (
-          <div className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-8 text-sm text-slate-400">
+          <div className={`${ui.surface} p-8 text-sm ${ui.textMuted}`}>
             {en.common.loading}
           </div>
         ) : tab === 'tasks' ? (
           <div className="space-y-6">
             {/* Filters & Add Task Bar */}
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+            <section className={`${ui.surface} p-6 sm:p-8`}>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <select
                     aria-label="Filter by phase"
                     value={phaseFilter}
                     onChange={(e) => setPhaseFilter(e.target.value)}
-                    className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="ALL">All Phases</option>
                     {RunOfShowPhases.map((p) => (
@@ -397,14 +399,14 @@ export default function PlanBoardPage() {
                     aria-label="Filter by zone"
                     value={zoneFilter}
                     onChange={(e) => setZoneFilter(e.target.value)}
-                    className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="ALL">All Zones</option>
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>{z.name}</option>
                     ))}
                   </select>
-                  <span className="font-mono tabular-nums text-xs text-slate-400">
+                  <span className={`font-mono tabular-nums text-xs ${ui.textMuted}`}>
                     {filteredTasks.length} tasks ·{' '}
                     <span className="text-[#F59E0B]">
                       {filteredTasks.filter((t) => t.overdue).length} overdue
@@ -419,13 +421,13 @@ export default function PlanBoardPage() {
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
                     placeholder="New task title..."
-                    className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors w-52"
+                    className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors w-52`}
                   />
                   <select
                     aria-label="New task phase"
                     value={newTaskPhase}
                     onChange={(e) => setNewTaskPhase(e.target.value)}
-                    className="h-10 px-2.5 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-2.5 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                   >
                     {RunOfShowPhases.map((p) => (
                       <option key={p} value={p}>{humanizeEnum(p)}</option>
@@ -435,7 +437,7 @@ export default function PlanBoardPage() {
                     aria-label="New task zone"
                     value={newTaskZoneId}
                     onChange={(e) => setNewTaskZoneId(e.target.value)}
-                    className="h-10 px-2.5 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-2.5 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="">All Zones</option>
                     {zones.map((z) => (
@@ -446,7 +448,7 @@ export default function PlanBoardPage() {
                     aria-label="New task assignee"
                     value={newTaskAssigneeId}
                     onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                    className="h-10 px-2.5 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-2.5 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="">Unassigned</option>
                     {staff.map((s) => (
@@ -455,7 +457,7 @@ export default function PlanBoardPage() {
                   </select>
                   <button
                     type="submit"
-                    className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all duration-150 ease-state-change shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
+                    className={`h-10 px-4 rounded-lg ${ui.btnPrimary} text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all duration-150 ease-state-change active:scale-[0.99]`}
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.plan.addTask}</span>
@@ -472,13 +474,13 @@ export default function PlanBoardPage() {
                 return (
                   <section
                     key={statusCol}
-                    className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-4 sm:p-5"
+                    className={`rounded-xl ${ui.surface} p-4 sm:p-5`}
                   >
-                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                    <div className={`flex items-center justify-between pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                       <h2 className={`text-xs font-semibold ${accent.text} tracking-tight`}>
                         {humanizeEnum(statusCol)}
                       </h2>
-                      <span className="font-mono tabular-nums text-[10px] text-slate-400">
+                      <span className={`font-mono tabular-nums text-[10px] ${ui.textMuted}`}>
                         {colTasks.length}
                       </span>
                     </div>
@@ -486,16 +488,16 @@ export default function PlanBoardPage() {
                     <div className="mt-3 space-y-2.5">
                       {colTasks.length === 0 ? (
                         <div className="h-8 flex items-center justify-center">
-                          <p className="text-[10px] text-slate-500 tabular-nums">No tasks</p>
+                          <p className={`text-[10px] ${ui.textMuted} tabular-nums`}>No tasks</p>
                         </div>
                       ) : (
                         colTasks.map((t) => (
                           <div
                             key={t.id}
-                            className={`p-3 rounded-lg border ${t.overdue ? 'border-[#F59E0B]/30 bg-[#F59E0B]/5' : 'border-white/10 bg-slate-800/40 hover:border-white/20 transition-colors duration-150 ease-state-change cursor-pointer'}`}
+                            className={`p-3 rounded-lg border ${t.overdue ? 'border-[#F59E0B]/30 bg-[#F59E0B]/5' : `border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} hover:border-${ui.isLight ? '#CBD5E1' : 'white/20'} transition-colors duration-150 ease-state-change cursor-pointer ${ui.surfaceHover}`}`}
                           >
-                            <div className="text-sm font-medium text-slate-100 leading-snug">{t.title}</div>
-                            <div className="mt-1.5 text-[10px] text-slate-400 tabular-nums">
+                            <div className={`text-sm font-medium ${ui.textPrimary} leading-snug`}>{t.title}</div>
+                            <div className={`mt-1.5 text-[10px] ${ui.textMuted} tabular-nums`}>
                               {humanizeEnum(t.phase)} · {t.zoneName ?? 'Venue-wide'}
                               {t.assigneeName ? ` · ${t.assigneeName}` : ''}
                             </div>
@@ -505,13 +507,13 @@ export default function PlanBoardPage() {
                                 <span>Overdue ({formatIST(t.dueAt)})</span>
                               </div>
                             )}
-                            <div className="mt-3 pt-2 border-t border-white/10 flex flex-wrap gap-1.5">
+                            <div className={`mt-3 pt-2 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} flex flex-wrap gap-1.5`}>
                               {TaskStatuses.filter((s) => s !== t.status).map((nextS) => (
                                 <button
                                   key={nextS}
                                   type="button"
                                   onClick={() => void handleTaskStatus(t.id, nextS)}
-                                  className={`px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${nextS === 'DONE' ? 'bg-[#10B981] text-[#0F172A]' : 'border border-white/10 bg-slate-800/50 text-slate-300 hover:text-[#06B6D4] hover:border-[#06B6D4]/30'}`}
+                                  className={`px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${nextS === 'DONE' ? 'bg-[#10B981] text-[#0F172A]' : `border border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} ${ui.textMuted} hover:text-[#1E3A8A] hover:border-[#1E3A8A]/30`}`}
                                 >
                                   {nextS === 'DONE' ? 'Mark Done' : humanizeEnum(nextS)}
                                 </button>
@@ -529,18 +531,20 @@ export default function PlanBoardPage() {
         ) : tab === 'zones' ? (
           <div className="space-y-6">
             {/* Interactive Venue Map & Coordinate Picker */}
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
+            <section className={`${ui.surface} p-6 sm:p-8`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-sm font-semibold text-slate-100 tracking-tight">Venue Zone Layout Map</h2>
-                  <p className="font-body text-xs text-slate-400">
+                  <h2 className={`font-display text-sm font-semibold ${ui.textPrimary} tracking-tight`}>
+                    Venue Zone Layout Map
+                  </h2>
+                  <p className={`font-body text-xs ${ui.textMuted}`}>
                     {isDirectorOrOp
                       ? 'Click anywhere on the map to populate latitude and longitude for a new zone.'
                       : 'Live geographic layout of configured event zones.'}
                   </p>
                 </div>
                 {newZoneLat && newZoneLng && (
-                  <span className="font-mono tabular-nums text-xs text-[#06B6D4]">
+                  <span className={`font-mono tabular-nums text-xs ${ui.textSecondary}`}>
                     Pin: {newZoneLat}, {newZoneLng}
                   </span>
                 )}
@@ -548,7 +552,7 @@ export default function PlanBoardPage() {
 
               <Suspense
                 fallback={
-                  <div style={{ height: '340px' }} className="rounded-xl bg-[#080C14] border border-white/10 flex items-center justify-center text-sm text-slate-400">
+                  <div style={{ height: '340px' }} className={`rounded-xl bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} flex items-center justify-center text-sm ${ui.textMuted}`}>
                     Loading venue map...
                   </div>
                 }
@@ -568,9 +572,9 @@ export default function PlanBoardPage() {
                   onMapClick={
                     isDirectorOrOp
                       ? (lat, lng) => {
-                          setNewZoneLat(String(lat));
-                          setNewZoneLng(String(lng));
-                        }
+                        setNewZoneLat(String(lat));
+                        setNewZoneLng(String(lng));
+                      }
                       : undefined
                   }
                   draftPin={
@@ -586,25 +590,25 @@ export default function PlanBoardPage() {
             {isDirectorOrOp && (
               <form
                 onSubmit={handleCreateZone}
-                className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
+                className={`${ui.surface} p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end`}
               >
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Zone Name</label>
+                  <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Zone Name</label>
                   <input
                     type="text"
                     required
                     value={newZoneName}
                     onChange={(e) => setNewZoneName(e.target.value)}
                     placeholder="e.g., East Entry Gate"
-                    className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-3 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Type</label>
+                  <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Type</label>
                   <select
                     value={newZoneType}
                     onChange={(e) => setNewZoneType(e.target.value)}
-                    className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-2.5 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                   >
                     {ZoneTypes.map((zt) => (
                       <option key={zt} value={zt}>{humanizeEnum(zt)}</option>
@@ -612,43 +616,43 @@ export default function PlanBoardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Capacity</label>
+                  <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Capacity</label>
                   <input
                     type="number"
                     min={1}
                     required
                     value={newZoneCap}
                     onChange={(e) => setNewZoneCap(e.target.value)}
-                    className="h-10 px-3 text-sm font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors tabular-nums"
+                    className={`h-10 px-3 text-sm font-mono rounded-md ${ui.input} focus:outline-none transition-colors tabular-nums`}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Lat</label>
+                    <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Lat</label>
                     <input
                       type="number"
                       step="any"
                       value={newZoneLat}
                       onChange={(e) => setNewZoneLat(e.target.value)}
                       placeholder="20.29"
-                      className="h-10 px-2.5 text-xs font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                      className={`h-10 px-2.5 text-xs font-mono rounded-md ${ui.input} focus:outline-none transition-colors`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Lng</label>
+                    <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Lng</label>
                     <input
                       type="number"
                       step="any"
                       value={newZoneLng}
                       onChange={(e) => setNewZoneLng(e.target.value)}
                       placeholder="85.82"
-                      className="h-10 px-2.5 text-xs font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                      className={`h-10 px-2.5 text-xs font-mono rounded-md ${ui.input} focus:outline-none transition-colors`}
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
-                  className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
+                  className={`h-10 px-4 rounded-lg ${ui.btnPrimary} text-xs font-bold transition-all duration-150 ease-state-change cursor-pointer active:scale-[0.99]`}
                 >
                   {en.plan.addZone}
                 </button>
@@ -658,7 +662,7 @@ export default function PlanBoardPage() {
             <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-x-auto p-4 sm:p-5">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] font-medium text-slate-400 tracking-wider uppercase bg-slate-800/30">
+                  <tr className={`border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} text-[10px] font-medium tracking-wider uppercase bg-${ui.isLight ? '#F1F5F9' : '#1E293B'}`}>
                     <th className="py-3 px-4">Zone</th>
                     <th className="py-3 px-4">Type</th>
                     <th className="py-3 px-4 text-right">Capacity</th>
@@ -667,14 +671,14 @@ export default function PlanBoardPage() {
                     {isDirectorOrOp && <th className="py-3 px-4 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className={`divide-y ${ui.isLight ? 'divide-[#E2E8F0]' : 'divide-white/10'}`}>
                   {zones.map((z) => (
-                    <tr key={z.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3 px-4 font-medium text-slate-100">{z.name}</td>
-                      <td className="py-3 px-4 text-slate-400">{humanizeEnum(z.type)}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-200">{z.capacity.toLocaleString()}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-200">{z.latestCount.toLocaleString()} ({z.occupancyPct}%)</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[10px] text-slate-400">
+                    <tr key={z.id} className={`hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'} transition-colors`}>
+                      <td className="py-3 px-4 font-medium">{z.name}</td>
+                      <td className="py-3 px-4">{humanizeEnum(z.type)}</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums">{z.capacity.toLocaleString()}</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums">{z.latestCount.toLocaleString()} ({z.occupancyPct}%)</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[10px]">
                         {z.lat !== null && z.lng !== null ? `${z.lat.toFixed(4)}, ${z.lng.toFixed(4)}` : '—'}
                       </td>
                       {isDirectorOrOp && (
@@ -699,36 +703,36 @@ export default function PlanBoardPage() {
           <div className="space-y-6">
             <form
               onSubmit={handleAddStaff}
-              className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
+              className={`${ui.surface} p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end`}
             >
               <div>
-                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Full Name</label>
+                <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Full Name</label>
                 <input
                   type="text"
                   required
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
                   placeholder="Staff member name"
-                  className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  className={`h-10 px-3 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Phone</label>
+                <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Phone</label>
                 <input
                   type="tel"
                   required
                   value={newStaffPhone}
                   onChange={(e) => setNewStaffPhone(e.target.value)}
                   placeholder="+919861000099"
-                  className="h-10 px-3 text-sm font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors tabular-nums"
+                  className={`h-10 px-3 text-sm font-mono rounded-md ${ui.input} focus:outline-none transition-colors tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Role</label>
+                <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Role</label>
                 <select
                   value={newStaffRole}
                   onChange={(e) => setNewStaffRole(e.target.value)}
-                  className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  className={`h-10 px-2.5 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                 >
                   {Roles.map((r) => (
                     <option key={r} value={r}>{humanizeEnum(r)}</option>
@@ -736,11 +740,11 @@ export default function PlanBoardPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-300 mb-1.5 tracking-tight">Zone</label>
+                <label className="block text-[10px] font-medium ${ui.textBody} mb-1.5 tracking-tight">Zone</label>
                 <select
                   value={newStaffZoneId}
                   onChange={(e) => setNewStaffZoneId(e.target.value)}
-                  className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                  className={`h-10 px-2.5 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                 >
                   <option value="">All Zones</option>
                   {zones.map((z) => (
@@ -750,16 +754,16 @@ export default function PlanBoardPage() {
               </div>
               <button
                 type="submit"
-                className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
+                className={`h-10 px-4 rounded-lg ${ui.btnPrimary} text-xs font-bold transition-all duration-150 ease-state-change cursor-pointer active:scale-[0.99]`}
               >
                 {en.plan.addStaff}
               </button>
             </form>
 
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-x-auto p-4 sm:p-5">
+            <section className={`${ui.surface} overflow-x-auto p-4 sm:p-5`}>
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-white/10 text-[10px] font-medium text-slate-400 tracking-wider uppercase bg-slate-800/30">
+                  <tr className={`border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} text-[10px] font-medium tracking-wider uppercase bg-${ui.isLight ? '#F1F5F9' : '#1E293B'}`}>
                     <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Role</th>
                     <th className="py-3 px-4">Assigned Zone</th>
@@ -767,18 +771,18 @@ export default function PlanBoardPage() {
                     <th className="py-3 px-4 text-right">Duty Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className={`divide-y ${ui.isLight ? 'divide-[#E2E8F0]' : 'divide-white/10'}`}>
                   {staff.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3 px-4 font-medium text-slate-100">{s.name}</td>
-                      <td className="py-3 px-4 text-slate-400">{humanizeEnum(s.role)}</td>
-                      <td className="py-3 px-4 text-slate-400">{s.zoneName ?? 'All Zones'}</td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-[10px] text-slate-400">{s.phone}</td>
+                    <tr key={s.id} className={`hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'} transition-colors`}>
+                      <td className="py-3 px-4 font-medium">{s.name}</td>
+                      <td className="py-3 px-4">{humanizeEnum(s.role)}</td>
+                      <td className="py-3 px-4">{s.zoneName ?? 'All Zones'}</td>
+                      <td className="py-3 px-4 font-mono tabular-nums text-[10px]">{s.phone}</td>
                       <td className="py-3 px-4 text-right">
                         <button
                           type="button"
                           onClick={() => void handleToggleDuty(s)}
-                          className={`px-3 py-1.5 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${s.onDuty ? 'bg-[#10B981]/10 border border-[#10B981]/20 text-[#10B981]' : 'border border-white/10 bg-slate-800/50 text-slate-400 hover:text-slate-200'}`}
+                          className={`px-3 py-1.5 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${s.onDuty ? 'bg-[#10B981]/10 border border-[#10B981]/20 text-[#10B981]' : `border border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} ${ui.textMuted} hover:text-[#334155]`}`}
                         >
                           {s.onDuty ? 'On Duty' : 'Off Duty'}
                         </button>
@@ -791,31 +795,35 @@ export default function PlanBoardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8 space-y-4">
-              <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">Active Event Lifecycle</h2>
+            <section className={`${ui.surface} p-6 sm:p-8 space-y-4`}>
+              <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                Active Event Lifecycle
+              </h2>
               {eventInfo && (
                 <dl className="grid grid-cols-2 gap-4">
                   <div>
-                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Event Name</dt>
-                    <dd className="font-medium text-slate-100 mt-0.5">{eventInfo.name}</dd>
+                    <dt className={`font-body text-[10px] ${ui.textMuted} tracking-tight`}>Event Name</dt>
+                    <dd className={`font-medium ${ui.textPrimary} mt-0.5`}>{eventInfo.name}</dd>
                   </div>
                   <div>
-                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Type</dt>
-                    <dd className="font-medium text-slate-200 mt-0.5">{humanizeEnum(eventInfo.type)}</dd>
+                    <dt className={`font-body text-[10px] ${ui.textMuted} tracking-tight`}>Type</dt>
+                    <dd className={`font-medium ${ui.textSecondary} mt-0.5`}>{humanizeEnum(eventInfo.type)}</dd>
                   </div>
                   <div>
-                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Venue</dt>
-                    <dd className="font-medium text-slate-200 mt-0.5">{eventInfo.venue}</dd>
+                    <dt className={`font-body text-[10px] ${ui.textMuted} tracking-tight`}>Venue</dt>
+                    <dd className={`font-medium ${ui.textSecondary} mt-0.5`}>{eventInfo.venue}</dd>
                   </div>
                   <div>
-                    <dt className="font-body text-[10px] text-slate-400 tracking-tight">Expected Attendance</dt>
-                    <dd className="font-mono tabular-nums font-medium text-[#06B6D4] mt-0.5">{eventInfo.expectedAttendance.toLocaleString()}</dd>
+                    <dt className={`font-body text-[10px] ${ui.textMuted} tracking-tight`}>Expected Attendance</dt>
+                    <dd className={`font-mono tabular-nums font-medium ${ui.textSecondary} mt-0.5`}>
+                      {eventInfo.expectedAttendance.toLocaleString()}
+                    </dd>
                   </div>
                 </dl>
               )}
 
               {isDirectorOrOp && eventInfo && (
-                <div className="pt-4 border-t border-white/10 flex flex-wrap gap-3">
+                <div className={`pt-4 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} flex flex-wrap gap-3`}>
                   {eventInfo.status === 'PLANNING' && (
                     <button
                       type="button"
@@ -830,13 +838,13 @@ export default function PlanBoardPage() {
                     <button
                       type="button"
                       onClick={() => void handleEventStatusChange('CLOSED')}
-                      className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-xs font-bold cursor-pointer transition-colors"
+                      className={`px-4 py-2 rounded-lg border border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} ${ui.textPrimary} text-xs font-bold cursor-pointer transition-colors`}
                     >
                       Close Event
                     </button>
                   )}
                   {eventInfo.status === 'CLOSED' && (
-                    <span className="font-body text-[10px] text-slate-400">
+                    <span className={`font-body text-[10px] ${ui.textMuted}`}>
                       Event is closed. Status transitions are finalized.
                     </span>
                   )}
@@ -845,8 +853,10 @@ export default function PlanBoardPage() {
             </section>
 
             {isDirector && (
-              <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
-                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight mb-4">Create New Event</h2>
+              <section className={`${ui.surface} p-6 sm:p-8`}>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight mb-4`}>
+                  Create New Event
+                </h2>
                 <form onSubmit={handleCreateEvent} className="space-y-3">
                   <input
                     type="text"
@@ -854,13 +864,13 @@ export default function PlanBoardPage() {
                     value={newEventName}
                     onChange={(e) => setNewEventName(e.target.value)}
                     placeholder="Event name (e.g., Utkal University Convocation 2025)"
-                    className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-3 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <select
                       value={newEventType}
                       onChange={(e) => setNewEventType(e.target.value)}
-                      className="h-10 px-2.5 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                      className={`h-10 px-2.5 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                     >
                       {EventTypes.map((et) => (
                         <option key={et} value={et}>{humanizeEnum(et)}</option>
@@ -873,7 +883,7 @@ export default function PlanBoardPage() {
                       value={newEventAttendance}
                       onChange={(e) => setNewEventAttendance(e.target.value)}
                       placeholder="Expected attendance"
-                      className="h-10 px-3 text-sm font-mono rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors tabular-nums"
+                      className={`h-10 px-3 text-sm font-mono rounded-md ${ui.input} focus:outline-none transition-colors tabular-nums`}
                     />
                   </div>
                   <input
@@ -882,11 +892,11 @@ export default function PlanBoardPage() {
                     value={newEventVenue}
                     onChange={(e) => setNewEventVenue(e.target.value)}
                     placeholder="Venue address"
-                    className="h-10 px-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                    className={`h-10 px-3 text-sm rounded-md ${ui.input} focus:outline-none transition-colors`}
                   />
                   <button
                     type="submit"
-                    className="h-10 px-4 rounded-lg bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-sm font-bold transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)] active:scale-[0.99]"
+                    className={`h-10 px-4 rounded-lg ${ui.btnPrimary} text-sm font-bold transition-all duration-150 ease-state-change cursor-pointer active:scale-[0.99]`}
                   >
                     Create Event
                   </button>

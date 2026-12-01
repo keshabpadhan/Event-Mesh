@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Crosshair, Layers, LocateFixed } from 'lucide-react';
 import { OccupancyBand } from '../lib/enums';
+import { useThemeUI } from '../lib/theme-ui';
 
 export interface MapZoneItem {
   zoneId: string;
@@ -93,6 +94,7 @@ export default function ZoneLeafletMap({
   const zoneLayerRef = useRef<L.LayerGroup | null>(null);
   const draftLayerRef = useRef<L.LayerGroup | null>(null);
   const hasFittedRef = useRef(false);
+  const ui = useThemeUI();
 
   const onSelectZoneRef = useRef(onSelectZone);
   onSelectZoneRef.current = onSelectZone;
@@ -395,7 +397,7 @@ export default function ZoneLeafletMap({
   const mappedCount = zones.filter((z) => z.lat !== null && z.lng !== null).length;
 
   return (
-    <div className="relative rounded-lg overflow-hidden border border-[#1E293B] bg-[#080C14]">
+    <div className={`relative rounded-lg overflow-hidden ${ui.mapContainer}`}>
       <div
         ref={containerRef}
         style={{ height: `${height}px`, minHeight: `${height}px`, width: '100%' }}
@@ -408,7 +410,7 @@ export default function ZoneLeafletMap({
         <button
           type="button"
           onClick={cycleStyle}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-[#0F172A]/90 backdrop-blur-md border border-[#1E293B] text-slate-200 hover:border-[#00E5FF]/60 hover:text-[#00E5FF] shadow-lg cursor-pointer transition-colors"
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md ${ui.mapHudBtn} cursor-pointer transition-colors`}
           title="Switch map basemap (Dark Tactical, Satellite, Street)"
         >
           <Layers className="w-3.5 h-3.5" aria-hidden="true" />
@@ -418,7 +420,7 @@ export default function ZoneLeafletMap({
         <button
           type="button"
           onClick={fitAllZones}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-[#0F172A]/90 backdrop-blur-md border border-[#1E293B] text-slate-200 hover:border-[#00E5FF]/60 hover:text-[#00E5FF] shadow-lg cursor-pointer transition-colors"
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md ${ui.mapHudBtn} cursor-pointer transition-colors`}
           title="Recenter map to fit all venue zones"
         >
           <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
@@ -427,7 +429,7 @@ export default function ZoneLeafletMap({
       </div>
 
       {/* Bottom-Left Tactical Legend Overlay */}
-      <div className="absolute bottom-3 left-3 z-[400] bg-[#0F172A]/90 backdrop-blur-md border border-[#1E293B] rounded-md px-3 py-2 text-[11px] text-slate-300 shadow-lg pointer-events-none">
+      <div className={`absolute bottom-3 left-3 z-[400] ${ui.mapLegend} px-3 py-2 text-[11px] pointer-events-none`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
@@ -446,7 +448,7 @@ export default function ZoneLeafletMap({
             <span>Stale</span>
           </span>
           {onMapClick && (
-            <span className="inline-flex items-center gap-1 text-[#00E5FF] font-medium">
+            <span className="inline-flex items-center gap-1 text-[#1E3A8A] font-medium">
               <Crosshair className="w-3 h-3" aria-hidden="true" />
               <span>Click map to set coordinates</span>
             </span>

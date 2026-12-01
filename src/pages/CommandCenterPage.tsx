@@ -32,6 +32,7 @@ import {
   humanizeEnum,
 } from '../lib/format';
 import en from '../lib/i18n/en.json';
+import { useThemeUI } from '../lib/theme-ui';
 
 const ZoneLeafletMap = lazy(() => import('../components/ZoneLeafletMap'));
 
@@ -160,6 +161,7 @@ export default function CommandCenterPage() {
   const { getEventRole } = useAuth();
   const role = eventId ? getEventRole(eventId) : null;
   const canBroadcast = role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
+  const ui = useThemeUI();
 
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
   const [zones, setZones] = useState<ZoneCurrent[]>([]);
@@ -238,13 +240,13 @@ export default function CommandCenterPage() {
           prev.map((z) =>
             z.zoneId === d.zoneId
               ? {
-                  ...z,
-                  count: d.count,
-                  occupancyPct: d.pct,
-                  band: d.band,
-                  suspect: Boolean(d.suspect),
-                  lastReadingAt: d.lastReadingAt ?? msg.at,
-                }
+                ...z,
+                count: d.count,
+                occupancyPct: d.pct,
+                band: d.band,
+                suspect: Boolean(d.suspect),
+                lastReadingAt: d.lastReadingAt ?? msg.at,
+              }
               : z
           )
         );
@@ -409,15 +411,15 @@ export default function CommandCenterPage() {
         {/* Page Header */}
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight text-balance">
+            <h1 className={`font-display text-2xl sm:text-[28px] font-bold ${ui.textPrimary} tracking-tight text-balance`}>
               {eventInfo?.name ?? en.command.title}
             </h1>
-            <p className="font-body text-sm text-slate-400 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <p className={`font-body text-sm ${ui.textMuted} mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1`}>
               <span>{eventInfo?.venue ?? 'Live Operations'}</span>
-              <span className="w-px h-3.5 bg-slate-700" aria-hidden="true" />
+              <span className="w-px h-3.5 bg-[#CBD5E1]" aria-hidden="true" />
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className={`w-2 h-2 rounded-full ${connected ? 'bg-[#10B981] shadow-[0_0_8px_#10B981]' : 'bg-[#F59E0B] animate-pulse'}`}
+                  className={`w-2 h-2 rounded-full ${connected ? ui.dotLive : 'bg-[#F59E0B] animate-pulse'}`}
                   aria-hidden="true"
                 />
                 <span className={connected ? 'text-[#10B981] font-medium' : 'text-[#F59E0B] font-medium'}>
@@ -426,9 +428,9 @@ export default function CommandCenterPage() {
               </span>
             </p>
           </div>
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 font-mono tabular-nums text-sm shadow-lg">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">IST</span>
-            <span className="text-[#06B6D4] font-semibold">{formatISTTimeOnly(new Date(nowMs))}</span>
+          <div className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl ${ui.surface} font-mono tabular-nums text-sm`}>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">IST</span>
+            <span className="text-[#1E3A8A] font-semibold">{formatISTTimeOnly(new Date(nowMs))}</span>
           </div>
         </header>
 
@@ -438,7 +440,7 @@ export default function CommandCenterPage() {
             <button
               type="button"
               onClick={() => void fetchAll()}
-              className="px-3 py-1.5 rounded-md bg-slate-900/50 border border-[#EF4444]/20 text-xs font-medium text-rose-200 hover:bg-slate-800 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-md bg-[#0F172A]/80 border border-[#EF4444]/20 text-xs font-medium text-rose-200 hover:bg-[#0F172A] cursor-pointer transition-colors"
             >
               {en.common.retry}
             </button>
@@ -448,7 +450,7 @@ export default function CommandCenterPage() {
         {/* 6-Column KPI Strip */}
         <section
           aria-label="Key Performance Indicators"
-          className="rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/10"
+          className={`rounded-2xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 ${ui.kpiStrip}`}
         >
           {[
             { label: en.command.kpi.openIncidents, value: kpis.openIncidents, danger: kpis.openIncidents > 0 },
@@ -462,19 +464,19 @@ export default function CommandCenterPage() {
               ? 'text-[#EF4444]'
               : kpi.warn
                 ? 'text-[#F59E0B]'
-                : 'text-slate-100';
+                : ui.kpiValue;
             const dotColor = kpi.danger
-              ? 'bg-[#EF4444] shadow-[0_0_8px_rgba(239,68,68,0.6)]'
+              ? ui.kpiDotDanger
               : kpi.warn
-                ? 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.6)]'
-                : 'bg-slate-600';
+                ? ui.kpiDotWarn
+                : ui.kpiDotNeutral;
             return (
               <div
                 key={kpi.label}
-                className="px-5 py-4 flex flex-col justify-between gap-2 hover:bg-white/[0.02] transition-colors"
+                className={`px-5 py-4 flex flex-col justify-between gap-2 ${ui.surfaceHover} transition-colors`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-body text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <span className={`font-body text-[11px] font-medium uppercase tracking-wider ${ui.kpiLabel}`}>
                     {kpi.label}
                   </span>
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
@@ -492,22 +494,22 @@ export default function CommandCenterPage() {
           {/* Left Column: Zones + Incident Feed */}
           <div className="lg:col-span-7 space-y-6">
             {/* Venue Zones */}
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+            <section className={`${ui.surface} p-6 sm:p-8`}>
+              <div className={`flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                 <div>
-                  <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">
+                  <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
                     {en.command.zonesTitle}
                   </h2>
-                  <p className="font-body text-xs text-slate-400 mt-0.5">
+                  <p className={`font-body text-xs ${ui.textMuted} mt-0.5`}>
                     Click any zone to inspect occupancy trend and recent incidents
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-slate-800/50 border border-white/10">
+                <div className={`inline-flex items-center gap-1 p-1 rounded-md ${ui.isLight ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-slate-800/50 border-white/10'}`}>
                   <button
                     type="button"
                     onClick={() => setZoneView('map')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'map' ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'map' ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_12px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
                   >
                     <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.command.mapView}</span>
@@ -515,7 +517,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('split')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'split' ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'split' ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_12px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
                   >
                     <LayoutPanelTop className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Split</span>
@@ -523,7 +525,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('grid')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'grid' ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'grid' ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_12px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
                   >
                     <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.command.gridView}</span>
@@ -533,13 +535,13 @@ export default function CommandCenterPage() {
 
               <div className="mt-4 space-y-4">
                 {loading ? (
-                  <div style={{ height: '420px' }} className="rounded-xl bg-slate-800/50 animate-pulse" />
+                  <div style={{ height: '420px' }} className={`rounded-xl ${ui.skeleton}`} />
                 ) : (
                   <>
                     {(zoneView === 'map' || zoneView === 'split') && (
                       <Suspense
                         fallback={
-                          <div style={{ height: zoneView === 'split' ? '320px' : '420px' }} className="rounded-xl bg-[#080C14] border border-white/10 flex items-center justify-center text-sm text-slate-400">
+                          <div style={{ height: zoneView === 'split' ? '320px' : '420px' }} className={`rounded-xl border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} bg-${ui.isLight ? 'white' : '#080C14'} flex items-center justify-center text-sm ${ui.textMuted}`}>
                             Loading tactical venue map...
                           </div>
                         }
@@ -565,10 +567,10 @@ export default function CommandCenterPage() {
                               key={z.zoneId}
                               type="button"
                               onClick={() => setSelectedZoneId(isSelected ? null : z.zoneId)}
-                              className={`text-left p-4 rounded-xl border transition-all duration-150 ease-state-change cursor-pointer ${isSelected ? 'border-[#06B6D4] bg-[#06B6D4]/10 shadow-[0_0_8px_rgba(6,182,212,0.15)]' : `${meta.borderClass} ${meta.bgClass} hover:border-white/10`}`}
+                              className={`text-left p-4 rounded-xl border transition-all duration-150 ease-state-change cursor-pointer ${isSelected ? 'border-[#1E3A8A] bg-[#1E3A8A]/10 shadow-[0_0_8px_rgba(30,58,138,0.15)]' : `${meta.borderClass} ${meta.bgClass}`} hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'}`}
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <span className="font-body text-sm font-medium text-slate-100 truncate">
+                                <span className={`font-body text-sm font-medium ${ui.textPrimary} truncate`}>
                                   {z.zoneName}
                                 </span>
                                 <span className="font-mono text-sm font-semibold text-slate-100 shrink-0 tabular-nums">
@@ -576,7 +578,7 @@ export default function CommandCenterPage() {
                                 </span>
                               </div>
 
-                              <div className="mt-2.5 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                              <div className="mt-2.5 w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
                                 <div className={`h-full ${meta.barClass}`} style={{ width: `${Math.min(100, Math.max(0, z.occupancyPct))}%` }} />
                               </div>
 
@@ -600,20 +602,20 @@ export default function CommandCenterPage() {
 
               {/* Zone Inspection Drawer */}
               {selectedZone && (
-                <div className="mt-4 pt-4 border-t border-white/10">
+                <div className={`mt-4 pt-4 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div>
-                      <h3 className="font-body text-sm font-semibold text-slate-100">
+                      <h3 className={`font-body text-sm font-semibold ${ui.textPrimary}`}>
                         {selectedZone.zoneName} — Occupancy Trend (60 min)
                       </h3>
-                      <p className="font-mono text-[10px] text-slate-400 tabular-nums">
+                      <p className={`font-mono text-[10px] ${ui.textMuted} tabular-nums`}>
                         {selectedZone.count} / {selectedZone.capacity} ({selectedZone.occupancyPct}%) · Updated {formatISTTimeOnly(selectedZone.lastReadingAt)} IST
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setSelectedZoneId(null)}
-                      className="p-1.5 text-slate-400 hover:text-white rounded-md cursor-pointer transition-colors"
+                      className={`p-1.5 ${ui.textMuted} hover:text-[#1E3A8A] rounded-md cursor-pointer transition-colors`}
                       aria-label="Close zone details"
                     >
                       <X className="w-4 h-4" />
@@ -643,29 +645,29 @@ export default function CommandCenterPage() {
                         </AreaChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-400 rounded-xl bg-[#080C14] border border-white/10">
+                      <div className={`h-full flex items-center justify-center text-xs ${ui.textMuted} rounded-xl ${ui.isLight ? 'bg-white border-[#E2E8F0]' : 'bg-[#0F172A] border-white/10'}`}>
                         No readings recorded in the last 60 minutes.
                       </div>
                     )}
                   </div>
 
                   <div className="mt-4">
-                    <div className="font-body text-xs font-medium text-slate-300 mb-1.5">
+                    <div className={`font-body text-xs font-medium ${ui.textBody} mb-1.5`}>
                       Recent Incidents in {selectedZone.zoneName}
                     </div>
                     {selectedZoneIncidents.length === 0 ? (
-                      <p className="py-2 text-xs text-slate-500">No incidents logged for this zone.</p>
+                      <p className={`py-2 text-xs ${ui.textMuted}`}>No incidents logged for this zone.</p>
                     ) : (
-                      <ul className="divide-y divide-white/5 text-xs">
+                      <ul className={`divide-y ${ui.divider} text-xs`}>
                         {selectedZoneIncidents.map((inc) => (
                           <li key={inc.id} className="py-1.5 flex items-center justify-between gap-2">
                             <Link
                               to={`/command/${eventId}/incidents/${inc.id}`}
-                              className="text-[#06B6D4] hover:underline font-medium truncate"
+                              className="text-[#1E3A8A] hover:underline font-medium truncate"
                             >
                               {inc.severity} · {inc.title}
                             </Link>
-                            <span className="text-slate-400 shrink-0 font-mono tabular-nums">{humanizeEnum(inc.status)}</span>
+                            <span className={`font-mono tabular-nums ${ui.textMuted}`}>{humanizeEnum(inc.status)}</span>
                           </li>
                         ))}
                       </ul>
@@ -676,19 +678,19 @@ export default function CommandCenterPage() {
             </section>
 
             {/* Incident Feed */}
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
-                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">
+            <section className={`${ui.surface} p-6 sm:p-8`}>
+              <div className={`flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
                   {en.command.incidentFeedTitle}
                 </h2>
 
-                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-slate-800/50 border border-white/10">
+                <div className={`inline-flex items-center gap-1 p-1 rounded-md ${ui.isLight ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-slate-800/50 border-white/10'}`}>
                   {(['ALL', 'OPEN', 'SEV1', 'ESCALATED'] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setIncidentFilter(tab)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${incidentFilter === tab ? 'bg-[#06B6D4] text-[#0F172A] font-semibold shadow-[0_0_10px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-slate-100 hover:border-white/20'}`}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${incidentFilter === tab ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_10px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
                     >
                       {tab === 'ALL' ? 'All' : tab === 'OPEN' ? 'Active' : tab === 'SEV1' ? 'Sev-1' : 'Escalated'}
                     </button>
@@ -699,19 +701,19 @@ export default function CommandCenterPage() {
               {loading ? (
                 <div className="py-6 space-y-2.5">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-12 rounded-xl bg-slate-800/60 animate-pulse" />
+                    <div key={i} className={`h-12 rounded-xl ${ui.skeleton}`} />
                   ))}
                 </div>
               ) : filteredIncidents.length === 0 ? (
                 <div className="py-10 flex flex-col items-center justify-center text-center">
                   <CheckCircle2 className="w-8 h-8 text-slate-600 mb-2" aria-hidden="true" />
-                  <p className="font-body text-sm text-slate-400">{en.command.noIncidents}</p>
+                  <p className={`font-body text-sm ${ui.textMuted}`}>{en.command.noIncidents}</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-white/10 text-[10px] font-medium text-slate-400 tracking-wider uppercase">
+                      <tr className={`border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} text-[10px] font-medium ${ui.textMuted} tracking-wider uppercase`}>
                         <th className="py-3 pr-3">Severity</th>
                         <th className="py-3 pr-3">Incident</th>
                         <th className="py-3 pr-3">Status</th>
@@ -719,16 +721,16 @@ export default function CommandCenterPage() {
                         <th className="py-3 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className={`divide-y ${ui.divider}`}>
                       {filteredIncidents.map((inc) => {
                         const isResolved = inc.status === 'RESOLVED' || inc.status === 'CLOSED';
                         const targetIso = inc.ackedAt ? inc.resolveDueAt : inc.ackDueAt;
                         const countdown = isResolved ? { label: 'Done', overdue: false } : formatCountdown(targetIso, nowMs);
 
                         return (
-                          <tr key={inc.id} className="hover:bg-slate-800/30 transition-colors">
+                          <tr key={inc.id} className={`hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'} transition-colors`}>
                             <td className="py-3 pr-3 align-top whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1 font-semibold text-[10px] font-mono ${inc.severity === 'SEV1' ? 'text-[#EF4444]' : inc.severity === 'SEV2' ? 'text-[#F59E0B]' : 'text-slate-400'}`}>
+                              <span className={`inline-flex items-center gap-1 font-semibold text-[10px] font-mono ${inc.severity === 'SEV1' ? 'text-[#EF4444]' : inc.severity === 'SEV2' ? 'text-[#F59E0B]' : ui.textMuted}`}>
                                 {inc.severity === 'SEV1' ? (
                                   <AlertOctagon className="w-3.5 h-3.5" aria-hidden="true" />
                                 ) : (
@@ -741,17 +743,17 @@ export default function CommandCenterPage() {
                             <td className="py-3 pr-3 align-top">
                               <Link
                                 to={`/command/${eventId}/incidents/${inc.id}`}
-                                className="font-medium text-slate-100 hover:text-[#06B6D4] hover:underline block"
+                                className={`font-medium ${ui.textPrimary} hover:text-[#1E3A8A] hover:underline block`}
                               >
                                 {inc.title}
                               </Link>
-                              <div className="mt-0.5 text-[10px] text-slate-400 tabular-nums">
+                              <div className={`mt-0.5 text-[10px] ${ui.textMuted} tabular-nums`}>
                                 {humanizeEnum(inc.type)} · {inc.zoneName} · {inc.assigneeName ?? humanizeEnum(inc.assignedTeam)}
                               </div>
                             </td>
 
                             <td className="py-3 pr-3 align-top whitespace-nowrap text-[10px]">
-                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? 'text-[#06B6D4]' : 'text-slate-200'}`}>
+                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? 'text-[#1E3A8A]' : ui.textSecondary}`}>
                                 {humanizeEnum(inc.status)}
                               </div>
                               {inc.escalated && (
@@ -760,10 +762,10 @@ export default function CommandCenterPage() {
                             </td>
 
                             <td className="py-3 pr-3 align-top text-right whitespace-nowrap font-mono tabular-nums text-[10px]">
-                              <div className={countdown.overdue && !isResolved ? 'text-[#EF4444] font-bold' : isResolved ? 'text-[#10B981] font-medium' : 'text-slate-100 font-medium'}>
+                              <div className={countdown.overdue && !isResolved ? 'text-[#EF4444] font-bold' : isResolved ? 'text-[#10B981] font-medium' : `${ui.textPrimary} font-medium`}>
                                 {countdown.label}
                               </div>
-                              <div className="text-[9px] text-slate-500">
+                              <div className={`text-[9px] ${ui.textMuted}`}>
                                 {isResolved ? 'Closed/Resolved' : inc.ackedAt ? 'Resolve SLA' : 'Ack SLA'}
                               </div>
                             </td>
@@ -773,14 +775,14 @@ export default function CommandCenterPage() {
                                 <button
                                   type="button"
                                   onClick={() => void handleQuickAckIncident(inc.id)}
-                                  className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] transition-all duration-150 ease-state-change cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)]"
+                                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${ui.btnPrimary} transition-all duration-150 ease-state-change cursor-pointer active:scale-[0.99]`}
                                 >
                                   Ack
                                 </button>
                               ) : (
                                 <Link
                                   to={`/command/${eventId}/incidents/${inc.id}`}
-                                  className="text-[10px] font-medium text-[#06B6D4] hover:underline"
+                                  className="text-[10px] font-medium text-[#1E3A8A] hover:underline"
                                 >
                                   Open
                                 </Link>
@@ -799,24 +801,24 @@ export default function CommandCenterPage() {
           {/* Right Column: Active Alerts + Broadcast Composer */}
           <div className="lg:col-span-5 space-y-6">
             {/* Active Alerts */}
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
-                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">{en.command.alertsTitle}</h2>
-                <span className="font-mono tabular-nums text-[10px] text-slate-400">{alerts.length} active</span>
+            <section className={`${ui.surface} p-6 sm:p-8`}>
+              <div className={`flex items-center justify-between gap-2 pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>{en.command.alertsTitle}</h2>
+                <span className={`font-mono tabular-nums text-[10px] ${ui.textMuted}`}>{alerts.length} active</span>
               </div>
 
               {loading ? (
                 <div className="py-4 space-y-2">
-                  <div className="h-14 rounded-xl bg-slate-800/60 animate-pulse" />
-                  <div className="h-14 rounded-xl bg-slate-800/60 animate-pulse" />
+                  <div className={`h-14 rounded-xl ${ui.skeleton}`} />
+                  <div className={`h-14 rounded-xl ${ui.skeleton}`} />
                 </div>
               ) : alerts.length === 0 ? (
                 <div className="py-10 flex flex-col items-center justify-center text-center">
                   <CheckCircle2 className="w-8 h-8 text-[#10B981] mb-2" aria-hidden="true" />
-                  <p className="font-body text-sm text-[#10B981]">{en.command.noAlerts}</p>
+                  <p className={`font-body text-sm ${ui.textSecondary}`}>{en.command.noAlerts}</p>
                 </div>
               ) : (
-                <ul className="divide-y divide-white/5 mt-2">
+                <ul className={`divide-y ${ui.divider} mt-2`}>
                   {alerts.map((alert) => (
                     <li key={alert.id} className="py-3 flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -830,11 +832,11 @@ export default function CommandCenterPage() {
                             {humanizeEnum(alert.kind)}
                           </span>
                           {alert.repeatCount > 1 && (
-                            <span className="font-mono tabular-nums text-slate-400">· ×{alert.repeatCount}</span>
+                            <span className={`font-mono tabular-nums ${ui.textMuted}`}>· ×{alert.repeatCount}</span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm text-slate-200 leading-snug">{alert.message}</p>
-                        <div className="mt-1 text-[10px] text-slate-400 font-mono tabular-nums">
+                        <p className={`mt-1 text-sm ${ui.textSecondary} leading-snug`}>{alert.message}</p>
+                        <div className={`mt-1 text-[10px] ${ui.textMuted} font-mono tabular-nums`}>
                           {alert.zoneName ? `${alert.zoneName} · ` : ''}
                           {formatISTTimeOnly(alert.createdAt)} IST
                         </div>
@@ -842,7 +844,11 @@ export default function CommandCenterPage() {
                       <button
                         type="button"
                         onClick={() => void handleAckAlert(alert.id)}
-                        className="px-3 py-1.5 rounded-md text-[10px] font-medium text-slate-100 bg-slate-900/50 border border-white/10 hover:bg-slate-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+                        className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold tracking-tight transition-all duration-150 cursor-pointer shrink-0 active:scale-95 ${
+                          ui.isLight
+                            ? 'bg-[#FFFFFF] border-[#219EBC]/45 text-[#023047] shadow-sm hover:bg-[#023047] hover:text-[#FFFFFF] hover:border-[#023047]'
+                            : 'bg-[#0F172A]/90 border-white/15 text-slate-200 hover:bg-white/[0.08] hover:border-white/30 hover:text-white'
+                        }`}
                       >
                         {en.command.acknowledge}
                       </button>
@@ -853,10 +859,10 @@ export default function CommandCenterPage() {
             </section>
 
             {/* Broadcast Composer & WhatsApp Deep-Links */}
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
-                <h2 className="font-display text-base font-semibold text-slate-100 tracking-tight">{en.command.broadcastTitle}</h2>
-                <Radio className="w-4 h-4 text-[#06B6D4]" aria-hidden="true" />
+            <section className={`${ui.surface} p-6 sm:p-8`}>
+              <div className={`flex items-center justify-between gap-2 pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>{en.command.broadcastTitle}</h2>
+                <Radio className="w-4 h-4 text-[#1E3A8A]" aria-hidden="true" />
               </div>
 
               {canBroadcast ? (
@@ -871,7 +877,7 @@ export default function CommandCenterPage() {
                         if (val === 'ROLE') setAudienceValue('SECURITY');
                         if (val === 'ZONE') setAudienceValue(zones[0]?.zoneId ?? '');
                       }}
-                      className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                      className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                     >
                       <option value="ALL">All Event Staff</option>
                       <option value="ROLE">By Role</option>
@@ -883,7 +889,7 @@ export default function CommandCenterPage() {
                         aria-label="Target role"
                         value={audienceValue}
                         onChange={(e) => setAudienceValue(e.target.value)}
-                        className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                        className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                       >
                         {Roles.map((r) => (
                           <option key={r} value={r}>{humanizeEnum(r)}</option>
@@ -896,7 +902,7 @@ export default function CommandCenterPage() {
                         aria-label="Target zone"
                         value={audienceValue}
                         onChange={(e) => setAudienceValue(e.target.value)}
-                        className="h-10 px-3 text-xs rounded-md border border-white/10 bg-slate-800/50 text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                        className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
                       >
                         {zones.map((z) => (
                           <option key={z.zoneId} value={z.zoneId}>{z.zoneName}</option>
@@ -913,14 +919,14 @@ export default function CommandCenterPage() {
                       value={broadcastMessage}
                       onChange={(e) => setBroadcastMessage(e.target.value)}
                       placeholder={en.command.broadcastPlaceholder}
-                      className="w-full p-3 text-sm rounded-md border border-white/10 bg-slate-800/50 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#06B6D4] transition-colors"
+                      className={`w-full p-3 text-sm rounded-md ${ui.input} placeholder:${ui.inputPlaceholder.split(' ')[1]} focus:outline-none transition-colors`}
                     />
-                    <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+                    <div className={`mt-1.5 flex items-center justify-between text-xs ${ui.textMuted} tabular-nums`}>
                       <span>{broadcastMessage.length} / 500</span>
                       <button
                         type="submit"
                         disabled={broadcastSending || !broadcastMessage.trim()}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0F172A] text-xs font-bold transition-all duration-150 ease-state-change disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer shadow-[0_0_10px_rgba(6,182,212,0.3)]"
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md ${ui.btnPrimary} text-xs font-bold transition-all duration-150 ease-state-change disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer active:scale-[0.99]`}
                       >
                         <Send className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{en.command.sendBroadcast}</span>
@@ -936,27 +942,29 @@ export default function CommandCenterPage() {
                   )}
                 </form>
               ) : (
-                <p className="mt-3 text-[10px] text-slate-400 tabular-nums">
+                <p className={`mt-3 text-[10px] ${ui.textMuted} tabular-nums`}>
                   Broadcast sending is restricted to Event Directors and Command Operators.
                 </p>
               )}
 
               {/* Recent Broadcasts & Manual WhatsApp Links */}
-              <div className="mt-5 pt-4 border-t border-white/10">
-                <h3 className="font-body text-[10px] font-semibold text-slate-300 mb-2 tracking-tight">Recent Broadcast Dispatches</h3>
+              <div className={`mt-5 pt-4 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
+                <h3 className={`font-body text-[10px] font-semibold ${ui.textBody} mb-2 tracking-tight`}>
+                  Recent Broadcast Dispatches
+                </h3>
                 {broadcasts.length === 0 ? (
-                  <p className="text-[10px] text-slate-500 tabular-nums">No broadcasts sent yet.</p>
+                  <p className={`text-[10px] ${ui.textMuted} tabular-nums`}>No broadcasts sent yet.</p>
                 ) : (
                   <ul className="space-y-3 max-h-72 overflow-y-auto pr-1">
                     {broadcasts.slice(0, 6).map((b) => {
                       const waLinks = b.dispatches.filter((d) => d.channel === 'WHATSAPP_LINK' && d.payload?.url);
                       return (
-                        <li key={b.id} className="pb-3 border-b border-white/5 last:border-b-0">
-                          <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-                            <span className="font-medium text-slate-200">{b.audience} · {b.sentByName}</span>
+                        <li key={b.id} className={`pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]/50' : 'border-white/10'} last:border-b-0`}>
+                          <div className={`flex items-center justify-between gap-2 text-[10px] ${ui.textMuted}`}>
+                            <span className={`font-medium ${ui.textSecondary}`}>{b.audience} · {b.sentByName}</span>
                             <span className="font-mono tabular-nums">{formatISTTimeOnly(b.sentAt)} IST</span>
                           </div>
-                          <p className="mt-1 text-sm text-slate-100">{b.message}</p>
+                          <p className={`mt-1 text-sm ${ui.textPrimary}`}>{b.message}</p>
                           {waLinks.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                               {waLinks.slice(0, 5).map((d) => (
@@ -972,7 +980,7 @@ export default function CommandCenterPage() {
                                 </a>
                               ))}
                               {waLinks.length > 5 && (
-                                <span className="text-[10px] text-slate-500">+{waLinks.length - 5} more</span>
+                                <span className={`text-[10px] ${ui.textMuted}`}>+{waLinks.length - 5} more</span>
                               )}
                             </div>
                           )}
