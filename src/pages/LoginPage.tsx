@@ -38,6 +38,7 @@ const SHORT_EVENT_NAMES: Record<string, string> = {
   evt_bhubaneswar_2025: 'Cultural Fest',
   evt_soa_iter_fest_2025: 'SOA ITER Fest',
   evt_puri_rath_yatra_2025: 'Puri Rath Yatra',
+  evt_dhanu_yatra_bargarh_2025: 'Dhanu Yatra',
 };
 
 export default function LoginPage() {
