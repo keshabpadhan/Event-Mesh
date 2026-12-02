@@ -308,30 +308,44 @@ export function TopNav({ eventId }: TopNavProps) {
           })}
         </nav>
 
-        {/* Right: Minimal User Info + Icon-Only Sign Out */}
+        {/* Right: Stacked User Info + Sign Out + Theme Switcher */}
         <div className="flex items-center justify-end gap-2.5 shrink-0">
           {user && (
-            <span
-              className={`hidden lg:inline-flex items-center gap-1.5 text-[11px] whitespace-nowrap ${isLight ? 'text-[#219EBC]' : 'text-slate-400'
+            <div className="hidden lg:flex flex-col items-end text-right leading-tight whitespace-nowrap">
+              <span
+                className={`text-[13px] font-semibold tracking-tight ${
+                  isLight ? 'text-[#023047]' : 'text-slate-100'
                 }`}
-            >
-              <span className={`font-medium ${isLight ? 'text-[#023047]' : 'text-slate-300'}`}>
+              >
                 {user.name}
               </span>
               {role && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className={`${isLight ? 'text-[#023047]/30' : 'text-slate-500'}`}
-                  >
-                    ·
-                  </span>
-                  <span>{humanizeEnum(role)}</span>
-                </>
+                <span
+                  className={`text-[10px] font-medium mt-0.5 ${
+                    isLight ? 'text-[#219EBC]' : 'text-slate-400'
+                  }`}
+                >
+                  {humanizeEnum(role)}
+                </span>
               )}
-            </span>
+            </div>
           )}
-          {/* Theme switch — small icon next to logout */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={en.nav.logout}
+            aria-label={en.nav.logout}
+            className={`group w-8 h-8 inline-flex items-center justify-center rounded-full border shadow-sm shrink-0 cursor-pointer transition-colors duration-200 ${isLight
+              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:text-[#FB8500] hover:border-[#FB8500]/50 hover:bg-[#FFB703]/15'
+              : 'border-white/[0.10] text-slate-400 hover:text-rose-300 hover:bg-white/[0.05]'
+              } active:scale-95`}
+          >
+            <LogOut
+              className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150"
+              aria-hidden="true"
+            />
+          </button>
+          {/* Theme switch — right corner */}
           <button
             type="button"
             onClick={toggleTheme}
@@ -353,21 +367,6 @@ export function TopNav({ eventId }: TopNavProps) {
                 aria-hidden="true"
               />
             )}
-          </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            title={en.nav.logout}
-            aria-label={en.nav.logout}
-            className={`group w-8 h-8 inline-flex items-center justify-center rounded-full border shadow-sm shrink-0 cursor-pointer transition-colors duration-200 ${isLight
-              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:text-[#FB8500] hover:border-[#FB8500]/50 hover:bg-[#FFB703]/15'
-              : 'border-white/[0.10] text-slate-400 hover:text-rose-300 hover:bg-white/[0.05]'
-              } active:scale-95`}
-          >
-            <LogOut
-              className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-150"
-              aria-hidden="true"
-            />
           </button>
         </div>
       </div>

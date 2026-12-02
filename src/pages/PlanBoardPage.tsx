@@ -352,13 +352,19 @@ export default function PlanBoardPage() {
           </div>
 
           {/* Tab Navigation */}
-          <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} bg-${ui.isLight ? 'white' : '#0F172A'} shadow-sm`}>
+          <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#023047]/15 bg-white' : 'border-white/10 bg-[#0F172A]'} shadow-sm`}>
             {tabItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${tab === item.id ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_10px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
+                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                  tab === item.id
+                    ? ui.isLight
+                      ? 'bg-[#023047] kw-white font-semibold shadow-sm'
+                      : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                    : `${ui.textMuted} ${ui.hover}`
+                }`}
               >
                 {item.label}
               </button>
@@ -494,7 +500,15 @@ export default function PlanBoardPage() {
                         colTasks.map((t) => (
                           <div
                             key={t.id}
-                            className={`p-3 rounded-lg border ${t.overdue ? 'border-[#F59E0B]/30 bg-[#F59E0B]/5' : `border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} hover:border-${ui.isLight ? '#CBD5E1' : 'white/20'} transition-colors duration-150 ease-state-change cursor-pointer ${ui.surfaceHover}`}`}
+                            className={`p-3.5 rounded-xl border transition-colors duration-150 ${
+                              t.overdue
+                                ? ui.isLight
+                                  ? 'border-[#FB8500]/35 bg-[#FFB703]/10'
+                                  : 'border-[#F59E0B]/30 bg-[#F59E0B]/5'
+                                : ui.isLight
+                                  ? 'border-[#023047]/12 bg-[#F4FAFD]/70 hover:border-[#219EBC]/35 hover:bg-[#8ECAE6]/15'
+                                  : 'border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]'
+                            }`}
                           >
                             <div className={`text-sm font-medium ${ui.textPrimary} leading-snug`}>{t.title}</div>
                             <div className={`mt-1.5 text-[10px] ${ui.textMuted} tabular-nums`}>
@@ -502,18 +516,24 @@ export default function PlanBoardPage() {
                               {t.assigneeName ? ` · ${t.assigneeName}` : ''}
                             </div>
                             {t.overdue && (
-                              <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-[#F59E0B]">
+                              <div className={`mt-2 inline-flex items-center gap-1 text-[10px] font-semibold ${ui.isLight ? 'text-[#B45309]' : 'text-[#F59E0B]'}`}>
                                 <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                                 <span>Overdue ({formatIST(t.dueAt)})</span>
                               </div>
                             )}
-                            <div className={`mt-3 pt-2 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} flex flex-wrap gap-1.5`}>
+                            <div className={`mt-3 pt-2.5 border-t ${ui.border} flex flex-wrap gap-1.5`}>
                               {TaskStatuses.filter((s) => s !== t.status).map((nextS) => (
                                 <button
                                   key={nextS}
                                   type="button"
                                   onClick={() => void handleTaskStatus(t.id, nextS)}
-                                  className={`px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${nextS === 'DONE' ? 'bg-[#10B981] text-[#0F172A]' : `border border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} ${ui.textMuted} hover:text-[#1E3A8A] hover:border-[#1E3A8A]/30`}`}
+                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-all duration-150 cursor-pointer ${
+                                    nextS === 'DONE'
+                                      ? ui.isLight
+                                        ? 'bg-[#219EBC] hover:bg-[#023047] kw-white'
+                                        : 'bg-[#10B981] hover:bg-emerald-400 text-[#0F172A]'
+                                      : ui.btnGhost
+                                  }`}
                                 >
                                   {nextS === 'DONE' ? 'Mark Done' : humanizeEnum(nextS)}
                                 </button>
@@ -552,7 +572,7 @@ export default function PlanBoardPage() {
 
               <Suspense
                 fallback={
-                  <div style={{ height: '340px' }} className={`rounded-xl bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} flex items-center justify-center text-sm ${ui.textMuted}`}>
+                  <div style={{ height: '340px' }} className={`rounded-xl ${ui.surfaceSoft} flex items-center justify-center text-sm ${ui.textMuted}`}>
                     Loading venue map...
                   </div>
                 }
@@ -662,7 +682,7 @@ export default function PlanBoardPage() {
             <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-x-auto p-4 sm:p-5">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className={`border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} text-[10px] font-medium tracking-wider uppercase bg-${ui.isLight ? '#F1F5F9' : '#1E293B'}`}>
+                  <tr className={`border-b ${ui.border} text-[10px] font-medium tracking-wider uppercase ${ui.isLight ? 'bg-[#8ECAE6]/15' : 'bg-white/[0.04]'}`}>
                     <th className="py-3 px-4">Zone</th>
                     <th className="py-3 px-4">Type</th>
                     <th className="py-3 px-4 text-right">Capacity</th>
@@ -673,7 +693,7 @@ export default function PlanBoardPage() {
                 </thead>
                 <tbody className={`divide-y ${ui.isLight ? 'divide-[#E2E8F0]' : 'divide-white/10'}`}>
                   {zones.map((z) => (
-                    <tr key={z.id} className={`hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'} transition-colors`}>
+                    <tr key={z.id} className={`${ui.surfaceHover} transition-colors`}>
                       <td className="py-3 px-4 font-medium">{z.name}</td>
                       <td className="py-3 px-4">{humanizeEnum(z.type)}</td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums">{z.capacity.toLocaleString()}</td>
@@ -763,7 +783,7 @@ export default function PlanBoardPage() {
             <section className={`${ui.surface} overflow-x-auto p-4 sm:p-5`}>
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className={`border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} text-[10px] font-medium tracking-wider uppercase bg-${ui.isLight ? '#F1F5F9' : '#1E293B'}`}>
+                  <tr className={`border-b ${ui.border} text-[10px] font-medium tracking-wider uppercase ${ui.isLight ? 'bg-[#8ECAE6]/15' : 'bg-white/[0.04]'}`}>
                     <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Role</th>
                     <th className="py-3 px-4">Assigned Zone</th>
@@ -773,7 +793,7 @@ export default function PlanBoardPage() {
                 </thead>
                 <tbody className={`divide-y ${ui.isLight ? 'divide-[#E2E8F0]' : 'divide-white/10'}`}>
                   {staff.map((s) => (
-                    <tr key={s.id} className={`hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'} transition-colors`}>
+                    <tr key={s.id} className={`${ui.surfaceHover} transition-colors`}>
                       <td className="py-3 px-4 font-medium">{s.name}</td>
                       <td className="py-3 px-4">{humanizeEnum(s.role)}</td>
                       <td className="py-3 px-4">{s.zoneName ?? 'All Zones'}</td>
@@ -782,7 +802,7 @@ export default function PlanBoardPage() {
                         <button
                           type="button"
                           onClick={() => void handleToggleDuty(s)}
-                          className={`px-3 py-1.5 rounded-md text-[10px] font-medium transition-all duration-150 ease-state-change cursor-pointer ${s.onDuty ? 'bg-[#10B981]/10 border border-[#10B981]/20 text-[#10B981]' : `border border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} ${ui.textMuted} hover:text-[#334155]`}`}
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-semibold transition-all duration-150 cursor-pointer ${s.onDuty ? 'bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981]' : ui.btnGhost}`}
                         >
                           {s.onDuty ? 'On Duty' : 'Off Duty'}
                         </button>
@@ -838,7 +858,7 @@ export default function PlanBoardPage() {
                     <button
                       type="button"
                       onClick={() => void handleEventStatusChange('CLOSED')}
-                      className={`px-4 py-2 rounded-lg border border-${ui.isLight ? '#E2E8F0' : 'white/10'} bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} ${ui.textPrimary} text-xs font-bold cursor-pointer transition-colors`}
+                      className={`px-4 py-2 rounded-xl ${ui.btnGhost} text-xs font-bold cursor-pointer transition-colors`}
                     >
                       Close Event
                     </button>

@@ -505,11 +505,17 @@ export default function CommandCenterPage() {
                   </p>
                 </div>
 
-                <div className={`inline-flex items-center gap-1 p-1 rounded-md ${ui.isLight ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-slate-800/50 border-white/10'}`}>
+                <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'bg-[#8ECAE6]/15 border-[#023047]/15' : 'bg-slate-800/50 border-white/10'}`}>
                   <button
                     type="button"
                     onClick={() => setZoneView('map')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'map' ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_12px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                      zoneView === 'map'
+                        ? ui.isLight
+                          ? 'bg-[#023047] kw-white font-semibold shadow-sm'
+                          : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                        : `${ui.textMuted} ${ui.hover}`
+                    }`}
                   >
                     <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.command.mapView}</span>
@@ -517,7 +523,13 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('split')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'split' ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_12px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                      zoneView === 'split'
+                        ? ui.isLight
+                          ? 'bg-[#023047] kw-white font-semibold shadow-sm'
+                          : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                        : `${ui.textMuted} ${ui.hover}`
+                    }`}
                   >
                     <LayoutPanelTop className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Split</span>
@@ -525,7 +537,13 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('grid')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${zoneView === 'grid' ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_12px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                      zoneView === 'grid'
+                        ? ui.isLight
+                          ? 'bg-[#023047] kw-white font-semibold shadow-sm'
+                          : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                        : `${ui.textMuted} ${ui.hover}`
+                    }`}
                   >
                     <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.command.gridView}</span>
@@ -541,7 +559,7 @@ export default function CommandCenterPage() {
                     {(zoneView === 'map' || zoneView === 'split') && (
                       <Suspense
                         fallback={
-                          <div style={{ height: zoneView === 'split' ? '320px' : '420px' }} className={`rounded-xl border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} bg-${ui.isLight ? 'white' : '#080C14'} flex items-center justify-center text-sm ${ui.textMuted}`}>
+                          <div style={{ height: zoneView === 'split' ? '320px' : '420px' }} className={`rounded-xl ${ui.surfaceSoft} flex items-center justify-center text-sm ${ui.textMuted}`}>
                             Loading tactical venue map...
                           </div>
                         }
@@ -567,7 +585,13 @@ export default function CommandCenterPage() {
                               key={z.zoneId}
                               type="button"
                               onClick={() => setSelectedZoneId(isSelected ? null : z.zoneId)}
-                              className={`text-left p-4 rounded-xl border transition-all duration-150 ease-state-change cursor-pointer ${isSelected ? 'border-[#1E3A8A] bg-[#1E3A8A]/10 shadow-[0_0_8px_rgba(30,58,138,0.15)]' : `${meta.borderClass} ${meta.bgClass}`} hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'}`}
+                              className={`text-left p-4 rounded-xl border transition-all duration-150 cursor-pointer ${
+                                isSelected
+                                  ? ui.isLight
+                                    ? 'border-[#219EBC] bg-[#8ECAE6]/20 shadow-sm'
+                                    : 'border-[#06B6D4] bg-[#06B6D4]/10'
+                                  : `${meta.borderClass} ${meta.bgClass} ${ui.isLight ? 'hover:border-[#219EBC]/40' : 'hover:border-white/20'}`
+                              }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <span className={`font-body text-sm font-medium ${ui.textPrimary} truncate`}>
@@ -684,13 +708,19 @@ export default function CommandCenterPage() {
                   {en.command.incidentFeedTitle}
                 </h2>
 
-                <div className={`inline-flex items-center gap-1 p-1 rounded-md ${ui.isLight ? 'bg-[#F1F5F9] border-[#E2E8F0]' : 'bg-slate-800/50 border-white/10'}`}>
+                <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'bg-[#8ECAE6]/15 border-[#023047]/15' : 'bg-slate-800/50 border-white/10'}`}>
                   {(['ALL', 'OPEN', 'SEV1', 'ESCALATED'] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setIncidentFilter(tab)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all duration-150 ease-state-change cursor-pointer whitespace-nowrap ${incidentFilter === tab ? 'bg-[#1E3A8A] text-white font-semibold shadow-[0_0_10px_rgba(30,58,138,0.3)]' : `text-[#64748B] hover:text-[#1E3A8A] hover:border-${ui.isLight ? '#E2E8F0' : 'white/20'} hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'}`}`}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                        incidentFilter === tab
+                          ? ui.isLight
+                            ? 'bg-[#023047] kw-white font-semibold shadow-sm'
+                            : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                          : `${ui.textMuted} ${ui.hover}`
+                      }`}
                     >
                       {tab === 'ALL' ? 'All' : tab === 'OPEN' ? 'Active' : tab === 'SEV1' ? 'Sev-1' : 'Escalated'}
                     </button>
@@ -728,7 +758,7 @@ export default function CommandCenterPage() {
                         const countdown = isResolved ? { label: 'Done', overdue: false } : formatCountdown(targetIso, nowMs);
 
                         return (
-                          <tr key={inc.id} className={`hover:bg-${ui.isLight ? '#F1F5F9' : 'white/[0.05]'} transition-colors`}>
+                          <tr key={inc.id} className={`${ui.surfaceHover} transition-colors`}>
                             <td className="py-3 pr-3 align-top whitespace-nowrap">
                               <span className={`inline-flex items-center gap-1 font-semibold text-[10px] font-mono ${inc.severity === 'SEV1' ? 'text-[#EF4444]' : inc.severity === 'SEV2' ? 'text-[#F59E0B]' : ui.textMuted}`}>
                                 {inc.severity === 'SEV1' ? (

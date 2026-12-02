@@ -56,6 +56,17 @@
   html[data-theme="light"] {
     color-scheme: light;
     background-color: #F4FAFD;
+    accent-color: var(--blue-green);
+  }
+
+  html[data-theme="light"] select option {
+    background-color: #FFFFFF;
+    color: var(--deep-space-blue);
+  }
+
+  html[data-theme="light"] select option:checked {
+    background-color: #8ECAE6;
+    color: var(--deep-space-blue);
   }
 
   html[data-theme="light"] body {

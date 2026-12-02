@@ -155,18 +155,18 @@ export default function IncidentDetailPage() {
         </div>
 
         {loading ? (
-          <div className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-lg p-8 text-sm ${ui.textMuted}`}>
+          <div className={`${ui.surface} p-8 text-sm ${ui.textMuted}`}>
             Loading incident details...
           </div>
         ) : error || !incident ? (
-          <div className="bg-[#EF4444]/15 border border-[#EF4444]/40 rounded-lg p-6 text-sm text-rose-200">
+          <div className="bg-[#EF4444]/15 border border-[#EF4444]/40 rounded-2xl p-6 text-sm text-rose-200">
             {error ?? 'Incident not found.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left: Incident Summary & Timeline */}
             <div className="lg:col-span-8 space-y-5">
-              <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-lg p-6 ${ui.shadow}`}>
+              <section className={`${ui.surface} p-6`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                   <span
                     className={`inline-flex items-center gap-1 font-mono ${incident.severity === 'SEV1'
@@ -282,7 +282,7 @@ export default function IncidentDetailPage() {
               </section>
 
               {/* Chronological Timeline */}
-              <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-lg p-6`}>
+              <section className={`${ui.surface} p-6`}>
                 <h2 className={`text-base font-semibold ${ui.textPrimary} pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                   Incident Timeline ({incident.timeline.length})
                 </h2>
@@ -347,14 +347,14 @@ export default function IncidentDetailPage() {
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
                       placeholder="Log field observation, responder update, or handover note..."
-                      className={`w-full p-2.5 text-sm bg-${ui.isLight ? 'white' : '#080C14'} ${ui.input} placeholder:${ui.inputPlaceholder} border border-${ui.isLight ? '#E2E8F0' : 'white/10'} rounded-md focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]`}
+                      className={`w-full p-2.5 text-sm rounded-xl ${ui.input} focus:outline-none`}
                     />
                     <button
                       type="submit"
                       disabled={busy || !commentText.trim()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1E3A8A] hover:bg-[#1E40AF] border border-[#1E3A8A] disabled:opacity-50 kw-white text-xs font-semibold rounded-md cursor-pointer"
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 ${ui.btnPrimary} disabled:opacity-50 text-xs font-semibold rounded-xl cursor-pointer`}
                     >
-                      <MessageSquare className="w-3.5 h-3.5 text-[#4F46E5]" aria-hidden="true" />
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Post Comment</span>
                     </button>
                   </form>
@@ -371,7 +371,7 @@ export default function IncidentDetailPage() {
               )}
 
               {/* Workflow Actions */}
-              <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-lg p-5 space-y-4`}>
+              <section className={`${ui.surface} p-5 space-y-4`}>
                 <h2 className={`text-sm font-semibold ${ui.textPrimary} pb-2 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                   Response Actions
                 </h2>
@@ -442,12 +442,12 @@ export default function IncidentDetailPage() {
                         value={resolutionNote}
                         onChange={(e) => setResolutionNote(e.target.value)}
                         placeholder="Describe root cause and resolution steps taken..."
-                        className={`w-full p-2.5 text-sm bg-${ui.isLight ? 'white' : '#080C14'} ${ui.input} placeholder:${ui.inputPlaceholder} border border-${ui.isLight ? '#E2E8F0' : 'white/10'} rounded-md focus:outline-none focus:ring-2 focus:ring-[#10B981]`}
+                        className={`w-full p-2.5 text-sm rounded-xl ${ui.input} focus:outline-none`}
                       />
                       <button
                         type="submit"
                         disabled={busy || resolutionNote.trim().length < 10}
-                        className="w-full h-10 px-4 bg-[#10B981] hover:bg-emerald-400 disabled:opacity-50 text-[#080C14] text-sm font-bold rounded-md cursor-pointer"
+                        className="w-full h-10 px-4 bg-[#10B981] hover:bg-emerald-400 disabled:opacity-50 text-[#080C14] text-sm font-bold rounded-xl cursor-pointer"
                       >
                         Resolve Incident
                       </button>
@@ -466,7 +466,7 @@ export default function IncidentDetailPage() {
                         })
                       )
                     }
-                    className="w-full h-10 px-4 bg-[#1E3A8A] hover:bg-[#1E40AF] border border-[#1E3A8A] disabled:opacity-60 kw-white text-sm font-semibold rounded-md cursor-pointer"
+                    className={`w-full h-10 px-4 ${ui.btnPrimary} disabled:opacity-60 text-sm font-semibold rounded-xl cursor-pointer`}
                   >
                     Close Resolved Incident
                   </button>
@@ -481,16 +481,16 @@ export default function IncidentDetailPage() {
 
               {/* Reassign */}
               {isCommand && incident.status !== 'CLOSED' && (
-                <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-lg p-5 space-y-3`}>
+                <section className={`${ui.surface} p-5 space-y-3`}>
                   <h2 className={`text-sm font-semibold ${ui.textPrimary} flex items-center gap-1.5`}>
-                    <UserCheck className="w-4 h-4 text-[#1E3A8A]" aria-hidden="true" />
+                    <UserCheck className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`} aria-hidden="true" />
                     <span>Reassign Responder</span>
                   </h2>
                   <select
                     aria-label="Select responder"
                     value={reassignUserId}
                     onChange={(e) => setReassignUserId(e.target.value)}
-                    className={`w-full h-10 px-2.5 text-sm ${ui.input} focus:outline-none transition-colors`}
+                    className={`w-full h-10 px-2.5 text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="">Choose staff member...</option>
                     {staff.map((s) => (
@@ -510,7 +510,7 @@ export default function IncidentDetailPage() {
                         })
                       )
                     }
-                    className={`w-full h-9 px-3 bg-${ui.isLight ? '#F8FAFC' : '#1E293B'} border border-${ui.isLight ? '#E2E8F0' : 'white/10'} ${ui.textPrimary} text-xs font-semibold rounded-md cursor-pointer`}
+                    className={`w-full h-9 px-3 ${ui.btnGhost} text-xs font-semibold rounded-xl cursor-pointer`}
                   >
                     Save Reassignment
                   </button>
@@ -521,7 +521,7 @@ export default function IncidentDetailPage() {
               {canEscalate &&
                 incident.status !== 'RESOLVED' &&
                 incident.status !== 'CLOSED' && (
-                  <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border border-[#EF4444]/40 rounded-lg p-5 space-y-3`}>
+                  <section className={`${ui.surface} border-[#EF4444]/40 p-5 space-y-3`}>
                     <h2 className="text-sm font-semibold text-[#EF4444] flex items-center gap-1.5">
                       <ShieldAlert className="w-4 h-4" aria-hidden="true" />
                       <span>Manual Escalation</span>

@@ -46,7 +46,7 @@ export const DEMO_USERS = [
   { id: 'usr_vol_2', name: 'Subham Rout', phone: '+919861000012', role: 'VOLUNTEER', zoneId: 'zone_food' },
   { id: 'usr_vol_3', name: 'Kavita Biswal', phone: '+919861000013', role: 'VOLUNTEER', zoneId: 'zone_vip' },
   { id: 'usr_auditor', name: 'Ashok Rath', phone: '+919861000014', role: 'AUDITOR', zoneId: null },
-  { id: 'usr_vol_keshab', name: 'Ananya Dash', phone: '+919861000015', role: 'VOLUNTEER', zoneId: 'zone_soa_concert' },
+  { id: 'usr_vol_keshab', name: 'Kn0t', phone: '+919861000015', role: 'VOLUNTEER', zoneId: 'zone_soa_concert' },
 ] as const;
 
 export async function seedDatabase(prisma: PrismaClient): Promise<void> {
@@ -596,7 +596,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     { id: 'usr_soa_director', name: 'Keshab Padhan', phone: '+918984052717', role: 'EVENT_DIRECTOR' },
     { id: 'usr_soa_operator', name: 'Anuska Singh', phone: '+917978786850', role: 'COMMAND_OPERATOR' },
     { id: 'usr_director', name: 'Dr. Pradeep Mohanty', phone: '+919861000001', role: 'EVENT_DIRECTOR' },
-    { id: 'usr_operator', name: 'Ananya Dash', phone: '+919861000002', role: 'COMMAND_OPERATOR' },
+    { id: 'usr_operator', name: 'Kn0t', phone: '+919861000002', role: 'COMMAND_OPERATOR' },
   ];
   const allEvents = await prisma.event.findMany({ select: { id: true } });
   for (const cu of crossEventUsers) {

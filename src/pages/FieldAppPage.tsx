@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertCircle,
   AlertOctagon,
   AlertTriangle,
+  Bell,
+  CheckCircle2,
   CheckSquare,
   ClipboardList,
   Flame,
@@ -176,6 +179,11 @@ export default function FieldAppPage() {
   const [crowdSavedAt, setCrowdSavedAt] = useState<string | null>(null);
   const [crowdStatusMsg, setCrowdStatusMsg] = useState<string | null>(null);
 
+  const [quickZoneId, setQuickZoneId] = useState<string>('');
+  const [quickSeverity, setQuickSeverity] = useState<Severity>('SEV2');
+  const [quickSummary, setQuickSummary] = useState<string>('');
+  const [quickBanner, setQuickBanner] = useState<string | null>(null);
+
   const userZoneId = useMemo(() => {
     if (!user || !eventId) return null;
     return user.assignments.find((a) => a.eventId === eventId && a.zoneId)?.zoneId ?? null;
@@ -197,6 +205,7 @@ export default function FieldAppPage() {
         crowdRes.zones.find((z) => z.zoneId === userZoneId) ?? crowdRes.zones[0];
       if (defaultZ) {
         setIncZoneId((prev) => prev || defaultZ.zoneId);
+        setQuickZoneId((prev) => prev || defaultZ.zoneId);
         setCrowdZoneId((prev) => {
           if (prev) return prev;
           setCrowdCount(defaultZ.count);
@@ -353,14 +362,50 @@ export default function FieldAppPage() {
     [tasks, user]
   );
 
-  const myIncidents = useMemo(
-    () =>
-      incidents.filter(
-        (i) =>
-          i.assigneeId === user?.id && i.status !== 'RESOLVED' && i.status !== 'CLOSED'
-      ),
-    [incidents, user]
-  );
+  const handleQuickReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!eventId || !quickZoneId || !quickSummary.trim()) return;
+
+    const text = quickSummary.trim();
+    const payload = {
+      type: 'OTHER' as IncidentType,
+      severity: quickSeverity,
+      zoneId: quickZoneId,
+      title: text.slice(0, 120),
+      description: text,
+    };
+
+    setQuickBanner('Field report submitted.');
+    setQuickSummary('');
+
+    try {
+      await apiRequest(`/api/events/${eventId}/incidents`, {
+        method: 'POST',
+        body: payload,
+      });
+      void fetchFieldData();
+    } catch {
+      const nextQueue: QueuedIncident[] = [
+        ...readOfflineQueue(),
+        {
+          localId: `${Date.now()}`,
+          eventId,
+          ...payload,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+      writeOfflineQueue(nextQueue);
+      setQueuedCount(nextQueue.length);
+      setQuickBanner('Saved offline — will sync automatically when reconnected.');
+    }
+  };
+
+  const myIncidents = useMemo(() => {
+    const rank: Record<Severity, number> = { SEV1: 0, SEV2: 1, SEV3: 2 };
+    return incidents
+      .filter((i) => i.assigneeId === user?.id && i.status !== 'RESOLVED' && i.status !== 'CLOSED')
+      .sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
+  }, [incidents, user]);
 
   const currentZone = useMemo(
     () => zones.find((z) => z.zoneId === (userZoneId ?? zones[0]?.zoneId)) ?? null,
@@ -375,10 +420,96 @@ export default function FieldAppPage() {
   if (!eventId) return null;
 
   return (
-    <div className={`min-h-screen ${ui.page} pb-20`}>
-      <main className="max-w-4xl mx-auto px-4 py-4 space-y-4">
+    <div className={`min-h-screen ${ui.page}`}>
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Top Header + Mode Switcher + Report Incident CTA */}
+        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className={`font-display text-2xl sm:text-[28px] font-bold ${ui.textPrimary} tracking-tight`}>
+              Field Operations
+            </h1>
+            <p className={`font-body text-xs sm:text-sm ${ui.textMuted} mt-0.5`}>
+              Assigned triage, live zone telemetry, and rapid incident reporting
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="tablist"
+              aria-label="Field sections"
+              className={`inline-flex items-center gap-1 p-1 rounded-xl border shadow-sm ${
+                ui.isLight
+                  ? 'bg-[#FFFFFF] border-[#023047]/15'
+                  : 'bg-[#070B12]/80 border-white/[0.08]'
+              }`}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'board'}
+                onClick={() => setActiveTab('board')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === 'board'
+                    ? ui.isLight
+                      ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
+                      : 'bg-[#06B6D4]/15 text-white font-semibold'
+                    : `${ui.textMuted} ${ui.hover}`
+                }`}
+              >
+                <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{en.field.tabs.board}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'report'}
+                onClick={() => setActiveTab('report')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === 'report'
+                    ? ui.isLight
+                      ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
+                      : 'bg-[#06B6D4]/15 text-white font-semibold'
+                    : `${ui.textMuted} ${ui.hover}`
+                }`}
+              >
+                <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{en.field.tabs.report}</span>
+              </button>
+
+              {canSubmitCrowd && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'crowd'}
+                  onClick={() => setActiveTab('crowd')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === 'crowd'
+                      ? ui.isLight
+                        ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
+                        : 'bg-[#06B6D4]/15 text-white font-semibold'
+                      : `${ui.textMuted} ${ui.hover}`
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{en.field.tabs.crowd}</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('report')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EF4444] hover:bg-rose-600 active:scale-[0.99] kw-white text-xs font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            >
+              <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Report Incident</span>
+            </button>
+          </div>
+        </header>
+
         {queuedCount > 0 && (
-          <div className="p-3 rounded-md bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-xs text-amber-200 flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-xs text-amber-200 flex items-center gap-2">
             <WifiOff className="w-4 h-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
             <span>
               {queuedCount} incident report(s) queued offline — retrying every 10s.
@@ -387,361 +518,709 @@ export default function FieldAppPage() {
         )}
 
         {activeTab === 'board' && (
-          <div className="space-y-5">
-            {/* Tactical Emergency SOS Report CTA */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('report')}
-              className="w-full min-h-[56px] px-4 py-3.5 rounded-md bg-[#EF4444] hover:bg-rose-500 active:scale-[0.99] kw-white font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <AlertOctagon className="w-5 h-5" aria-hidden="true" />
-              <span>{en.field.reportCta}</span>
-            </button>
-
-            {/* Current Zone Status */}
-            {currentZone && (
-              <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-md p-4`}>
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className={`text-xs ${ui.textMuted}`}>Current Zone</div>
-                    <h2 className={`text-base font-semibold ${ui.textPrimary}`}>
-                      {currentZone.zoneName}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Assigned Incidents + My Tasks */}
+            <div className="lg:col-span-8 space-y-6">
+              {/* My Assigned Incidents */}
+              <section className={`${ui.surface} p-5 sm:p-6`}>
+                <div className={`flex items-center justify-between gap-2 pb-4 border-b ${ui.border}`}>
+                  <div className="flex items-center gap-2.5">
+                    <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                      My Assigned Incidents
                     </h2>
-                  </div>
-                  <div className="text-right font-mono tabular-nums">
-                    <div
-                      className={`text-xl font-bold ${currentZone.band === 'CRITICAL' ? 'text-[#EF4444]' : currentZone.band === 'WARN' ? 'text-[#F59E0B]' : currentZone.band === 'STALE' ? 'text-slate-500' : 'text-[#10B981]'}`}
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                        ui.isLight
+                          ? 'bg-[#8ECAE6]/25 text-[#023047]'
+                          : 'bg-white/10 text-slate-200'
+                      }`}
                     >
-                      {currentZone.band === 'STALE' ? 'Stale' : `${Math.round(currentZone.occupancyPct)}%`}
+                      {myIncidents.length}
+                    </span>
+                  </div>
+                  <span className={`text-xs ${ui.textMuted}`}>Ordered by severity</span>
+                </div>
+
+                {loading ? (
+                  <div className={`py-6 text-xs ${ui.textMuted}`}>{en.common.loading}</div>
+                ) : myIncidents.length === 0 ? (
+                  <p className={`py-6 text-xs ${ui.textMuted}`}>
+                    No open incidents currently assigned to you.
+                  </p>
+                ) : (
+                  <ul className={`divide-y ${ui.divider}`}>
+                    {myIncidents.map((inc) => {
+                      const sevBadge =
+                        inc.severity === 'SEV1'
+                          ? ui.isLight
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : inc.severity === 'SEV2'
+                            ? ui.isLight
+                              ? 'bg-[#FFB703]/20 text-[#92400E] border-[#FFB703]/45'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                            : ui.isLight
+                              ? 'bg-[#8ECAE6]/20 text-[#023047] border-[#023047]/15'
+                              : 'bg-slate-800 text-slate-300 border-white/10';
+
+                      const statusCls =
+                        inc.status === 'OPEN'
+                          ? ui.isLight
+                            ? 'text-rose-700 font-semibold'
+                            : 'text-rose-400 font-semibold'
+                          : inc.status === 'IN_PROGRESS'
+                            ? ui.isLight
+                              ? 'text-[#219EBC] font-semibold'
+                              : 'text-[#22D3EE] font-semibold'
+                            : `${ui.textSecondary} font-medium`;
+
+                      return (
+                        <li
+                          key={inc.id}
+                          className="py-4 first:pt-4 last:pb-1 flex items-center justify-between gap-4"
+                        >
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+                              <span
+                                className={`inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-md border text-[11px] font-bold tracking-tight shrink-0 ${sevBadge}`}
+                              >
+                                {inc.severity === 'SEV1' && (
+                                  <AlertCircle className="w-3 h-3" aria-hidden="true" />
+                                )}
+                                {inc.severity === 'SEV2' && (
+                                  <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                                )}
+                                <span>{inc.severity}</span>
+                              </span>
+                              <span className={`text-sm font-semibold ${ui.textPrimary} leading-snug`}>
+                                {inc.title}
+                              </span>
+                            </div>
+                            <div className={`text-xs ${ui.textMuted}`}>
+                              <span>{inc.zoneName}</span>
+                              <span className="mx-1.5">·</span>
+                              <span className={statusCls}>{humanizeEnum(inc.status)}</span>
+                            </div>
+                          </div>
+
+                          <Link
+                            to={`/command/${eventId}/incidents/${inc.id}`}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold ${ui.btnGhost} transition-colors shrink-0`}
+                          >
+                            Details
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              {/* My Tasks */}
+              <section className={`${ui.surface} p-5 sm:p-6`}>
+                <div className={`flex items-center justify-between gap-2 pb-4 border-b ${ui.border}`}>
+                  <div className="flex items-center gap-2.5">
+                    <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                      My Tasks
+                    </h2>
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                        ui.isLight
+                          ? 'bg-[#8ECAE6]/25 text-[#023047]'
+                          : 'bg-white/10 text-slate-200'
+                      }`}
+                    >
+                      {myTasks.length}
+                    </span>
+                  </div>
+                  <Link
+                    to={`/plan/${eventId}`}
+                    className={`text-xs font-semibold ${
+                      ui.isLight ? 'text-[#219EBC] hover:text-[#023047]' : 'text-[#22D3EE] hover:text-white'
+                    } hover:underline`}
+                  >
+                    View Plan Board
+                  </Link>
+                </div>
+
+                {myTasks.length === 0 ? (
+                  <div className="pt-4 flex items-center gap-3.5">
+                    <div
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                        ui.isLight
+                          ? 'bg-[#8ECAE6]/15 border-[#023047]/15 text-[#219EBC]'
+                          : 'bg-white/[0.04] border-white/10 text-[#22D3EE]'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <div className={`text-xs ${ui.textMuted}`}>
-                      {currentZone.count} / {currentZone.capacity}
+                    <div>
+                      <div className={`text-sm font-semibold ${ui.textPrimary}`}>
+                        All clear for direct assignments
+                      </div>
+                      <p className={`text-xs ${ui.textMuted} mt-0.5`}>
+                        No tasks assigned directly to you right now.
+                      </p>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <ul className={`divide-y ${ui.divider} mt-1`}>
+                    {myTasks.map((t) => {
+                      const done = t.status === 'DONE';
+                      return (
+                        <li key={t.id}>
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleTask(t)}
+                            className="w-full min-h-[52px] py-3 text-left flex items-start gap-3 cursor-pointer"
+                          >
+                            {done ? (
+                              <CheckSquare className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" aria-hidden="true" />
+                            ) : (
+                              <Square className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+                            )}
+                            <div className="min-w-0">
+                              <div className={`text-sm font-medium ${done ? 'line-through text-slate-500' : ui.textPrimary}`}>
+                                {t.title}
+                              </div>
+                              <div className={`text-xs ${ui.textMuted} mt-0.5`}>
+                                {humanizeEnum(t.phase)} · {t.zoneName ?? 'Venue-wide'}
+                                {t.overdue && !done ? (
+                                  <span className="text-[#F59E0B] font-medium"> · Overdue</span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </section>
-            )}
+            </div>
 
-            {/* Open Incidents Assigned to Me */}
-            <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-md p-4`}>
-              <h2 className={`text-base font-semibold ${ui.textPrimary} pb-2 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
-                My Assigned Incidents ({myIncidents.length})
-              </h2>
-              {loading ? (
-                <div className={`py-4 text-xs ${ui.textMuted}`}>{en.common.loading}</div>
-              ) : myIncidents.length === 0 ? (
-                <p className={`py-4 text-xs ${ui.textMuted}`}>
-                  No open incidents currently assigned to you.
-                </p>
-              ) : (
-                <ul className={`divide-y ${ui.divider} mt-1`}>
-                  {myIncidents.map((inc) => (
-                    <li key={inc.id} className="py-2.5">
-                      <Link
-                        to={`/command/${eventId}/incidents/${inc.id}`}
-                        className="min-h-[44px] flex items-center justify-between gap-2 cursor-pointer"
+            {/* Right Column: Current Zone Telemetry + Quick Field Report */}
+            <div className="lg:col-span-4 space-y-6">
+              {currentZone && (
+                <section className={`${ui.surface} p-5 sm:p-6 space-y-4`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                        Current Zone
+                      </div>
+                      <h2 className={`font-display text-base font-bold ${ui.textPrimary} mt-0.5`}>
+                        {currentZone.zoneName}
+                      </h2>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                        currentZone.band === 'CRITICAL'
+                          ? 'bg-rose-500/15 text-rose-600 border border-rose-500/30'
+                          : currentZone.band === 'WARN' || currentZone.band === 'STALE'
+                            ? ui.isLight
+                              ? 'bg-[#FFB703]/25 text-[#92400E] border border-[#FFB703]/45'
+                              : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                            : ui.isLight
+                              ? 'bg-[#8ECAE6]/25 text-[#023047] border border-[#219EBC]/35'
+                              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      }`}
+                    >
+                      {humanizeEnum(currentZone.band)}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={ui.textMuted}>Zone Occupancy</span>
+                      <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>
+                        {currentZone.count.toLocaleString()} / {currentZone.capacity.toLocaleString()} ({Math.round(currentZone.occupancyPct)}%)
+                      </span>
+                    </div>
+                    <div className={`w-full h-2 rounded-full overflow-hidden ${ui.isLight ? 'bg-[#8ECAE6]/25' : 'bg-slate-800'}`}>
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          currentZone.band === 'CRITICAL'
+                            ? 'bg-[#EF4444]'
+                            : currentZone.band === 'WARN' || currentZone.band === 'STALE'
+                              ? 'bg-[#FB8500]'
+                              : ui.isLight
+                                ? 'bg-[#219EBC]'
+                                : 'bg-[#06B6D4]'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(4, Math.round(currentZone.occupancyPct)))}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className={`pt-2 border-t ${ui.border} flex items-center justify-between gap-2`}>
+                    <span className={`text-xs ${ui.textMuted} font-mono tabular-nums`}>
+                      Last ping {currentZone.lastReadingAt ? `${formatISTTimeOnly(currentZone.lastReadingAt)} IST` : '—'}
+                    </span>
+                    {canSubmitCrowd && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('crowd')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${ui.btnGhost} cursor-pointer transition-colors`}
                       >
-                        <div>
-                          <div className={`text-sm font-medium ${ui.textPrimary}`}>
-                            {inc.title}
-                          </div>
-                          <div className={`text-xs ${ui.textBody}`}>
-                            <span
-                              className={
-                                inc.severity === 'SEV1'
-                                  ? 'text-[#EF4444] font-semibold'
-                                  : inc.severity === 'SEV2'
-                                    ? 'text-[#F59E0B] font-semibold'
-                                    : 'text-slate-500'
-                              }
-                            >
-                              {inc.severity}
-                            </span>{' '}
-                            · {inc.zoneName} · {humanizeEnum(inc.status)}
-                          </div>
-                        </div>
-                        <span className={`text-xs font-medium text-[#1E3A8A] shrink-0`}>
-                          Details
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                        Update Count
+                      </button>
+                    )}
+                  </div>
+                </section>
               )}
-            </section>
 
-            {/* Assigned Tasks */}
-            <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-md p-4`}>
-              <h2 className={`text-base font-semibold ${ui.textPrimary} pb-2 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
-                My Tasks ({myTasks.length})
-              </h2>
-              {myTasks.length === 0 ? (
-                <p className={`py-4 text-xs ${ui.textMuted}`}>No tasks assigned directly to you.</p>
-              ) : (
-                <ul className={`divide-y ${ui.divider} mt-1`}>
-                  {myTasks.map((t) => {
-                    const done = t.status === 'DONE';
-                    return (
-                      <li key={t.id}>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleTask(t)}
-                          className="w-full min-h-[52px] py-2.5 text-left flex items-start gap-3 cursor-pointer"
-                        >
-                          {done ? (
-                            <CheckSquare className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" aria-hidden="true" />
-                          ) : (
-                            <Square className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
-                          )}
-                          <div className="min-w-0">
-                            <div className={`text-sm font-medium ${done ? 'line-through text-slate-500' : ui.textPrimary}`}>
-                              {t.title}
-                            </div>
-                            <div className={`text-xs ${ui.textMuted} mt-0.5`}>
-                              {humanizeEnum(t.phase)} · {t.zoneName ?? 'Venue-wide'}
-                              {t.overdue && !done ? (
-                                <span className="text-[#F59E0B] font-medium"> · Overdue</span>
-                              ) : null}
-                            </div>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+              {/* Quick Field Report */}
+              <section className={`${ui.surface} p-5 sm:p-6`}>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                    Quick Field Report
+                  </h2>
+                  <Bell className={`w-4 h-4 ${ui.textMuted}`} aria-hidden="true" />
+                </div>
+
+                <form onSubmit={handleQuickReport} className="space-y-3.5">
+                  <div>
+                    <label htmlFor="quick-zone" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                      Zone
+                    </label>
+                    <select
+                      id="quick-zone"
+                      value={quickZoneId}
+                      onChange={(e) => setQuickZoneId(e.target.value)}
+                      className={`w-full h-10 px-3 text-xs rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                    >
+                      {zones.map((z) => (
+                        <option key={z.zoneId} value={z.zoneId}>
+                          {z.zoneName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="quick-severity" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                      Severity
+                    </label>
+                    <select
+                      id="quick-severity"
+                      value={quickSeverity}
+                      onChange={(e) => setQuickSeverity(e.target.value as Severity)}
+                      className={`w-full h-10 px-3 text-xs rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                    >
+                      <option value="SEV1">SEV1 — Critical emergency</option>
+                      <option value="SEV2">SEV2 — Urgent operational</option>
+                      <option value="SEV3">SEV3 — Minor / routine</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="quick-summary" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                      Summary
+                    </label>
+                    <textarea
+                      id="quick-summary"
+                      rows={3}
+                      required
+                      value={quickSummary}
+                      onChange={(e) => setQuickSummary(e.target.value)}
+                      placeholder="Describe what is happening on the ground..."
+                      className={`w-full p-3 text-xs rounded-xl ${ui.input} focus:outline-none transition-colors resize-none`}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className={`w-full h-10 px-4 rounded-xl text-xs font-bold ${ui.btnPrimary} transition-all cursor-pointer active:scale-[0.99]`}
+                  >
+                    Submit Field Report
+                  </button>
+
+                  {quickBanner && (
+                    <p className="text-xs font-medium text-[#10B981] text-center">{quickBanner}</p>
+                  )}
+                </form>
+              </section>
+            </div>
           </div>
         )}
 
         {activeTab === 'report' && (
-          <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-md p-4 sm:p-6`}>
-            <h1 className={`text-lg font-bold ${ui.textPrimary}`}>Report Incident</h1>
-            <p className={`text-xs ${ui.textMuted} mt-0.5`}>
-              Select incident type, severity, and zone for immediate dispatch.
-            </p>
-
-            {reportBanner && (
-              <div
-                className={`mt-4 p-3 rounded-md border text-sm font-medium ${reportBanner.kind === 'ok' ? 'bg-[#10B981]/15 border-[#10B981]/40 text-emerald-200' : reportBanner.kind === 'offline' ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-amber-200' : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-rose-200'}`}
-              >
-                {reportBanner.text}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Full Incident Report Form */}
+            <section className={`lg:col-span-8 ${ui.surface} p-5 sm:p-6`}>
+              <div className={`flex items-center justify-between gap-2 pb-4 border-b ${ui.border}`}>
+                <div>
+                  <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                    Report Incident
+                  </h2>
+                  <p className={`text-xs ${ui.textMuted} mt-0.5`}>
+                    Select incident type, severity, and zone for immediate dispatch.
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${
+                    ui.isLight
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                  }`}
+                >
+                  Live Dispatch
+                </span>
               </div>
-            )}
 
-            <form onSubmit={handleSubmitIncident} className="mt-4 space-y-5">
-              {/* Incident Type Grid */}
-              <div>
-                <label className={`block text-xs font-medium ${ui.textBody} mb-2`}>
-                  Incident Type
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {INCIDENT_TYPE_OPTIONS.map(({ type, label, Icon, activeCls, accentText }) => {
-                    const selected = incType === type;
-                    return (
+              {reportBanner && (
+                <div
+                  className={`mt-4 p-3 rounded-xl border text-xs sm:text-sm font-medium ${
+                    reportBanner.kind === 'ok'
+                      ? ui.isLight
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-[#10B981]/15 border-[#10B981]/40 text-emerald-200'
+                      : reportBanner.kind === 'offline'
+                        ? ui.isLight
+                          ? 'bg-[#FFB703]/20 border-[#FFB703]/45 text-[#92400E]'
+                          : 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-amber-200'
+                        : ui.isLight
+                          ? 'bg-rose-50 border-rose-200 text-rose-800'
+                          : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-rose-200'
+                  }`}
+                >
+                  {reportBanner.text}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmitIncident} className="mt-5 space-y-5">
+                {/* Incident Type Grid */}
+                <div>
+                  <label className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-2`}>
+                    Incident Type
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {INCIDENT_TYPE_OPTIONS.map(({ type, label, Icon, activeCls, accentText }) => {
+                      const selected = incType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => setIncType(type)}
+                          className={`min-h-[64px] p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                            selected
+                              ? activeCls
+                              : `${ui.btnGhost}`
+                          }`}
+                        >
+                          <Icon className={`w-5 h-5 ${selected ? '' : accentText}`} aria-hidden="true" />
+                          <span className="text-center leading-tight">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Severity Selector */}
+                <div>
+                  <label className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-2`}>
+                    Severity
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {[
+                      { value: 'SEV1', label: 'SEV-1 Critical', activeCls: 'bg-[#EF4444] kw-white border-[#EF4444] shadow-sm' },
+                      { value: 'SEV2', label: 'SEV-2 High', activeCls: 'bg-[#FB8500] kw-white border-[#FB8500] shadow-sm' },
+                      { value: 'SEV3', label: 'SEV-3 Minor', activeCls: ui.isLight ? 'bg-[#023047] kw-white border-[#023047] shadow-sm' : 'bg-[#06B6D4] text-[#080C14] border-[#06B6D4] shadow-sm' },
+                    ].map((opt) => (
                       <button
-                        key={type}
+                        key={opt.value}
                         type="button"
-                        onClick={() => setIncType(type)}
-                        className={`min-h-[60px] p-2 rounded-md border flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${selected ? activeCls : `bg-${ui.isLight ? 'white' : '#1E293B'} ${ui.textBody} border-${ui.isLight ? '#E2E8F0' : 'white/10'} hover:border-[#1E3A8A]`}`}
+                        onClick={() => setIncSeverity(opt.value as Severity)}
+                        className={`min-h-[46px] px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                          incSeverity === opt.value ? opt.activeCls : ui.btnGhost
+                        }`}
                       >
-                        <Icon className={`w-5 h-5 ${selected ? '' : accentText}`} aria-hidden="true" />
-                        <span className="text-center leading-tight">{label}</span>
+                        {opt.label}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Severity Selector */}
-              <div>
-                <label className={`block text-xs font-medium ${ui.textBody} mb-2`}>
-                  Severity
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: 'SEV1', label: 'SEV-1 Critical', color: 'text-[#EF4444]', activeCls: 'bg-[#EF4444] kw-white border-[#EF4444]' },
-                    { value: 'SEV2', label: 'SEV-2 High', color: 'text-[#F59E0B]', activeCls: 'bg-[#F59E0B] text-[#080C14] border-[#F59E0B]' },
-                    { value: 'SEV3', label: 'SEV-3 Minor', color: 'text-[#3B82F6]', activeCls: 'bg-[#3B82F6] kw-white border-[#3B82F6]' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setIncSeverity(opt.value as Severity)}
-                      className={`min-h-[48px] px-2 rounded-md border text-xs font-bold transition-colors cursor-pointer ${incSeverity === opt.value ? opt.activeCls : `bg-${ui.isLight ? 'white' : '#1E293B'} ${ui.textBody} border-${ui.isLight ? '#E2E8F0' : 'white/10'} hover:border-[#1E3A8A]`}`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Zone Selector + GPS button */}
-              <div>
-                <label htmlFor="field-zone" className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Zone
-                </label>
-                <div className="flex gap-2">
-                  <select
-                    id="field-zone"
-                    required
-                    value={incZoneId}
-                    onChange={(e) => setIncZoneId(e.target.value)}
-                    className={`flex-1 min-h-[44px] px-3 text-sm ${ui.input} focus:outline-none transition-colors`}
-                  >
-                    {zones.map((z) => (
-                      <option key={z.zoneId} value={z.zoneId}>{z.zoneName}</option>
                     ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleDetectZone}
-                    className={`min-h-[44px] px-3 bg-${ui.isLight ? 'white' : '#1E293B'} border border-${ui.isLight ? '#E2E8F0' : 'white/10'} ${ui.textPrimary} rounded-md inline-flex items-center gap-1 text-xs font-medium cursor-pointer shrink-0`}
-                  >
-                    <MapPin className="w-4 h-4" aria-hidden="true" />
-                    <span>GPS</span>
-                  </button>
+                  </div>
                 </div>
-              </div>
 
-              {/* Short Description */}
-              <div>
-                <label htmlFor="field-title" className={`block text-xs font-medium ${ui.textBody} mb-1.5`}>
-                  Short Description
-                </label>
-                <input
-                  id="field-title"
-                  type="text"
-                  required
-                  value={incTitle}
-                  onChange={(e) => setIncTitle(e.target.value)}
-                  placeholder="e.g., Attendee fainted near north counter"
-                  className={`w-full min-h-[44px] px-3 text-sm ${ui.input} focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]`}
-                />
-              </div>
+                {/* Zone Selector + GPS button */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="field-zone" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                      Zone
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        id="field-zone"
+                        required
+                        value={incZoneId}
+                        onChange={(e) => setIncZoneId(e.target.value)}
+                        className={`flex-1 h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                      >
+                        {zones.map((z) => (
+                          <option key={z.zoneId} value={z.zoneId}>{z.zoneName}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleDetectZone}
+                        className={`h-11 px-3.5 ${ui.btnGhost} rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0`}
+                      >
+                        <MapPin className="w-4 h-4" aria-hidden="true" />
+                        <span>GPS</span>
+                      </button>
+                    </div>
+                  </div>
 
-              <button
-                type="submit"
-                className="w-full min-h-[52px] bg-[#EF4444] hover:bg-rose-500 kw-white font-bold text-sm rounded-md cursor-pointer"
-              >
-                {en.field.submitIncident}
-              </button>
-            </form>
-          </section>
+                  {/* Short Description */}
+                  <div>
+                    <label htmlFor="field-title" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                      Short Description
+                    </label>
+                    <input
+                      id="field-title"
+                      type="text"
+                      required
+                      value={incTitle}
+                      onChange={(e) => setIncTitle(e.target.value)}
+                      placeholder="e.g., Attendee fainted near north counter"
+                      className={`w-full h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                    />
+                  </div>
+                </div>
+
+                {/* Additional Context */}
+                <div>
+                  <label htmlFor="field-desc" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                    Additional Details (Optional)
+                  </label>
+                  <textarea
+                    id="field-desc"
+                    rows={3}
+                    value={incDesc}
+                    onChange={(e) => setIncDesc(e.target.value)}
+                    placeholder="Exact landmark, number of people affected, or immediate support needed..."
+                    className={`w-full p-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors resize-none`}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full h-11 px-4 bg-[#EF4444] hover:bg-rose-600 kw-white font-bold text-sm rounded-xl cursor-pointer transition-all active:scale-[0.99] shadow-sm"
+                >
+                  {en.field.submitIncident}
+                </button>
+              </form>
+            </section>
+
+            {/* Right Column: SLA Targets & Offline Status */}
+            <div className="lg:col-span-4 space-y-6">
+              <section className={`${ui.surface} p-5 sm:p-6 space-y-4`}>
+                <div className={`pb-3 border-b ${ui.border}`}>
+                  <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                    Severity & SLA Targets
+                  </h2>
+                  <p className={`text-xs ${ui.textMuted} mt-0.5`}>
+                    Response commitments for command dispatch
+                  </p>
+                </div>
+
+                <ul className={`divide-y ${ui.divider} text-xs`}>
+                  <li className="py-3 first:pt-0 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-[#EF4444]">SEV-1 Critical</div>
+                      <div className={`${ui.textMuted} mt-0.5`}>Life safety, crowd crush, fire</div>
+                    </div>
+                    <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>5m / 15m</span>
+                  </li>
+                  <li className="py-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div className={`font-semibold ${ui.isLight ? 'text-[#FB8500]' : 'text-[#F59E0B]'}`}>SEV-2 High</div>
+                      <div className={`${ui.textMuted} mt-0.5`}>Queue buildup, power/AV fault</div>
+                    </div>
+                    <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>15m / 45m</span>
+                  </li>
+                  <li className="py-3 last:pb-0 flex items-center justify-between gap-2">
+                    <div>
+                      <div className={`font-semibold ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}>SEV-3 Minor</div>
+                      <div className={`${ui.textMuted} mt-0.5`}>Routine support, lost & found</div>
+                    </div>
+                    <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>30m / 120m</span>
+                  </li>
+                </ul>
+              </section>
+
+              <section className={`${ui.surface} p-5 sm:p-6 space-y-2`}>
+                <div className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                  Offline Resilience
+                </div>
+                <p className={`text-xs ${ui.textBody} leading-relaxed`}>
+                  If cellular signal drops in dense crowd zones, submitted reports are queued locally and synced automatically every 10 seconds.
+                </p>
+                <div className={`pt-2 text-xs font-mono tabular-nums ${ui.textMuted}`}>
+                  Pending Queue: <span className={`font-semibold ${ui.textPrimary}`}>{queuedCount}</span>
+                </div>
+              </section>
+            </div>
+          </div>
         )}
 
         {activeTab === 'crowd' && canSubmitCrowd && (
-          <section className={`bg-${ui.isLight ? 'white' : '#080C14'} border ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} rounded-md p-5 space-y-5`}>
-            <div>
-              <h1 className={`text-lg font-bold ${ui.textPrimary}`}>Manual Crowd Counter</h1>
-              <p className={`text-xs ${ui.textMuted} mt-0.5`}>
-                Adjust headcount and save a MANUAL reading for live occupancy alerts.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="crowd-zone-select" className={`block text-xs font-medium ${ui.textBody} mb-1.5`}>
-                Zone
-              </label>
-              <select
-                id="crowd-zone-select"
-                value={crowdZoneId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setCrowdZoneId(nextId);
-                  const found = zones.find((z) => z.zoneId === nextId);
-                  if (found) {
-                    setCrowdCount(found.count);
-                    setCrowdSavedAt(found.lastReadingAt);
-                  }
-                }}
-                className={`w-full min-h-[44px] px-3 text-sm ${ui.input} focus:outline-none transition-colors`}
-              >
-                {zones.map((z) => (
-                  <option key={z.zoneId} value={z.zoneId}>{z.zoneName} (Cap: {z.capacity})</option>
-                ))}
-              </select>
-            </div>
-
-            <div className={`p-5 bg-${ui.isLight ? 'white' : '#1E293B'} border border-${ui.isLight ? '#E2E8F0' : 'white/10'} rounded-md text-center`}>
-              <div className="text-4xl font-bold font-mono tabular-nums text-[#1E3A8A]">
-                {crowdCount.toLocaleString()}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Manual Crowd Counter */}
+            <section className={`lg:col-span-7 ${ui.surface} p-5 sm:p-6 space-y-5`}>
+              <div className={`pb-4 border-b ${ui.border}`}>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                  Manual Crowd Counter
+                </h2>
+                <p className={`text-xs ${ui.textMuted} mt-0.5`}>
+                  Adjust headcount and save a MANUAL reading for live occupancy alerts.
+                </p>
               </div>
-              {activeCrowdZone && (
-                <div className="mt-1 text-xs font-mono tabular-nums ${ui.textBody}">
-                  {Math.round((crowdCount / activeCrowdZone.capacity) * 100)}% of{' '}
-                  {activeCrowdZone.capacity.toLocaleString()} capacity
-                </div>
-              )}
-              <div className={`mt-1 text-xs ${ui.textMuted}`}>
-                Last updated: {formatISTTimeOnly(crowdSavedAt)} IST
-              </div>
-            </div>
 
-            <div className="grid grid-cols-4 gap-2">
-              {[-50, -10, 10, 50].map((delta) => (
-                <button
-                  key={delta}
-                  type="button"
-                  onClick={() => setCrowdCount((c) => Math.max(0, c + delta))}
-                  className={`min-h-[52px] bg-${ui.isLight ? 'white' : '#1E293B'} border border-${ui.isLight ? '#E2E8F0' : 'white/10'} ${ui.textPrimary} rounded-md font-mono font-bold text-base cursor-pointer`}
+              <div>
+                <label htmlFor="crowd-zone-select" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
+                  Zone
+                </label>
+                <select
+                  id="crowd-zone-select"
+                  value={crowdZoneId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setCrowdZoneId(nextId);
+                    const found = zones.find((z) => z.zoneId === nextId);
+                    if (found) {
+                      setCrowdCount(found.count);
+                      setCrowdSavedAt(found.lastReadingAt);
+                    }
+                  }}
+                  className={`w-full h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
                 >
-                  {delta > 0 ? `+${delta}` : delta}
-                </button>
-              ))}
-            </div>
+                  {zones.map((z) => (
+                    <option key={z.zoneId} value={z.zoneId}>{z.zoneName} (Cap: {z.capacity.toLocaleString()})</option>
+                  ))}
+                </select>
+              </div>
 
-            <button
-              type="button"
-              onClick={() => void handleSaveCrowdReading()}
-              className="w-full min-h-[52px] bg-[#1E3A8A] hover:bg-[#1E40AF] kw-white font-bold text-sm rounded-md cursor-pointer"
-            >
-              {en.field.saveReading}
-            </button>
+              <div className={`p-6 ${ui.surfaceSoft} rounded-2xl text-center space-y-2`}>
+                <div className={`text-4xl sm:text-5xl font-bold font-mono tabular-nums ${ui.isLight ? 'text-[#023047]' : 'text-[#22D3EE]'}`}>
+                  {crowdCount.toLocaleString()}
+                </div>
+                {activeCrowdZone && (
+                  <>
+                    <div className={`text-xs font-mono tabular-nums ${ui.textBody}`}>
+                      {Math.round((crowdCount / activeCrowdZone.capacity) * 100)}% of{' '}
+                      {activeCrowdZone.capacity.toLocaleString()} capacity
+                    </div>
+                    <div className={`max-w-xs mx-auto w-full h-2 rounded-full overflow-hidden ${ui.isLight ? 'bg-[#8ECAE6]/30' : 'bg-slate-800'}`}>
+                      <div
+                        className={`h-full rounded-full transition-all duration-200 ${
+                          (crowdCount / activeCrowdZone.capacity) * 100 >= 95
+                            ? 'bg-[#EF4444]'
+                            : (crowdCount / activeCrowdZone.capacity) * 100 >= 80
+                              ? 'bg-[#FB8500]'
+                              : ui.isLight
+                                ? 'bg-[#219EBC]'
+                                : 'bg-[#06B6D4]'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(3, Math.round((crowdCount / activeCrowdZone.capacity) * 100)))}%` }}
+                      />
+                    </div>
+                  </>
+                )}
+                <div className={`pt-1 text-xs ${ui.textMuted} font-mono tabular-nums`}>
+                  Last updated: {crowdSavedAt ? `${formatISTTimeOnly(crowdSavedAt)} IST` : '—'}
+                </div>
+              </div>
 
-            {crowdStatusMsg && (
-              <p className="text-sm font-medium text-[#10B981] text-center">{crowdStatusMsg}</p>
-            )}
-          </section>
+              <div className="grid grid-cols-4 gap-2.5">
+                {[-50, -10, 10, 50].map((delta) => (
+                  <button
+                    key={delta}
+                    type="button"
+                    onClick={() => setCrowdCount((c) => Math.max(0, c + delta))}
+                    className={`h-12 ${ui.btnGhost} rounded-xl font-mono font-bold text-sm sm:text-base cursor-pointer active:scale-95 transition-all`}
+                  >
+                    {delta > 0 ? `+${delta}` : delta}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleSaveCrowdReading()}
+                className={`w-full h-11 ${ui.btnPrimary} font-bold text-sm rounded-xl cursor-pointer active:scale-[0.99] transition-all`}
+              >
+                {en.field.saveReading}
+              </button>
+
+              {crowdStatusMsg && (
+                <p className="text-xs sm:text-sm font-medium text-[#10B981] text-center">{crowdStatusMsg}</p>
+              )}
+            </section>
+
+            {/* Right Column: Live Zones Snapshot */}
+            <section className={`lg:col-span-5 ${ui.surface} p-5 sm:p-6`}>
+              <div className={`flex items-center justify-between gap-2 pb-4 border-b ${ui.border}`}>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                  Zone Occupancy Snapshot
+                </h2>
+                <span className={`text-xs font-mono tabular-nums ${ui.textMuted}`}>{zones.length} zones</span>
+              </div>
+
+              <ul className="mt-3 space-y-2">
+                {zones.map((z) => {
+                  const selected = z.zoneId === crowdZoneId;
+                  return (
+                    <li key={z.zoneId}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCrowdZoneId(z.zoneId);
+                          setCrowdCount(z.count);
+                          setCrowdSavedAt(z.lastReadingAt);
+                          setCrowdStatusMsg(null);
+                        }}
+                        className={`w-full py-2.5 px-3.5 rounded-xl border text-left flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                          selected
+                            ? ui.isLight
+                              ? 'bg-[#8ECAE6]/20 border-[#219EBC]/45 shadow-sm'
+                              : 'bg-[#06B6D4]/12 border-[#06B6D4]/45'
+                            : ui.isLight
+                              ? 'bg-[#FFFFFF] border-[#023047]/10 hover:bg-[#8ECAE6]/10 hover:border-[#219EBC]/25'
+                              : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/15'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className={`text-xs sm:text-sm font-medium truncate ${ui.textPrimary}`}>
+                            {z.zoneName}
+                          </div>
+                          <div className={`text-[11px] font-mono tabular-nums ${ui.textMuted}`}>
+                            {z.count.toLocaleString()} / {z.capacity.toLocaleString()}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold tabular-nums shrink-0 ${
+                            z.band === 'CRITICAL'
+                              ? 'bg-rose-500/15 text-rose-600'
+                              : z.band === 'WARN' || z.band === 'STALE'
+                                ? ui.isLight
+                                  ? 'bg-[#FFB703]/25 text-[#92400E]'
+                                  : 'bg-amber-500/15 text-amber-300'
+                                : ui.isLight
+                                  ? 'bg-[#8ECAE6]/25 text-[#023047]'
+                                  : 'bg-emerald-500/15 text-emerald-300'
+                          }`}
+                        >
+                          {Math.round(z.occupancyPct)}%
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </div>
         )}
       </main>
-
-      {/* Fixed Thumb-Zone Bottom Tab Bar (56px) */}
-      <nav
-        aria-label="Field navigation"
-        className={`fixed bottom-0 left-0 right-0 z-40 h-14 bg-${ui.isLight ? 'white' : '#080C14'} border-t border-${ui.isLight ? '#E2E8F0' : 'white/10'} shadow-sm`}
-      >
-        <div className={`max-w-4xl mx-auto h-full grid ${canSubmitCrowd ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('board')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${activeTab === 'board' ? 'text-[#1E3A8A]' : ui.textMuted}`}
-          >
-            <ClipboardList className="w-5 h-5" aria-hidden="true" />
-            <span>{en.field.tabs.board}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('report')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${activeTab === 'report' ? 'text-[#EF4444]' : ui.textMuted}`}
-          >
-            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-            <span>{en.field.tabs.report}</span>
-          </button>
-
-          {canSubmitCrowd && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('crowd')}
-              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${activeTab === 'crowd' ? 'text-[#1E3A8A]' : ui.textMuted}`}
-            >
-              <Users className="w-5 h-5" aria-hidden="true" />
-              <span>{en.field.tabs.crowd}</span>
-            </button>
-          )}
-        </div>
-      </nav>
     </div>
   );
 }
