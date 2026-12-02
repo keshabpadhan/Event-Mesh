@@ -441,7 +441,7 @@ export default function CommandCenterPage() {
             <button
               type="button"
               onClick={() => void fetchAll()}
-              className="px-3 py-1.5 rounded-md bg-[#0F172A]/80 border border-[#EF4444]/20 text-xs font-medium text-rose-200 hover:bg-[#0F172A] cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-md bg-[#0F172A]/80 border border-[#EF4444]/20 text-xs font-medium text-rose-200 hover:bg-[#0F172A] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-rose-400"
             >
               {en.common.retry}
             </button>
@@ -482,7 +482,7 @@ export default function CommandCenterPage() {
                   </span>
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
                 </div>
-                <div className={`text-3xl font-bold font-mono tabular-nums tracking-tight ${valueColor}`}>
+                <div className={`text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight ${valueColor}`}>
                   {loading ? '—' : kpi.value}
                 </div>
               </div>
@@ -510,7 +510,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('map')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-3 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                       zoneView === 'map'
                         ? ui.isLight
                           ? 'bg-[#023047] kw-white font-semibold shadow-sm'
@@ -524,7 +524,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('split')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-3 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                       zoneView === 'split'
                         ? ui.isLight
                           ? 'bg-[#023047] kw-white font-semibold shadow-sm'
@@ -538,7 +538,7 @@ export default function CommandCenterPage() {
                   <button
                     type="button"
                     onClick={() => setZoneView('grid')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-3 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                       zoneView === 'grid'
                         ? ui.isLight
                           ? 'bg-[#023047] kw-white font-semibold shadow-sm'
@@ -586,7 +586,7 @@ export default function CommandCenterPage() {
                               key={z.zoneId}
                               type="button"
                               onClick={() => setSelectedZoneId(isSelected ? null : z.zoneId)}
-                              className={`text-left p-4 rounded-xl border transition-all duration-150 cursor-pointer ${
+                              className={`text-left p-4 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                                 isSelected
                                   ? ui.isLight
                                     ? 'border-[#219EBC] bg-[#8ECAE6]/20 shadow-sm'
@@ -715,7 +715,7 @@ export default function CommandCenterPage() {
                       key={tab}
                       type="button"
                       onClick={() => setIncidentFilter(tab)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                         incidentFilter === tab
                           ? ui.isLight
                             ? 'bg-[#023047] kw-white font-semibold shadow-sm'
@@ -806,7 +806,7 @@ export default function CommandCenterPage() {
                                 <button
                                   type="button"
                                   onClick={() => void handleQuickAckIncident(inc.id)}
-                                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${ui.btnPrimary} transition-all duration-150 ease-state-change cursor-pointer active:scale-[0.99]`}
+                                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${ui.btnPrimary} transition-all duration-150 ease-state-change cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)]`}
                                 >
                                   Ack
                                 </button>
@@ -875,7 +875,7 @@ export default function CommandCenterPage() {
                       <button
                         type="button"
                         onClick={() => void handleAckAlert(alert.id)}
-                        className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold tracking-tight transition-all duration-150 cursor-pointer shrink-0 active:scale-95 ${
+                        className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold tracking-tight transition-all duration-150 cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                           ui.isLight
                             ? 'bg-[#FFFFFF] border-[#219EBC]/45 text-[#023047] shadow-sm hover:bg-[#023047] hover:text-[#FFFFFF] hover:border-[#023047]'
                             : 'bg-[#0F172A]/90 border-white/15 text-slate-200 hover:bg-white/[0.08] hover:border-white/30 hover:text-white'
@@ -950,14 +950,14 @@ export default function CommandCenterPage() {
                       value={broadcastMessage}
                       onChange={(e) => setBroadcastMessage(e.target.value)}
                       placeholder={en.command.broadcastPlaceholder}
-                      className={`w-full p-3 text-sm rounded-md ${ui.input} placeholder:${ui.inputPlaceholder.split(' ')[1]} focus:outline-none transition-colors`}
+                      className={`w-full p-3 text-sm rounded-md ${ui.input} ${ui.inputPlaceholder} focus:outline-none transition-colors`}
                     />
                     <div className={`mt-1.5 flex items-center justify-between text-xs ${ui.textMuted} tabular-nums`}>
                       <span>{broadcastMessage.length} / 500</span>
                       <button
                         type="submit"
                         disabled={broadcastSending || !broadcastMessage.trim()}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md ${ui.btnPrimary} text-xs font-bold transition-all duration-150 ease-state-change disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer active:scale-[0.99]`}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md ${ui.btnPrimary} text-xs font-bold transition-all duration-150 ease-state-change disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)]`}
                       >
                         <Send className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{en.command.sendBroadcast}</span>
