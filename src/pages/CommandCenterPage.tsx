@@ -28,6 +28,7 @@ import { useEventStream, RealtimeMessage } from '../hooks/useEventStream';
 import { OccupancyBand, Roles } from '../lib/enums';
 import {
   formatCountdown,
+  formatEventName,
   formatISTTimeOnly,
   humanizeEnum,
 } from '../lib/format';
@@ -412,7 +413,7 @@ export default function CommandCenterPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className={`font-display text-2xl sm:text-[28px] font-bold ${ui.textPrimary} tracking-tight text-balance`}>
-              {eventInfo?.name ?? en.command.title}
+              {eventInfo?.name ? formatEventName(eventInfo.name) : en.command.title}
             </h1>
             <p className={`font-body text-sm ${ui.textMuted} mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1`}>
               <span>{eventInfo?.venue ?? 'Live Operations'}</span>
@@ -430,7 +431,7 @@ export default function CommandCenterPage() {
           </div>
           <div className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl ${ui.surface} font-mono tabular-nums text-sm`}>
             <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">IST</span>
-            <span className="text-[#1E3A8A] font-semibold">{formatISTTimeOnly(new Date(nowMs))}</span>
+            <span className={`${ui.textPrimary} font-semibold`}>{formatISTTimeOnly(new Date(nowMs))}</span>
           </div>
         </header>
 
@@ -639,7 +640,7 @@ export default function CommandCenterPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedZoneId(null)}
-                      className={`p-1.5 ${ui.textMuted} hover:text-[#1E3A8A] rounded-md cursor-pointer transition-colors`}
+                      className={`p-1.5 ${ui.textMuted} ${ui.isLight ? 'hover:text-[#023047]' : 'hover:text-slate-100'} rounded-md cursor-pointer transition-colors`}
                       aria-label="Close zone details"
                     >
                       <X className="w-4 h-4" />
@@ -687,7 +688,7 @@ export default function CommandCenterPage() {
                           <li key={inc.id} className="py-1.5 flex items-center justify-between gap-2">
                             <Link
                               to={`/command/${eventId}/incidents/${inc.id}`}
-                              className="text-[#1E3A8A] hover:underline font-medium truncate"
+                              className={`${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'} hover:underline font-medium truncate`}
                             >
                               {inc.severity} · {inc.title}
                             </Link>
@@ -773,7 +774,7 @@ export default function CommandCenterPage() {
                             <td className="py-3 pr-3 align-top">
                               <Link
                                 to={`/command/${eventId}/incidents/${inc.id}`}
-                                className={`font-medium ${ui.textPrimary} hover:text-[#1E3A8A] hover:underline block`}
+                                className={`font-medium ${ui.textPrimary} ${ui.isLight ? 'hover:text-[#219EBC]' : 'hover:text-[#22D3EE]'} hover:underline block`}
                               >
                                 {inc.title}
                               </Link>
@@ -783,7 +784,7 @@ export default function CommandCenterPage() {
                             </td>
 
                             <td className="py-3 pr-3 align-top whitespace-nowrap text-[10px]">
-                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? 'text-[#1E3A8A]' : ui.textSecondary}`}>
+                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? (ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]') : ui.textSecondary}`}>
                                 {humanizeEnum(inc.status)}
                               </div>
                               {inc.escalated && (
@@ -812,7 +813,7 @@ export default function CommandCenterPage() {
                               ) : (
                                 <Link
                                   to={`/command/${eventId}/incidents/${inc.id}`}
-                                  className="text-[10px] font-medium text-[#1E3A8A] hover:underline"
+                                  className={`text-[10px] font-semibold hover:underline ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
                                 >
                                   Open
                                 </Link>
@@ -892,7 +893,7 @@ export default function CommandCenterPage() {
             <section className={`${ui.surface} p-6 sm:p-8`}>
               <div className={`flex items-center justify-between gap-2 pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                 <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>{en.command.broadcastTitle}</h2>
-                <Radio className="w-4 h-4 text-[#1E3A8A]" aria-hidden="true" />
+                <Radio className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`} aria-hidden="true" />
               </div>
 
               {canBroadcast ? (

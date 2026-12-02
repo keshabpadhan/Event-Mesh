@@ -82,3 +82,11 @@ export function humanizeEnum(value: string): string {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 }
+
+export function formatEventName(name?: string | null): string {
+  if (!name) return '';
+  return name
+    .replace(/\s*\(Demo\)/gi, '')
+    .replace(/\s+\b2025\b/g, '')
+    .trim();
+}

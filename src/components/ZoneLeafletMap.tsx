@@ -134,6 +134,7 @@ export default function ZoneLeafletMap({
       zoom: 15,
       scrollWheelZoom: true,
       zoomControl: true,
+      attributionControl: false,
     });
 
     const zoneGroup = L.layerGroup().addTo(map);

@@ -7,6 +7,8 @@ import {
   EyeOff,
   Users,
   ChevronRight,
+  ChevronDown,
+  Check,
   ArrowRight,
   Send,
   Sun,
@@ -15,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, ApiError } from '../lib/api';
 import en from '../lib/i18n/en.json';
+import { formatEventName } from '../lib/format';
 import { useThemeUI } from '../lib/theme-ui';
 import { useTheme } from '../lib/theme';
 
@@ -32,8 +35,9 @@ interface DemoEventOption {
 }
 
 const SHORT_EVENT_NAMES: Record<string, string> = {
-  evt_bhubaneswar_2025: 'Cultural Fest 2025',
+  evt_bhubaneswar_2025: 'Cultural Fest',
   evt_soa_iter_fest_2025: 'SOA ITER Fest',
+  evt_puri_rath_yatra_2025: 'Puri Rath Yatra',
 };
 
 export default function LoginPage() {
@@ -50,9 +54,28 @@ export default function LoginPage() {
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [demoEventName, setDemoEventName] = useState<string>('');
   const [staffOpen, setStaffOpen] = useState(false);
+  const [eventMenuOpen, setEventMenuOpen] = useState(false);
   const ui = useThemeUI();
   const isLight = ui.isLight;
   const { toggleTheme } = useTheme();
+
+  useEffect(() => {
+    if (!eventMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('[data-event-menu]'))) {
+        setEventMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEventMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [eventMenuOpen]);
 
   const formatPhone = (value: string) => {
     const digits = value.replace(/\D/g, '');
@@ -70,7 +93,7 @@ export default function LoginPage() {
     <div className={`flex flex-col h-full min-h-0 overflow-hidden ${ui.surface}`}>
       <div className={`px-3 sm:px-4 py-3 border-b ${ui.border} flex items-center justify-between gap-2 shrink-0`}>
         <span className={`font-body text-xs font-medium ${ui.textPrimary} truncate`} data-design-text-token="body-sm">
-          {demoEventName || 'Event Mesh Operations'}
+          {formatEventName(demoEventName) || 'Event Mesh Operations'}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           <span className={`font-mono text-[10px] font-medium tabular-nums ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`}>
@@ -92,41 +115,75 @@ export default function LoginPage() {
       </div>
       {demoEvents.length > 1 && (
         <div className={`px-3.5 py-2.5 border-b ${ui.border} shrink-0`}>
-          <div
-            role="tablist"
-            aria-label="Select event"
-            className={`grid grid-cols-2 gap-1 p-1 rounded-full border ${
-              isLight
-                ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_1px_3px_rgba(2,48,71,0.06)]'
-                : 'border-white/[0.08] bg-[#070B12]/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)]'
-            }`}
-          >
-            {demoEvents.map((ev) => {
-              const active = ev.id === selectedEventId;
-              return (
-                <button
-                  key={ev.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setSelectedEventId(ev.id);
-                    setError(null);
-                  }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 truncate cursor-pointer ${
-                    active
-                      ? isLight
-                        ? 'bg-gradient-to-b from-[#8ECAE6]/40 to-[#219EBC]/15 text-[#023047] ring-1 ring-[#219EBC]/45 shadow-[0_2px_10px_rgba(33,158,188,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] font-semibold'
-                        : 'bg-gradient-to-b from-[#06B6D4]/22 to-[#06B6D4]/[0.07] text-white ring-1 ring-[#06B6D4]/45 shadow-[0_2px_10px_rgba(6,182,212,0.16)] font-semibold'
-                      : isLight
-                        ? 'text-[#023047]/65 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
-                  }`}
-                >
-                  {SHORT_EVENT_NAMES[ev.id] ?? ev.name}
-                </button>
-              );
-            })}
+          <div data-event-menu className="relative">
+            <button
+              type="button"
+              aria-label="Select event"
+              aria-haspopup="listbox"
+              aria-expanded={eventMenuOpen}
+              onClick={() => setEventMenuOpen((v) => !v)}
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                isLight
+                  ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/15 shadow-[0_1px_2px_rgba(2,48,71,0.06)]'
+                  : 'bg-[#070B12]/80 border-white/[0.10] text-slate-100 hover:border-[#06B6D4]/40 hover:bg-[#0B1120]'
+              }`}
+            >
+              <span className="truncate">
+                {SHORT_EVENT_NAMES[selectedEventId] ?? (formatEventName(demoEventName) || 'Select event')}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+                  eventMenuOpen ? 'rotate-180' : ''
+                } ${isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {eventMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="Available events"
+                className={`absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border p-1.5 shadow-lg ${
+                  isLight
+                    ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_12px_28px_rgba(2,48,71,0.14)]'
+                    : 'bg-[#0B1120] border-white/[0.12] shadow-[0_14px_32px_rgba(0,0,0,0.65)]'
+                }`}
+              >
+                {demoEvents.map((ev) => {
+                  const active = ev.id === selectedEventId;
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        setSelectedEventId(ev.id);
+                        setError(null);
+                        setEventMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
+                        active
+                          ? isLight
+                            ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
+                            : 'bg-[#06B6D4]/15 text-white font-semibold'
+                          : isLight
+                            ? 'text-[#023047]/80 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
+                            : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span className="truncate">{SHORT_EVENT_NAMES[ev.id] ?? ev.name}</span>
+                      {active && (
+                        <Check
+                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -247,38 +304,40 @@ export default function LoginPage() {
       data-component-variant="elevated"
       className={`relative z-20 w-full max-w-md max-h-full ${ui.surface} p-5 sm:p-6 flex flex-col gap-3.5 overflow-hidden`}
     >
-      {/* Header: status badge + title */}
-      <header className="flex flex-col items-center text-center gap-1 shrink-0">
-        {/* Live-operations indicator dot */}
-        <div
-          className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border ${
+      {/* Header: centered brand title + accent bar + gateway status */}
+      <header className={`flex flex-col items-center text-center gap-1.5 pb-4 border-b ${ui.border} shrink-0`}>
+        <span
+          className={`font-display font-extrabold text-[24px] tracking-[-0.035em] leading-none bg-clip-text text-transparent ${
             isLight
-              ? 'bg-[#8ECAE6]/20 border-[#219EBC]/35'
-              : 'bg-[#06B6D4]/10 border-[#06B6D4]/25'
+              ? 'bg-gradient-to-r from-[#023047] to-[#219EBC]'
+              : 'bg-gradient-to-r from-[#67E8F9] via-[#22D3EE] to-[#06B6D4]'
           }`}
+          style={{ fontFamily: 'var(--font-display)' }}
         >
-          <span
-            className={`w-2 h-2 rounded-full animate-pulse ${
-              isLight
-                ? 'bg-[#219EBC] shadow-[0_0_8px_#219EBC]'
-                : 'bg-[#22D3EE] shadow-[0_0_8px_#06B6D4]'
-            }`}
-            aria-hidden="true"
-          ></span>
-          <span
-            className={`text-[10px] font-medium tracking-wider uppercase ${
-              isLight ? 'text-[#023047]' : 'text-[#22D3EE]'
-            }`}
-          >
-            Live Operations
-          </span>
-        </div>
+          {en.brand}
+        </span>
 
-        <h1 className={`font-display text-2xl font-bold ${ui.textPrimary} text-balance tracking-tight`} data-design-text-token="headline-lg">
-          {en.login.title}
+        <h1
+          className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}
+          data-design-text-token="headline-lg"
+        >
+          Command Portal Sign In
         </h1>
-        <p className={`font-body text-xs sm:text-sm ${ui.textMuted} text-pretty max-w-prose leading-snug`} data-design-text-token="body-sm">
-          {en.login.subtitle}
+
+        <span
+          aria-hidden="true"
+          className={`w-10 h-0.5 rounded-full my-0.5 ${
+            isLight
+              ? 'bg-gradient-to-r from-[#219EBC] to-[#8ECAE6]'
+              : 'bg-gradient-to-r from-[#06B6D4] to-[#22D3EE]'
+          }`}
+        />
+
+        <p
+          className={`font-body text-xs ${ui.textMuted} text-pretty max-w-xs leading-relaxed`}
+          data-design-text-token="body-sm"
+        >
+          Connected to Event Mesh Local Gateway • Authenticate to begin.
         </p>
       </header>
 

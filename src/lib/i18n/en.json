@@ -17,7 +17,7 @@
     "submit": "Sign In",
     "submitting": "Signing In...",
     "demoRosterTitle": "Demo Staff Accounts (PIN: 1234)",
-    "demoRosterHint": "Select a demo staff member to fill their credentials for Bhubaneswar Cultural Festival 2025 (Demo)."
+    "demoRosterHint": "Select a demo staff member to fill their credentials for Bhubaneswar Cultural Festival."
   },
   "command": {
     "title": "Command Center",

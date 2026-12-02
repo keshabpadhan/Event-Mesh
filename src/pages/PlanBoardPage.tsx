@@ -13,7 +13,7 @@ import {
   TaskStatuses,
   ZoneTypes,
 } from '../lib/enums';
-import { formatIST, humanizeEnum } from '../lib/format';
+import { formatEventName, formatIST, humanizeEnum } from '../lib/format';
 import en from '../lib/i18n/en.json';
 import { useThemeUI } from '../lib/theme-ui';
 
@@ -344,7 +344,7 @@ export default function PlanBoardPage() {
               {en.plan.title}
             </h1>
             <p className={`font-body text-sm ${ui.textMuted} mt-0.5 leading-none`}>
-              {eventInfo?.name ?? 'Event Setup'} · Status:{' '}
+              {eventInfo?.name ? formatEventName(eventInfo.name) : 'Event Setup'} · Status:{' '}
               <span className={`font-medium ${eventInfo?.status === 'LIVE' ? 'text-[#10B981]' : ui.textSecondary}`}>
                 {eventInfo?.status ?? '—'}
               </span>

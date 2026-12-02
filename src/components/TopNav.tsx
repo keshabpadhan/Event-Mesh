@@ -11,8 +11,9 @@ interface TopNavProps {
 }
 
 const EVENT_LABELS: Record<string, string> = {
-  evt_bhubaneswar_2025: 'Cultural Fest 2025',
+  evt_bhubaneswar_2025: 'Cultural Fest',
   evt_soa_iter_fest_2025: 'SOA ITER Fest',
+  evt_puri_rath_yatra_2025: 'Puri Rath Yatra',
 };
 
 export function TopNav({ eventId }: TopNavProps) {
@@ -160,13 +161,14 @@ export function TopNav({ eventId }: TopNavProps) {
 
           <Link
             to={navLinks[0]?.to ?? '/login'}
-            className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0"
+            className="group inline-flex items-baseline whitespace-nowrap shrink-0 select-none"
           >
             <span
-              className={`font-display font-bold text-[19px] tracking-tight bg-clip-text text-transparent transition-all duration-200 ${isLight
-                ? 'bg-gradient-to-r from-[#023047] to-[#219EBC] group-hover:from-[#219EBC] group-hover:to-[#023047]'
-                : 'bg-gradient-to-r from-[#22D3EE] to-[#06B6D4] group-hover:from-white group-hover:to-[#22D3EE]'
-                }`}
+              className={`font-display font-extrabold text-[21px] sm:text-[22px] tracking-[-0.035em] leading-none bg-clip-text text-transparent transition-all duration-200 ${
+                isLight
+                  ? 'bg-gradient-to-r from-[#023047] to-[#219EBC] group-hover:from-[#219EBC] group-hover:to-[#023047]'
+                  : 'bg-gradient-to-r from-[#22D3EE] to-[#06B6D4] group-hover:from-white group-hover:to-[#22D3EE]'
+              }`}
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {en.brand}
@@ -311,7 +313,11 @@ export function TopNav({ eventId }: TopNavProps) {
         {/* Right: Stacked User Info + Sign Out + Theme Switcher */}
         <div className="flex items-center justify-end gap-2.5 shrink-0">
           {user && (
-            <div className="hidden lg:flex flex-col items-end text-right leading-tight whitespace-nowrap">
+            <div
+              className={`hidden lg:flex flex-col items-end text-right leading-tight whitespace-nowrap pr-2.5 border-r ${
+                isLight ? 'border-[#023047]/12' : 'border-white/10'
+              }`}
+            >
               <span
                 className={`text-[13px] font-semibold tracking-tight ${
                   isLight ? 'text-[#023047]' : 'text-slate-100'
@@ -321,7 +327,7 @@ export function TopNav({ eventId }: TopNavProps) {
               </span>
               {role && (
                 <span
-                  className={`text-[10px] font-medium mt-0.5 ${
+                  className={`text-[11px] font-medium mt-0.5 ${
                     isLight ? 'text-[#219EBC]' : 'text-slate-400'
                   }`}
                 >

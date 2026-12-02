@@ -9,6 +9,7 @@ if (!process.env.DATABASE_URL) {
 
 export const DEMO_EVENT_ID = 'evt_bhubaneswar_2025';
 export const SOA_FEST_EVENT_ID = 'evt_soa_iter_fest_2025';
+export const PURI_RATH_YATRA_EVENT_ID = 'evt_puri_rath_yatra_2025';
 export const DEMO_PIN = '1234';
 
 export const DEMO_ZONES = [
@@ -31,6 +32,19 @@ export const SOA_FEST_ZONES = [
   { id: 'zone_soa_parking', name: 'ITER South Parking & Shuttle Bay', type: 'PARKING', capacity: 500, lat: 20.2479, lng: 85.8005, initCount: 310, band: 'NORMAL' },
 ] as const;
 
+export const PURI_RATH_YATRA_ZONES = [
+  { id: 'zone_puri_temple_gate', name: 'Jagannath Temple Main Gate', type: 'GATE', capacity: 5000, lat: 19.8135, lng: 85.8313, initCount: 3200, band: 'NORMAL' },
+  { id: 'zone_puri_badadanda_north', name: 'Badadanda North (Grand Road)', type: 'PROCESSION', capacity: 15000, lat: 19.8128, lng: 85.8300, initCount: 9000, band: 'WARN' },
+  { id: 'zone_puri_badadanda_south', name: 'Badadanda South (Grand Road)', type: 'PROCESSION', capacity: 15000, lat: 19.8142, lng: 85.8325, initCount: 10500, band: 'WARN' },
+  { id: 'zone_puri_chariot_assembly', name: 'Chariot Assembly Point', type: 'GENERAL', capacity: 3000, lat: 19.8130, lng: 85.8310, initCount: 1800, band: 'NORMAL' },
+  { id: 'zone_puri_medical', name: 'First Aid & Medical Tent', type: 'MEDICAL', capacity: 80, lat: 19.8138, lng: 85.8320, initCount: 25, band: 'NORMAL' },
+  { id: 'zone_puri_water', name: 'Drinking Water Station', type: 'FOOD', capacity: 400, lat: 19.8132, lng: 85.8305, initCount: 600, band: 'NORMAL' },
+  { id: 'zone_puri_lost_found', name: 'Lost & Found Desk', type: 'GENERAL', capacity: 100, lat: 19.8136, lng: 85.8315, initCount: 45, band: 'NORMAL' },
+  { id: 'zone_puri_vip', name: 'VIP & Dignitary Enclosure', type: 'VIP', capacity: 200, lat: 19.8133, lng: 85.8308, initCount: 120, band: 'NORMAL' },
+  { id: 'zone_puri_parking', name: 'Pilgrim Parking P1', type: 'PARKING', capacity: 2000, lat: 19.8120, lng: 85.8290, initCount: 1400, band: 'WARN' },
+  { id: 'zone_puri_fire', name: 'Fire Safety Post', type: 'GENERAL', capacity: 60, lat: 19.8140, lng: 85.8318, initCount: 15, band: 'NORMAL' },
+] as const;
+
 export const DEMO_USERS = [
   { id: 'usr_director', name: 'Dr. Pradeep Mohanty', phone: '+919861000001', role: 'EVENT_DIRECTOR', zoneId: null },
   { id: 'usr_operator', name: 'Kn0t', phone: '+919861000002', role: 'COMMAND_OPERATOR', zoneId: null },
@@ -49,6 +63,23 @@ export const DEMO_USERS = [
   { id: 'usr_vol_keshab', name: 'Kn0t', phone: '+919861000015', role: 'VOLUNTEER', zoneId: 'zone_soa_concert' },
 ] as const;
 
+export const PURI_RATH_YATRA_USERS = [
+  { id: 'usr_puri_director', name: 'Debasish Mohapatra', phone: '+919861000040', role: 'EVENT_DIRECTOR', zoneId: null },
+  { id: 'usr_puri_operator', name: 'Sritam Panda', phone: '+919861000041', role: 'COMMAND_OPERATOR', zoneId: null },
+  { id: 'usr_puri_zl_gate', name: 'Ananya Behera', phone: '+919861000042', role: 'ZONE_LEAD', zoneId: 'zone_puri_temple_gate' },
+  { id: 'usr_puri_zl_road', name: 'Bijay Kumar Das', phone: '+919861000043', role: 'ZONE_LEAD', zoneId: 'zone_puri_badadanda_north' },
+  { id: 'usr_puri_zl_parking', name: 'Tapan Rout', phone: '+919861000048', role: 'ZONE_LEAD', zoneId: 'zone_puri_parking' },
+  { id: 'usr_puri_sec_1', name: 'Ranjit Sethi', phone: '+919861000044', role: 'SECURITY', zoneId: 'zone_puri_badadanda_south' },
+  { id: 'usr_puri_sec_2', name: 'Dibakar Behera', phone: '+919861000049', role: 'SECURITY', zoneId: 'zone_puri_parking' },
+  { id: 'usr_puri_sec_3', name: 'Prakash Mishra', phone: '+919861000050', role: 'SECURITY', zoneId: 'zone_puri_vip' },
+  { id: 'usr_puri_med_1', name: 'Dr. Subhasmita Kar', phone: '+919861000045', role: 'MEDICAL', zoneId: 'zone_puri_medical' },
+  { id: 'usr_puri_vol_1', name: 'Smita Rani Nayak', phone: '+919861000046', role: 'VOLUNTEER', zoneId: 'zone_puri_chariot_assembly' },
+  { id: 'usr_puri_vol_2', name: 'Anita Das', phone: '+919861000051', role: 'VOLUNTEER', zoneId: 'zone_puri_lost_found' },
+  { id: 'usr_puri_vol_3', name: 'Debendra Sahoo', phone: '+919861000052', role: 'VOLUNTEER', zoneId: 'zone_puri_water' },
+  { id: 'usr_puri_vendor_1', name: 'Gopal Pradhan', phone: '+919861000053', role: 'VENDOR_COORD', zoneId: 'zone_puri_water' },
+  { id: 'usr_puri_auditor', name: 'Manas Mishra', phone: '+919861000047', role: 'AUDITOR', zoneId: null },
+] as const;
+
 export async function seedDatabase(prisma: PrismaClient): Promise<void> {
   const now = new Date();
   const startsAt = new Date(now.getTime() - 2 * 60 * 60 * 1000);
@@ -60,7 +91,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     await prisma.event.create({
       data: {
         id: DEMO_EVENT_ID,
-        name: 'Bhubaneswar Cultural Festival 2025 (Demo)',
+        name: 'Bhubaneswar Cultural Festival',
         type: 'CULTURAL_FESTIVAL',
         venue: 'Kalinga Cultural Grounds, Bhubaneswar, Odisha',
         startsAt,
@@ -209,7 +240,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         entityId: DEMO_EVENT_ID,
         before: null,
         after: JSON.stringify({
-          name: 'Bhubaneswar Cultural Festival 2025 (Demo)',
+          name: 'Bhubaneswar Cultural Festival',
           zones: DEMO_ZONES.length,
           users: DEMO_USERS.length - 1,
           tasks: tasksData.length,
@@ -230,7 +261,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     await prisma.event.create({
       data: {
         id: SOA_FEST_EVENT_ID,
-        name: 'SOA ITER Tech & Cultural Fest 2025',
+        name: 'SOA ITER Tech & Cultural Fest',
         type: 'CULTURAL_FESTIVAL',
         venue: 'SOA ITER Campus, Khandagiri, Bhubaneswar, Odisha',
         startsAt: festStart,
@@ -582,12 +613,518 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         entityId: SOA_FEST_EVENT_ID,
         before: null,
         after: JSON.stringify({
-          name: 'SOA ITER Tech & Cultural Fest 2025',
+          name: 'SOA ITER Tech & Cultural Fest',
           zones: SOA_FEST_ZONES.length,
           staff: soaStaff.length,
           tasks: soaTasks.length,
         }),
       },
+    });
+  }
+
+  // Event 3: Puri Rath Yatra — Grand Road / Badadanda procession
+  const existingPuriRathYatra = await prisma.event.findUnique({ where: { id: PURI_RATH_YATRA_EVENT_ID } });
+  if (!existingPuriRathYatra) {
+    const rathStart = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+    const rathEnd = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+    const rathOverdue = new Date(now.getTime() - 20 * 60 * 1000);
+    const rathSoon = new Date(now.getTime() + 40 * 60 * 1000);
+    const rathMid = new Date(now.getTime() + 100 * 60 * 1000);
+
+    await prisma.event.create({
+      data: {
+        id: PURI_RATH_YATRA_EVENT_ID,
+        name: 'Puri Rath Yatra',
+        type: 'CULTURAL_FESTIVAL',
+        venue: 'Grand Road (Badadanda) & Jagannath Temple, Puri, Odisha',
+        startsAt: rathStart,
+        endsAt: rathEnd,
+        status: 'LIVE',
+        expectedAttendance: 25000,
+      },
+    });
+
+    for (const z of PURI_RATH_YATRA_ZONES) {
+      await prisma.zone.create({
+        data: {
+          id: z.id,
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          name: z.name,
+          type: z.type,
+          capacity: z.capacity,
+          lat: z.lat,
+          lng: z.lng,
+          currentBand: z.band,
+          lastReadingAt: now,
+        },
+      });
+    }
+
+    for (const u of PURI_RATH_YATRA_USERS) {
+      await prisma.user.upsert({
+        where: { phone: u.phone },
+        update: { name: u.name, pinHash, failedLogins: 0, lockedUntil: null },
+        create: {
+          id: u.id,
+          name: u.name,
+          phone: u.phone,
+          pinHash,
+        },
+      });
+
+      await prisma.staffAssignment.create({
+        data: {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          userId: u.id,
+          role: u.role,
+          zoneId: u.zoneId,
+          onDuty: true,
+        },
+      });
+    }
+
+    // Historical crowd readings per zone for trend charts (12 points over ~55 min)
+    const trendFactors = [0.38, 0.45, 0.52, 0.59, 0.66, 0.74, 0.82, 0.90, 0.95, 0.99, 1.03, 1.0];
+    for (const z of PURI_RATH_YATRA_ZONES) {
+      await prisma.crowdReading.createMany({
+        data: trendFactors.map((factor, idx) => ({
+          zoneId: z.id,
+          count: Math.max(0, Math.round(z.initCount * factor)),
+          source: idx % 3 === 0 ? 'SENSOR' : idx % 2 === 0 ? 'SIMULATED' : 'MANUAL',
+          suspect: factor > 0.95,
+          recordedAt: new Date(now.getTime() - (trendFactors.length - 1 - idx) * 5 * 60 * 1000),
+          recordedBy: 'usr_puri_operator',
+        })),
+      });
+    }
+
+    const rathTasks = [
+      // SETUP
+      { zoneId: 'zone_puri_temple_gate', phase: 'SETUP', title: 'Barricade temple main gate entry lanes', description: 'Deploy steel barricades and queue marshals ahead of morning mangala aarti rush.', dueAt: rathStart, status: 'DONE', assigneeId: 'usr_puri_zl_gate', completedAt: rathStart, completedBy: 'usr_puri_zl_gate' },
+      { zoneId: 'zone_puri_chariot_assembly', phase: 'SETUP', title: 'Inspect Nandighosa chariot wheels & ropes', description: 'Verify wooden wheel integrity and rope lashing before chariot pulling begins.', dueAt: rathStart, status: 'DONE', assigneeId: 'usr_puri_zl_road', completedAt: rathStart, completedBy: 'usr_puri_zl_road' },
+      { zoneId: 'zone_puri_medical', phase: 'SETUP', title: 'Stock first-aid kits & ORS at medical tent', description: 'Position ambulance standby near Badadanda south end.', dueAt: rathStart, status: 'DONE', assigneeId: 'usr_puri_med_1', completedAt: rathStart, completedBy: 'usr_puri_med_1' },
+      { zoneId: 'zone_puri_water', phase: 'SETUP', title: 'Fill drinking water tanks at Grand Road stations', description: 'Check water quality and tap flow at all six roadside points.', dueAt: rathSoon, status: 'IN_PROGRESS', assigneeId: 'usr_puri_vol_1' },
+      { zoneId: 'zone_puri_badadanda_north', phase: 'SETUP', title: 'Mark procession lane dividers on Badadanda North', description: 'Paint lane separators for chariot rope teams and spectator corridor.', dueAt: rathSoon, status: 'TODO', assigneeId: 'usr_puri_sec_1' },
+
+      // OPERATIONS
+      { zoneId: 'zone_puri_badadanda_south', phase: 'OPERATIONS', title: 'Monitor Badadanda South crowd density', description: 'Keep occupancy below 80%; deploy extra marshals if surge begins.', dueAt: rathSoon, status: 'IN_PROGRESS', assigneeId: 'usr_puri_zl_road' },
+      { zoneId: 'zone_puri_temple_gate', phase: 'OPERATIONS', title: 'Log temple gate entry headcounts every 15 min', description: 'Submit counts via Field App for Command Center dashboard.', dueAt: rathSoon, status: 'IN_PROGRESS', assigneeId: 'usr_puri_zl_gate' },
+      { zoneId: 'zone_puri_chariot_assembly', phase: 'OPERATIONS', title: 'Coordinate chariot rope handoff between pulls', description: 'Manage volunteer rotation and rest breaks at assembly point.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_vol_1' },
+      { zoneId: 'zone_puri_medical', phase: 'OPERATIONS', title: 'Treat heat-exhaustion walk-ins at medical tent', description: 'Log all cases and arrange ambulance transfer if needed.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_med_1' },
+      { zoneId: 'zone_puri_water', phase: 'OPERATIONS', title: 'Refill water dispensers during peak procession hours', description: 'Coordinate tanker refill at Grand Road east end.', dueAt: rathOverdue, status: 'OVERDUE', assigneeId: 'usr_puri_vol_1' },
+      { zoneId: 'zone_puri_parking', phase: 'OPERATIONS', title: 'Direct pilgrim vehicles into Parking P1 bays', description: 'Keep fire-lane clear and guide overflow to south lot.', dueAt: rathSoon, status: 'IN_PROGRESS', assigneeId: 'usr_puri_zl_parking' },
+      { zoneId: 'zone_puri_vip', phase: 'OPERATIONS', title: 'Escort dignitaries to VIP enclosure viewing stand', description: 'Verify VIP pass list and coordinate with temple protocol office.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_sec_3' },
+      { zoneId: 'zone_puri_lost_found', phase: 'OPERATIONS', title: 'Log lost-child and found-items reports at help desk', description: 'Reunite separated pilgrims and tag found belongings.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_vol_2' },
+      { zoneId: 'zone_puri_fire', phase: 'OPERATIONS', title: 'Inspect fire extinguishers & hydrants along Grand Road', description: 'Confirm pressure gauges charged and access routes clear.', dueAt: rathSoon, status: 'TODO', assigneeId: 'usr_puri_sec_2' },
+
+      // TEARDOWN
+      { zoneId: 'zone_puri_chariot_assembly', phase: 'TEARDOWN', title: 'Secure chariots & store ropes after final pull', description: 'Park chariots at temple compound and inventory all gear.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_zl_road' },
+      { zoneId: 'zone_puri_badadanda_north', phase: 'TEARDOWN', title: 'Clear lane dividers & barricades from Badadanda North', description: 'Remove painted markers and fold steel barricades.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_sec_1' },
+      { zoneId: 'zone_puri_medical', phase: 'TEARDOWN', title: 'Pack up medical tent & reconcile first-aid stock', description: 'Hand over unused kits to Puri district hospital.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_med_1' },
+      { zoneId: null, phase: 'TEARDOWN', title: 'Final shift-handover briefing with all Puri zone leads', description: 'Compile incident summary, lost-and-found, and headcount report.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_operator' },
+    ];
+
+    for (const t of rathTasks) {
+      await prisma.task.create({
+        data: {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          zoneId: t.zoneId,
+          phase: t.phase,
+          title: t.title,
+          description: t.description,
+          dueAt: t.dueAt,
+          status: t.status,
+          assigneeId: t.assigneeId,
+          completedAt: t.completedAt ?? null,
+          completedBy: t.completedBy ?? null,
+        },
+      });
+    }
+
+    // Extra tasks for the larger Puri Rath Yatra scope
+    const rathExtraTasks = [
+      // SETUP
+      { zoneId: 'zone_puri_lost_found', phase: 'SETUP', title: 'Set up Lost & Found desk near Badadanda North', description: 'Register desk with PA system and tagging supplies for found belongings.', dueAt: rathStart, status: 'DONE', assigneeId: 'usr_puri_vol_2', completedAt: rathStart, completedBy: 'usr_puri_vol_2' },
+      { zoneId: 'zone_puri_vip', phase: 'SETUP', title: 'Prepare VIP viewing stand & dignitary seating', description: 'Arrange shaded enclosure, water, and protocol signage for visiting dignitaries.', dueAt: rathStart, status: 'DONE', assigneeId: 'usr_puri_sec_3', completedAt: rathStart, completedBy: 'usr_puri_sec_3' },
+      { zoneId: 'zone_puri_parking', phase: 'SETUP', title: 'Mark parking bays & fire lanes at Pilgrim Parking P1', description: 'Paint bay dividers and keep ambulance/fire lanes clear.', dueAt: rathSoon, status: 'DONE', assigneeId: 'usr_puri_zl_parking', completedAt: rathSoon, completedBy: 'usr_puri_zl_parking' },
+      { zoneId: 'zone_puri_fire', phase: 'SETUP', title: 'Position fire extinguishers & hydrant access points', description: 'Place extinguishers every 50m along Grand Road and verify hydrant valves.', dueAt: rathSoon, status: 'TODO', assigneeId: 'usr_puri_sec_2' },
+
+      // OPERATIONS
+      { zoneId: 'zone_puri_temple_gate', phase: 'OPERATIONS', title: 'Manage darshan queue flow at temple gate', description: 'Regulate entry batches to prevent gate crush during peak hours.', dueAt: rathSoon, status: 'IN_PROGRESS', assigneeId: 'usr_puri_zl_gate' },
+      { zoneId: 'zone_puri_chariot_assembly', phase: 'OPERATIONS', title: 'Monitor chariot alignment on Grand Road', description: 'Ensure all three chariots stay centered on the rope lane during pull.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_zl_road' },
+      { zoneId: 'zone_puri_lost_found', phase: 'OPERATIONS', title: 'Process found-items log at Lost & Found desk', description: 'Tag and store found phones, wallets, and footwear; match with loss reports.', dueAt: rathMid, status: 'IN_PROGRESS', assigneeId: 'usr_puri_vol_2' },
+      { zoneId: 'zone_puri_vip', phase: 'OPERATIONS', title: 'Escort VIP guests to temple inner sanctum', description: 'Coordinate with temple priests for priority darshan access.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_sec_3' },
+      { zoneId: 'zone_puri_parking', phase: 'OPERATIONS', title: 'Direct overflow vehicles to south lot', description: 'P1 at capacity; guide excess pilgrim vehicles to Badadanda South overflow.', dueAt: rathSoon, status: 'OVERDUE', assigneeId: 'usr_puri_sec_2' },
+      { zoneId: 'zone_puri_fire', phase: 'OPERATIONS', title: 'Conduct fire watch rounds along Grand Road', description: 'Hourly patrol checking for open flames near food stalls and tents.', dueAt: rathMid, status: 'TODO', assigneeId: 'usr_puri_sec_2' },
+
+      // TEARDOWN
+      { zoneId: 'zone_puri_lost_found', phase: 'TEARDOWN', title: 'Reconcile unclaimed items & hand over to police', description: 'Log unclaimed belongings and transfer to Puri police lost-property.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_vol_2' },
+      { zoneId: 'zone_puri_vip', phase: 'TEARDOWN', title: 'Dismantle VIP viewing stand & return protocol items', description: 'Pack chairs, signage, and water; return temple protocol materials.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_sec_3' },
+      { zoneId: 'zone_puri_parking', phase: 'TEARDOWN', title: 'Clear parking bays & remove bay markers', description: 'Sweep P1 and overflow lot; collect cones and signage.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_zl_parking' },
+      { zoneId: null, phase: 'TEARDOWN', title: 'Final Puri after-action review with Command Center', description: 'Debrief all zone leads on incidents, crowd peaks, and lessons learned.', dueAt: rathEnd, status: 'TODO', assigneeId: 'usr_puri_operator' },
+    ];
+
+    for (const t of rathExtraTasks) {
+      await prisma.task.create({
+        data: {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          zoneId: t.zoneId,
+          phase: t.phase,
+          title: t.title,
+          description: t.description,
+          dueAt: t.dueAt,
+          status: t.status,
+          assigneeId: t.assigneeId,
+          completedAt: t.completedAt ?? null,
+          completedBy: t.completedBy ?? null,
+        },
+      });
+    }
+
+    const rathAckDue = new Date(now.getTime() + 5 * 60 * 1000);
+    const rathResolveDue = new Date(now.getTime() + 25 * 60 * 1000);
+
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_chariot_wheel',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_chariot_assembly',
+        type: 'EQUIPMENT_FAILURE',
+        severity: 'SEV2',
+        status: 'OPEN',
+        title: 'Nandighosa chariot rear-right wheel wobble at assembly point',
+        description: 'Wooden wheel shows lateral play before pulling; pause rope handoff and inspect axle and lashing.',
+        assignedTeam: 'SECURITY',
+        reporterId: 'usr_puri_vol_1',
+        assigneeId: 'usr_puri_sec_1',
+        ackDueAt: rathAckDue,
+        resolveDueAt: rathResolveDue,
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_vol_1',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Reported wheel wobble on Nandighosa chariot rear-right side.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_lost_child',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_badadanda_north',
+        type: 'LOST_PERSON',
+        severity: 'SEV2',
+        status: 'ACKNOWLEDGED',
+        title: 'Lost child reported near Badadanda North procession corridor',
+        description: '7-year-old separated from parents during chariot pull; last seen near rope-handling volunteers.',
+        assignedTeam: 'ZONE_LEAD',
+        reporterId: 'usr_puri_vol_2',
+        assigneeId: 'usr_puri_zl_road',
+        ackDueAt: new Date(now.getTime() + 3 * 60 * 1000),
+        resolveDueAt: new Date(now.getTime() + 15 * 60 * 1000),
+        ackedAt: new Date(now.getTime() - 2 * 60 * 1000),
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_vol_2',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Reported missing child at Badadanda North help point.' }),
+            },
+            {
+              actorId: 'usr_puri_zl_road',
+              kind: 'ACKED',
+              payload: JSON.stringify({ note: 'Deployed 2 volunteers to search corridor and announced over PA.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_heat_exhaustion',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_medical',
+        type: 'MEDICAL',
+        severity: 'SEV3',
+        status: 'IN_PROGRESS',
+        title: 'Heat exhaustion case at First Aid & Medical Tent',
+        description: 'Elderly pilgrim feeling dizzy and dehydrated; moved to shade and given ORS.',
+        assignedTeam: 'MEDICAL',
+        reporterId: 'usr_puri_med_1',
+        assigneeId: 'usr_puri_med_1',
+        ackDueAt: new Date(now.getTime() + 8 * 60 * 1000),
+        resolveDueAt: new Date(now.getTime() + 30 * 60 * 1000),
+        ackedAt: new Date(now.getTime() - 10 * 60 * 1000),
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_med_1',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Heat exhaustion walk-in admitted at medical tent.' }),
+            },
+            {
+              actorId: 'usr_puri_med_1',
+              kind: 'STATUS_CHANGED',
+              payload: JSON.stringify({ status: 'IN_PROGRESS', note: 'Administering ORS and monitoring vitals.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    // SEV-1: Barricade breach at temple gate
+    const rathSev1Due = new Date(now.getTime() - 45 * 60 * 1000);
+    const rathSev1Resolve = new Date(now.getTime() - 15 * 60 * 1000);
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_barricade_breach',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_temple_gate',
+        type: 'CROWD_SURGE',
+        severity: 'SEV1',
+        status: 'RESOLVED',
+        escalated: true,
+        escalationLevel: 1,
+        title: 'Barricade breach at Jagannath Temple Main Gate',
+        description: 'Spectator crowd pushed past barricade lane 2 during early darshan rush; gate temporarily closed.',
+        assignedTeam: 'SECURITY',
+        reporterId: 'usr_puri_zl_gate',
+        assigneeId: 'usr_puri_sec_1',
+        reportedAt: new Date(now.getTime() - 60 * 60 * 1000),
+        ackDueAt: rathSev1Due,
+        resolveDueAt: rathSev1Resolve,
+        ackedAt: new Date(now.getTime() - 55 * 60 * 1000),
+        resolvedAt: new Date(now.getTime() - 15 * 60 * 1000),
+        resolutionNote: 'Barricade reinforced, lane reopened, crowd redistributed to Badadanda North.',
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_zl_gate',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Barricade breach reported at temple gate lane 2.' }),
+            },
+            {
+              actorId: 'usr_puri_sec_1',
+              kind: 'ACKED',
+              payload: JSON.stringify({ note: 'Security deployed 6 marshals to contain breach.' }),
+            },
+            {
+              actorId: 'usr_puri_sec_1',
+              kind: 'ESCALATED',
+              payload: JSON.stringify({ note: 'Escalated to Command Operator due to SEV1 crowd surge.' }),
+            },
+            {
+              actorId: 'usr_puri_sec_1',
+              kind: 'RESOLVED',
+              payload: JSON.stringify({ resolutionNote: 'Barricade reinforced and lane reopened after 45 minutes.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    // SEV-2: Medical tent overflow
+    const rathSev2Ack = new Date(now.getTime() - 30 * 60 * 1000);
+    const rathSev2Resolve = new Date(now.getTime() - 5 * 60 * 1000);
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_medical_overflow',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_medical',
+        type: 'MEDICAL',
+        severity: 'SEV2',
+        status: 'RESOLVED',
+        assignedTeam: 'MEDICAL',
+        reporterId: 'usr_puri_med_1',
+        assigneeId: 'usr_puri_med_1',
+        reportedAt: new Date(now.getTime() - 35 * 60 * 1000),
+        ackDueAt: rathSev2Ack,
+        resolveDueAt: rathSev2Resolve,
+        ackedAt: new Date(now.getTime() - 30 * 60 * 1000),
+        resolvedAt: new Date(now.getTime() - 5 * 60 * 1000),
+        title: 'First Aid Tent patient overflow during midday heat',
+        description: '12 heat-exhaustion walk-ins in 20 minutes; temporary overflow mattresses deployed.',
+        resolutionNote: 'Additional ORS stock and 2 volunteer medics brought in; patients stabilized.',
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_med_1',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Medical tent reporting patient overflow from heat exhaustion cases.' }),
+            },
+            {
+              actorId: 'usr_puri_med_1',
+              kind: 'ACKED',
+              payload: JSON.stringify({ note: 'Acknowledged; requesting additional medical volunteers.' }),
+            },
+            {
+              actorId: 'usr_puri_vol_2',
+              kind: 'STATUS_CHANGED',
+              payload: JSON.stringify({ status: 'RESOLVED', note: 'Overflow managed with extra staff and supplies.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    // SEV-3: Lost valuables at VIP enclosure
+    const rathSev3Ack = new Date(now.getTime() - 20 * 60 * 1000);
+    const rathSev3Resolve = new Date(now.getTime() - 2 * 60 * 1000);
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_lost_valuables',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_vip',
+        type: 'LOST_PERSON',
+        severity: 'SEV3',
+        status: 'RESOLVED',
+        assignedTeam: 'SECURITY',
+        reporterId: 'usr_puri_sec_3',
+        assigneeId: 'usr_puri_sec_3',
+        reportedAt: new Date(now.getTime() - 25 * 60 * 1000),
+        ackDueAt: rathSev3Ack,
+        resolveDueAt: rathSev3Resolve,
+        ackedAt: new Date(now.getTime() - 20 * 60 * 1000),
+        resolvedAt: new Date(now.getTime() - 2 * 60 * 1000),
+        title: 'Lost wallet & phone recovered at VIP enclosure',
+        description: 'Dignitary guest reported missing wallet and phone near viewing stand; returned after CCTV review.',
+        resolutionNote: 'Items found under VIP seating and returned to owner.',
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_sec_3',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Lost wallet & phone reported at VIP enclosure.' }),
+            },
+            {
+              actorId: 'usr_puri_sec_3',
+              kind: 'ACKED',
+              payload: JSON.stringify({ note: 'Reviewed CCTV and located items under seating.' }),
+            },
+            {
+              actorId: 'usr_puri_sec_3',
+              kind: 'RESOLVED',
+              payload: JSON.stringify({ resolutionNote: 'Returned to owner after verification.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    // SEV-2: Power failure at water station
+    await prisma.incident.create({
+      data: {
+        id: 'inc_puri_food_power',
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        zoneId: 'zone_puri_water',
+        type: 'POWER_FAILURE',
+        severity: 'SEV2',
+        status: 'IN_PROGRESS',
+        assignedTeam: 'VENDOR_COORD',
+        reporterId: 'usr_puri_vendor_1',
+        assigneeId: 'usr_puri_vendor_1',
+        reportedAt: new Date(now.getTime() - 12 * 60 * 1000),
+        ackDueAt: new Date(now.getTime() + 3 * 60 * 1000),
+        resolveDueAt: new Date(now.getTime() + 18 * 60 * 1000),
+        ackedAt: new Date(now.getTime() - 8 * 60 * 1000),
+        title: 'Power failure at drinking water station pumps',
+        description: 'Submersible pump at Water Station lost power; water supply interrupted at 2 roadside points.',
+        events: {
+          create: [
+            {
+              actorId: 'usr_puri_vendor_1',
+              kind: 'CREATED',
+              payload: JSON.stringify({ note: 'Power failure reported at drinking water station pumps.' }),
+            },
+            {
+              actorId: 'usr_puri_vendor_1',
+              kind: 'ACKED',
+              payload: JSON.stringify({ note: 'Electrician dispatched to restore pump power.' }),
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.alert.createMany({
+      data: [
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_badadanda_south', kind: 'CROWD_WARN', severity: 'WARN', message: 'Badadanda South reached 70% capacity (10,500 / 15,000) ahead of chariot pull.', createdAt: new Date(now.getTime() - 90 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_chariot_assembly', incidentId: 'inc_puri_chariot_wheel', kind: 'INCIDENT_SEV2', severity: 'CRITICAL', message: 'SEV2 equipment failure reported at Chariot Assembly Point — inspect before pull resumes.', createdAt: new Date(now.getTime() - 85 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_parking', kind: 'CROWD_WARN', severity: 'WARN', message: 'Pilgrim Parking P1 at 70% capacity (1,400 / 2,000); directing overflow to south lot.', createdAt: new Date(now.getTime() - 80 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_temple_gate', incidentId: 'inc_puri_barricade_breach', kind: 'INCIDENT_SEV1', severity: 'CRITICAL', message: 'SEV1 barricade breach at Temple Main Gate — crowd surge contained, gate reopened.', createdAt: new Date(now.getTime() - 58 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_badadanda_north', incidentId: 'inc_puri_lost_child', kind: 'INCIDENT_SEV2', severity: 'CRITICAL', message: 'SEV2 lost person reported at Badadanda North — zone lead searching corridor.', createdAt: new Date(now.getTime() - 25 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_medical', kind: 'MEDICAL', severity: 'WARN', message: 'First Aid Tent at 85% patient load — heat exhaustion cases rising.', createdAt: new Date(now.getTime() - 32 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_vip', kind: 'INFO', severity: 'INFO', message: 'VIP dignitary procession entered Badadanda North corridor.', createdAt: new Date(now.getTime() - 20 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_water', incidentId: 'inc_puri_food_power', kind: 'INCIDENT_SEV2', severity: 'CRITICAL', message: 'SEV2 power failure at drinking water station — supply interrupted at two points.', createdAt: new Date(now.getTime() - 10 * 60 * 1000) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, zoneId: 'zone_puri_badadanda_north', kind: 'CROWD_WARN', severity: 'WARN', message: 'Badadanda North reached 82% capacity (12,300 / 15,000) during chariot pull.', createdAt: new Date(now.getTime() - 5 * 60 * 1000) },
+      ],
+    });
+
+    await prisma.broadcast.createMany({
+      data: [
+        {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          sentBy: 'usr_puri_director',
+          audience: 'ALL',
+          message: 'Puri Rath Yatra Operations LIVE: Chariot pull underway on Grand Road. All volunteers report zone headcounts every 15 mins.',
+        },
+        {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          sentBy: 'usr_puri_operator',
+          audience: 'ROLE:SECURITY',
+          message: 'Security marshals: keep Badadanda spectator corridor clear and watch for lane breaches near temple gate.',
+        },
+        {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          sentBy: 'usr_puri_operator',
+          audience: 'ROLE:MEDICAL',
+          message: 'Medical teams: heat-exhaustion walk-in admitted at First Aid tent; monitor for more cases in the sun.',
+        },
+        {
+          eventId: PURI_RATH_YATRA_EVENT_ID,
+          sentBy: 'usr_puri_zl_parking',
+          audience: 'ALL',
+          message: 'Parking P1 nearly full — overflow vehicles diverted to south lot near Badadanda South.',
+        },
+      ],
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        eventId: PURI_RATH_YATRA_EVENT_ID,
+        actorId: 'usr_puri_director',
+        action: 'event.seeded',
+        entity: 'Event',
+        entityId: PURI_RATH_YATRA_EVENT_ID,
+        before: null,
+        after: JSON.stringify({
+          name: 'Puri Rath Yatra',
+          zones: PURI_RATH_YATRA_ZONES.length,
+          staff: PURI_RATH_YATRA_USERS.length,
+          tasks: rathTasks.length + rathExtraTasks.length,
+        }),
+      },
+    });
+
+    // Additional audit log entries across entities for a richer audit trail
+    await prisma.auditLog.createMany({
+      data: [
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_zl_gate', action: 'zone.created', entity: 'Zone', entityId: 'zone_puri_temple_gate', before: null, after: JSON.stringify({ name: 'Jagannath Temple Main Gate', capacity: 5000 }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_zl_road', action: 'zone.created', entity: 'Zone', entityId: 'zone_puri_badadanda_north', before: null, after: JSON.stringify({ name: 'Badadanda North (Grand Road)', capacity: 15000 }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_zl_parking', action: 'zone.created', entity: 'Zone', entityId: 'zone_puri_parking', before: null, after: JSON.stringify({ name: 'Pilgrim Parking P1', capacity: 2000 }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_operator', action: 'staff.created', entity: 'StaffAssignment', entityId: 'usr_puri_sec_1', before: null, after: JSON.stringify({ userId: 'usr_puri_sec_1', role: 'SECURITY', zoneId: 'zone_puri_badadanda_south' }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_operator', action: 'staff.created', entity: 'StaffAssignment', entityId: 'usr_puri_vol_2', before: null, after: JSON.stringify({ userId: 'usr_puri_vol_2', role: 'VOLUNTEER', zoneId: 'zone_puri_lost_found' }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_zl_gate', action: 'task.created', entity: 'Task', entityId: 'barricade-temple-gate', before: null, after: JSON.stringify({ title: 'Barricade temple main gate entry lanes', phase: 'SETUP', status: 'DONE' }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_med_1', action: 'task.completed', entity: 'Task', entityId: 'stock-first-aid', before: JSON.stringify({ status: 'IN_PROGRESS' }), after: JSON.stringify({ status: 'DONE' }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_sec_1', action: 'incident.created', entity: 'Incident', entityId: 'inc_puri_barricade_breach', before: null, after: JSON.stringify({ severity: 'SEV1', title: 'Barricade breach at Jagannath Temple Main Gate' }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_sec_1', action: 'incident.escalated', entity: 'Incident', entityId: 'inc_puri_barricade_breach', before: JSON.stringify({ escalationLevel: 0 }), after: JSON.stringify({ escalationLevel: 1 }) },
+        { eventId: PURI_RATH_YATRA_EVENT_ID, actorId: 'usr_puri_director', action: 'broadcast.sent', entity: 'Broadcast', entityId: 'pur-broadcast-1', before: null, after: JSON.stringify({ audience: 'ALL', message: 'Puri Rath Yatra Operations LIVE' }) },
+      ],
     });
   }
 
@@ -634,7 +1171,7 @@ if (isDirectRun) {
   const client = new PrismaClient();
   seedDatabase(client)
     .then(async () => {
-      console.log('Seeded Bhubaneswar Cultural Festival 2025 (Demo) successfully.');
+      console.log('Seeded Bhubaneswar Cultural Festival successfully.');
       await client.$disconnect();
     })
     .catch(async (err) => {
