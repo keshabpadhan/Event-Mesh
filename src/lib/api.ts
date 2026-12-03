@@ -18,7 +18,7 @@ export async function apiRequest<T>(
   } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
-    'X-Requested-With': 'K.O.R.E.-Web',
+    'X-Requested-With': 'Kinetix-Web',
   };
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';

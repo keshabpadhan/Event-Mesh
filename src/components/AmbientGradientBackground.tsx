@@ -6,7 +6,7 @@ import { useTheme } from '../lib/theme';
  * No external dependencies (Spline removed). All visuals are purely CSS-based
  * for predictable rendering, no watermarks, and full dark mode compatibility.
  *
- * Design tokens referenced from the K.O.R.E. brand style guide:
+ * Design tokens referenced from the Kinetix brand style guide:
  * - Orb colors: Kinetix indigo & teal palette
  * - Blur & opacity: subtle depth without layout shift
  * - Color ratios: WCAG AA compliant contrast ratios preserved

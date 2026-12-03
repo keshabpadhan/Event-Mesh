@@ -7,7 +7,7 @@ export function lightDark(light: string, dark: string) {
 }
 
 /**
- * Theme-aware semantic class groups for K.O.R.E.
+ * Theme-aware semantic class groups for Kinetix.
  * Dark mode values are preserved; light mode uses:
  * --sky-blue-light: #8ecae6, --blue-green: #219ebc, --deep-space-blue: #023047,
  * --amber-flame: #ffb703, --princeton-orange: #fb8500.

@@ -7,7 +7,7 @@ import React, {
   type ReactNode,
 } from 'react';
 
-const THEME_KEY = 'kore-theme';
+const THEME_KEY = 'kinetix-theme';
 
 export type Theme = 'light' | 'dark';
 
