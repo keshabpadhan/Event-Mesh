@@ -11,12 +11,12 @@ const THEME_KEY = 'kinetix-theme';
 
 export type Theme = 'light' | 'dark';
 
-/** Read the persisted theme, falling back to the system preference. */
+/** Read the persisted theme, defaulting to dark monochrome. */
 export function getStoredTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';
   const stored = localStorage.getItem(THEME_KEY) as Theme | null;
   if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return 'dark';
 }
 
 /** Apply a theme to the document root and persist it. */

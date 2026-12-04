@@ -12,6 +12,7 @@ import {
   HeartPulse,
   HelpCircle,
   MapPin,
+  Radio,
   Shield,
   Square,
   Store,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
+import { useEventStream, RealtimeMessage } from '../hooks/useEventStream';
 import { IncidentType, OccupancyBand, Severity } from '../lib/enums';
 import { formatISTTimeOnly, humanizeEnum } from '../lib/format';
 import en from '../lib/i18n/en.json';
@@ -72,6 +74,15 @@ interface FieldIncident {
   assigneeId: string | null;
 }
 
+interface FieldBroadcast {
+  id: string;
+  audience: string;
+  message: string;
+  sentByName: string;
+  sentAt: string;
+  dispatches?: Array<{ userId: string }>;
+}
+
 const INCIDENT_TYPE_OPTIONS: Array<{
   type: IncidentType;
   label: string;
@@ -90,7 +101,7 @@ const INCIDENT_TYPE_OPTIONS: Array<{
       type: 'CROWD_SURGE',
       label: 'Crowd Surge',
       Icon: Users,
-      activeCls: 'bg-[#F59E0B] text-[#080C14] border-[#F59E0B]',
+      activeCls: 'bg-[#F59E0B] text-[#0a0a0c] border-[#F59E0B]',
       accentText: 'text-[#F59E0B]',
     },
     {
@@ -111,7 +122,7 @@ const INCIDENT_TYPE_OPTIONS: Array<{
       type: 'FIRE_OR_SMOKE',
       label: 'Fire / Smoke',
       Icon: Flame,
-      activeCls: 'bg-[#F59E0B] text-[#080C14] border-[#F59E0B]',
+      activeCls: 'bg-[#F59E0B] text-[#0a0a0c] border-[#F59E0B]',
       accentText: 'text-[#F59E0B]',
     },
     {
@@ -132,15 +143,15 @@ const INCIDENT_TYPE_OPTIONS: Array<{
       type: 'INFRASTRUCTURE',
       label: 'Infrastructure',
       Icon: Wrench,
-      activeCls: 'bg-[#F59E0B] text-[#080C14] border-[#F59E0B]',
+      activeCls: 'bg-[#F59E0B] text-[#0a0a0c] border-[#F59E0B]',
       accentText: 'text-[#F59E0B]',
     },
     {
       type: 'OTHER',
       label: 'Other',
       Icon: HelpCircle,
-      activeCls: 'bg-slate-200 text-[#080C14] border-slate-200',
-      accentText: 'text-slate-400',
+      activeCls: 'bg-[#f4f4f5] text-[#0a0a0c] border-[#f4f4f5]',
+      accentText: 'text-[#a1a1aa]',
     },
   ];
 
@@ -161,6 +172,7 @@ export default function FieldAppPage() {
   const [zones, setZones] = useState<ZoneStatus[]>([]);
   const [tasks, setTasks] = useState<FieldTask[]>([]);
   const [incidents, setIncidents] = useState<FieldIncident[]>([]);
+  const [broadcasts, setBroadcasts] = useState<FieldBroadcast[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [incType, setIncType] = useState<IncidentType>('MEDICAL');
@@ -209,14 +221,16 @@ export default function FieldAppPage() {
   const fetchFieldData = useCallback(async () => {
     if (!eventId) return;
     try {
-      const [crowdRes, taskRes, incRes] = await Promise.all([
+      const [crowdRes, taskRes, incRes, bcRes] = await Promise.all([
         apiRequest<{ zones: ZoneStatus[] }>(`/api/events/${eventId}/crowd/current`),
         apiRequest<{ tasks: FieldTask[] }>(`/api/events/${eventId}/tasks`),
         apiRequest<{ incidents: FieldIncident[] }>(`/api/events/${eventId}/incidents`),
+        apiRequest<{ broadcasts: FieldBroadcast[] }>(`/api/events/${eventId}/broadcasts`),
       ]);
       setZones(crowdRes.zones);
       setTasks(taskRes.tasks);
       setIncidents(incRes.incidents);
+      setBroadcasts(bcRes.broadcasts);
 
       const defaultZ =
         crowdRes.zones.find((z) => z.zoneId === userZoneId) ?? crowdRes.zones[0];
@@ -238,6 +252,24 @@ export default function FieldAppPage() {
   useEffect(() => {
     void fetchFieldData();
   }, [fetchFieldData]);
+
+  const handleStreamMessage = useCallback(
+    (msg: RealtimeMessage) => {
+      if (!eventId) return;
+      if (
+        msg.type === 'broadcast.created' ||
+        msg.type === 'incident.created' ||
+        msg.type === 'incident.updated' ||
+        msg.type === 'crowd.updated' ||
+        msg.type === 'task.updated'
+      ) {
+        void fetchFieldData();
+      }
+    },
+    [eventId, fetchFieldData]
+  );
+
+  useEventStream(eventId, { onEvent: handleStreamMessage, onReconnect: fetchFieldData });
 
   const flushOfflineQueue = useCallback(async () => {
     const queue = readOfflineQueue();
@@ -424,6 +456,22 @@ export default function FieldAppPage() {
       .sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
   }, [incidents, user]);
 
+  const myBroadcasts = useMemo(() => {
+    const isCommand = role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
+    return broadcasts.filter((b) => {
+      if (isCommand) return true;
+      if (b.audience === 'ALL') return true;
+      if (role && b.audience === `ROLE:${role}`) return true;
+      if (b.audience.startsWith('ZONE:') && assignedZoneIds.has(b.audience.slice(5))) {
+        return true;
+      }
+      if (user?.id && b.dispatches?.some((d) => d.userId === user.id)) {
+        return true;
+      }
+      return false;
+    });
+  }, [broadcasts, role, assignedZoneIds, user]);
+
   const currentZone = useMemo(
     () => zones.find((z) => z.zoneId === (userZoneId ?? zones[0]?.zoneId)) ?? null,
     [zones, userZoneId]
@@ -457,7 +505,7 @@ export default function FieldAppPage() {
               className={`inline-flex items-center gap-1 p-1 rounded-xl border shadow-sm ${
                 ui.isLight
                   ? 'bg-[#FFFFFF] border-[#023047]/15'
-                  : 'bg-[#070B12]/80 border-white/[0.08]'
+                  : 'bg-[#121215] border-[#26262c]'
               }`}
             >
               <button
@@ -469,7 +517,7 @@ export default function FieldAppPage() {
                   activeTab === 'board'
                     ? ui.isLight
                       ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
-                      : 'bg-[#06B6D4]/15 text-white font-semibold'
+                      : 'bg-[#1a1a1f] text-[#f4f4f5] font-semibold'
                     : `${ui.textMuted} ${ui.hover}`
                 }`}
               >
@@ -487,7 +535,7 @@ export default function FieldAppPage() {
                     activeTab === 'crowd'
                       ? ui.isLight
                         ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
-                        : 'bg-[#06B6D4]/15 text-white font-semibold'
+                        : 'bg-[#1a1a1f] text-[#f4f4f5] font-semibold'
                       : `${ui.textMuted} ${ui.hover}`
                   }`}
                 >
@@ -561,7 +609,7 @@ export default function FieldAppPage() {
                               : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                             : ui.isLight
                               ? 'bg-[#8ECAE6]/20 text-[#023047] border-[#023047]/15'
-                              : 'bg-slate-800 text-slate-300 border-white/10';
+                              : 'bg-[#1a1a1f] text-[#e4e4e7] border-[#26262c]';
 
                       const statusCls =
                         inc.status === 'OPEN'
@@ -571,7 +619,7 @@ export default function FieldAppPage() {
                           : inc.status === 'IN_PROGRESS'
                             ? ui.isLight
                               ? 'text-[#219EBC] font-semibold'
-                              : 'text-[#22D3EE] font-semibold'
+                              : 'text-[#f4f4f5] font-semibold'
                             : `${ui.textSecondary} font-medium`;
 
                       return (
@@ -641,7 +689,7 @@ export default function FieldAppPage() {
                       className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
                         ui.isLight
                           ? 'bg-[#8ECAE6]/15 border-[#023047]/15 text-[#219EBC]'
-                          : 'bg-white/[0.04] border-white/10 text-[#22D3EE]'
+                          : 'bg-[#1a1a1f] border-[#26262c] text-[#f4f4f5]'
                       }`}
                     >
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -728,7 +776,7 @@ export default function FieldAppPage() {
                         {currentZone.count.toLocaleString()} / {currentZone.capacity.toLocaleString()} ({Math.round(currentZone.occupancyPct)}%)
                       </span>
                     </div>
-                    <div className={`w-full h-2 rounded-full overflow-hidden ${ui.isLight ? 'bg-[#8ECAE6]/25' : 'bg-slate-800'}`}>
+                    <div className={`w-full h-2 rounded-full overflow-hidden ${ui.isLight ? 'bg-[#8ECAE6]/25' : 'bg-[#1a1a1f]'}`}>
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           currentZone.band === 'CRITICAL'
@@ -737,7 +785,7 @@ export default function FieldAppPage() {
                               ? 'bg-[#FB8500]'
                               : ui.isLight
                                 ? 'bg-[#219EBC]'
-                                : 'bg-[#06B6D4]'
+                                : 'bg-[#f4f4f5]'
                         }`}
                         style={{ width: `${Math.min(100, Math.max(4, Math.round(currentZone.occupancyPct)))}%` }}
                       />
@@ -760,6 +808,70 @@ export default function FieldAppPage() {
                   </div>
                 </section>
               )}
+
+              {/* Command Broadcasts */}
+              <section className={`${ui.surface} p-5 sm:p-6`}>
+                <div className={`flex items-center justify-between gap-2 pb-3 border-b ${ui.border}`}>
+                  <div className="flex items-center gap-2">
+                    <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                      Command Broadcasts
+                    </h2>
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                        ui.isLight
+                          ? 'bg-[#8ECAE6]/25 text-[#023047]'
+                          : 'bg-white/10 text-slate-200'
+                      }`}
+                    >
+                      {myBroadcasts.length}
+                    </span>
+                  </div>
+                  <Radio className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'}`} aria-hidden="true" />
+                </div>
+
+                {myBroadcasts.length === 0 ? (
+                  <p className={`pt-3 text-xs ${ui.textMuted}`}>
+                    No command broadcasts for your role yet.
+                  </p>
+                ) : (
+                  <ul className={`divide-y ${ui.divider} mt-1`}>
+                    {myBroadcasts.slice(0, 5).map((b) => {
+                      const audienceLabel =
+                        b.audience === 'ALL'
+                          ? 'All Staff'
+                          : b.audience.startsWith('ROLE:')
+                            ? humanizeEnum(b.audience.slice(5))
+                            : b.audience.startsWith('ZONE:')
+                              ? zones.find((z) => z.zoneId === b.audience.slice(5))?.zoneName ?? 'Zone'
+                              : b.audience;
+                      return (
+                        <li key={b.id} className="py-3 first:pt-2.5 last:pb-0 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[10px]">
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider ${
+                                ui.isLight
+                                  ? 'bg-[#8ECAE6]/25 text-[#023047]'
+                                  : 'bg-[#1a1a1f] text-[#f4f4f5]'
+                              }`}
+                            >
+                              {audienceLabel}
+                            </span>
+                            <span className={`font-mono tabular-nums ${ui.textMuted}`}>
+                              {formatISTTimeOnly(b.sentAt)} IST
+                            </span>
+                          </div>
+                          <p className={`text-xs sm:text-sm ${ui.textPrimary} leading-snug`}>
+                            {b.message}
+                          </p>
+                          <div className={`text-[11px] ${ui.textMuted}`}>
+                            From {b.sentByName}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
 
               {/* Quick Field Report */}
               <section className={`${ui.surface} p-5 sm:p-6`}>
@@ -917,7 +1029,7 @@ export default function FieldAppPage() {
                     {[
                       { value: 'SEV1', label: 'SEV-1 Critical', activeCls: 'bg-[#EF4444] kw-white border-[#EF4444] shadow-sm' },
                       { value: 'SEV2', label: 'SEV-2 High', activeCls: 'bg-[#FB8500] kw-white border-[#FB8500] shadow-sm' },
-                      { value: 'SEV3', label: 'SEV-3 Minor', activeCls: ui.isLight ? 'bg-[#023047] kw-white border-[#023047] shadow-sm' : 'bg-[#06B6D4] text-[#080C14] border-[#06B6D4] shadow-sm' },
+                      { value: 'SEV3', label: 'SEV-3 Minor', activeCls: ui.isLight ? 'bg-[#023047] kw-white border-[#023047] shadow-sm' : 'bg-[#f4f4f5] text-[#0a0a0c] border-[#f4f4f5]' },
                     ].map((opt) => (
                       <button
                         key={opt.value}
@@ -1025,7 +1137,7 @@ export default function FieldAppPage() {
                     <div className={`${ui.textMuted} mt-0.5`}>Queue buildup, power/AV fault</div>
                   </li>
                   <li className="py-3 last:pb-0">
-                    <div className={`font-semibold ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}>SEV-3 Minor</div>
+                    <div className={`font-semibold ${ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'}`}>SEV-3 Minor</div>
                     <div className={`${ui.textMuted} mt-0.5`}>Routine support, lost & found</div>
                   </li>
                 </ul>
@@ -1085,7 +1197,7 @@ export default function FieldAppPage() {
               </div>
 
               <div className={`p-6 ${ui.surfaceSoft} rounded-2xl text-center space-y-2`}>
-                <div className={`text-4xl sm:text-5xl font-bold font-mono tabular-nums ${ui.isLight ? 'text-[#023047]' : 'text-[#22D3EE]'}`}>
+                <div className={`text-4xl sm:text-5xl font-bold font-mono tabular-nums ${ui.isLight ? 'text-[#023047]' : 'text-[#f4f4f5]'}`}>
                   {crowdCount.toLocaleString()}
                 </div>
                 {activeCrowdZone && (
@@ -1094,7 +1206,7 @@ export default function FieldAppPage() {
                       {Math.round((crowdCount / activeCrowdZone.capacity) * 100)}% of{' '}
                       {activeCrowdZone.capacity.toLocaleString()} capacity
                     </div>
-                    <div className={`max-w-xs mx-auto w-full h-2 rounded-full overflow-hidden ${ui.isLight ? 'bg-[#8ECAE6]/30' : 'bg-slate-800'}`}>
+                    <div className={`max-w-xs mx-auto w-full h-2 rounded-full overflow-hidden ${ui.isLight ? 'bg-[#8ECAE6]/30' : 'bg-[#1a1a1f]'}`}>
                       <div
                         className={`h-full rounded-full transition-all duration-200 ${
                           (crowdCount / activeCrowdZone.capacity) * 100 >= 95
@@ -1103,7 +1215,7 @@ export default function FieldAppPage() {
                               ? 'bg-[#FB8500]'
                               : ui.isLight
                                 ? 'bg-[#219EBC]'
-                                : 'bg-[#06B6D4]'
+                                : 'bg-[#f4f4f5]'
                         }`}
                         style={{ width: `${Math.min(100, Math.max(3, Math.round((crowdCount / activeCrowdZone.capacity) * 100)))}%` }}
                       />
@@ -1159,7 +1271,7 @@ export default function FieldAppPage() {
                     isAssigned
                       ? ui.isLight
                         ? 'bg-[#8ECAE6]/20 border-[#219EBC]/45 shadow-sm'
-                        : 'bg-[#06B6D4]/12 border-[#06B6D4]/45'
+                        : 'bg-[#1a1a1f] border-[#3f3f46]'
                       : ui.isLight
                         ? 'bg-[#FFFFFF] border-[#023047]/10'
                         : 'bg-white/[0.02] border-white/[0.06]'

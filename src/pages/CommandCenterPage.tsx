@@ -127,8 +127,8 @@ const BAND_META: Record<
     label: 'Normal',
     textClass: 'text-[#10B981]',
     barClass: 'bg-[#10B981]',
-    borderClass: 'border-[#1E293B]',
-    bgClass: 'bg-slate-800/60 hover:bg-slate-900/80',
+    borderClass: 'border-[#26262c]',
+    bgClass: 'bg-[#121215] hover:bg-[#1a1a1f]',
     Icon: CheckCircle2,
   },
   WARN: {
@@ -151,8 +151,8 @@ const BAND_META: Record<
     label: en.command.staleLabel,
     textClass: 'text-slate-400',
     barClass: 'bg-slate-500',
-    borderClass: 'border-[#1E293B]',
-    bgClass: 'bg-slate-800/40 hover:bg-slate-900/60',
+    borderClass: 'border-[#26262c]',
+    bgClass: 'bg-[#1a1a1f] hover:bg-[#26262c]/70',
     Icon: Clock,
   },
 };
@@ -441,7 +441,7 @@ export default function CommandCenterPage() {
             <button
               type="button"
               onClick={() => void fetchAll()}
-              className="px-3 py-1.5 rounded-md bg-[#0F172A]/80 border border-[#EF4444]/20 text-xs font-medium text-rose-200 hover:bg-[#0F172A] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-rose-400"
+              className="px-3 py-1.5 rounded-md bg-[#121215] border border-[#EF4444]/30 text-xs font-medium text-rose-200 hover:bg-[#1a1a1f] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-rose-400"
             >
               {en.common.retry}
             </button>
@@ -515,7 +515,7 @@ export default function CommandCenterPage() {
               : kpi.warn
                 ? ui.kpiDotWarn
                 : ui.kpiDotNeutral;
-            const tileClasses = `w-full text-left px-5 py-4 flex flex-col justify-between gap-2 ${ui.surfaceHover} transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${ui.isLight ? 'focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#06B6D4]'}`;
+            const tileClasses = `w-full text-left px-5 py-4 flex flex-col justify-between gap-2 ${ui.surfaceHover} transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${ui.isLight ? 'focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#f4f4f5]/40'}`;
             const content = (
               <>
                 <div className="flex items-center justify-between gap-2 w-full">
@@ -557,7 +557,7 @@ export default function CommandCenterPage() {
                   </p>
                 </div>
 
-                <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'bg-[#8ECAE6]/15 border-[#023047]/15' : 'bg-slate-800/50 border-white/10'}`}>
+                <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'bg-[#8ECAE6]/15 border-[#023047]/15' : 'bg-[#1a1a1f] border-[#26262c]'}`}>
                   <button
                     type="button"
                     onClick={() => setZoneView('map')}
@@ -565,7 +565,7 @@ export default function CommandCenterPage() {
                       zoneView === 'map'
                         ? ui.isLight
                           ? 'bg-[#023047] kw-white font-semibold shadow-sm'
-                          : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                          : 'bg-[#f4f4f5] text-[#0a0a0c] font-semibold'
                         : `${ui.textMuted} ${ui.hover}`
                     }`}
                   >
@@ -579,7 +579,7 @@ export default function CommandCenterPage() {
                       zoneView === 'split'
                         ? ui.isLight
                           ? 'bg-[#023047] kw-white font-semibold shadow-sm'
-                          : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                          : 'bg-[#f4f4f5] text-[#0a0a0c] font-semibold'
                         : `${ui.textMuted} ${ui.hover}`
                     }`}
                   >
@@ -593,7 +593,7 @@ export default function CommandCenterPage() {
                       zoneView === 'grid'
                         ? ui.isLight
                           ? 'bg-[#023047] kw-white font-semibold shadow-sm'
-                          : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                          : 'bg-[#f4f4f5] text-[#0a0a0c] font-semibold'
                         : `${ui.textMuted} ${ui.hover}`
                     }`}
                   >
@@ -641,7 +641,7 @@ export default function CommandCenterPage() {
                                 isSelected
                                   ? ui.isLight
                                     ? 'border-[#219EBC] bg-[#8ECAE6]/20 shadow-sm'
-                                    : 'border-[#06B6D4] bg-[#06B6D4]/10'
+                                    : 'border-[#f4f4f5] bg-[#1a1a1f]'
                                   : `${meta.borderClass} ${meta.bgClass} ${ui.isLight ? 'hover:border-[#219EBC]/40' : 'hover:border-white/20'}`
                               }`}
                             >
@@ -707,21 +707,21 @@ export default function CommandCenterPage() {
                             pct: h.occupancyPct,
                           }))}
                         >
-                          <XAxis dataKey="time" tick={{ fontSize: 10, fill: '#64748B' }} stroke="#334155" />
-                          <YAxis domain={[0, 110]} tick={{ fontSize: 10, fill: '#64748B' }} stroke="#334155" unit="%" />
+                          <XAxis dataKey="time" tick={{ fontSize: 10, fill: '#71717a' }} stroke="#26262c" />
+                          <YAxis domain={[0, 110]} tick={{ fontSize: 10, fill: '#71717a' }} stroke="#26262c" unit="%" />
                           <Tooltip
                             contentStyle={{
-                              backgroundColor: '#0F172A',
-                              borderColor: '#1E293B',
-                              color: '#F1F5F9',
+                              backgroundColor: '#121215',
+                              borderColor: '#26262c',
+                              color: '#f4f4f5',
                               fontSize: '12px',
                             }}
                           />
-                          <Area type="monotone" dataKey="pct" stroke="#06B6D4" fill="#06B6D4" fillOpacity={0.16} strokeWidth={2} />
+                          <Area type="monotone" dataKey="pct" stroke="#e4e4e7" fill="#a1a1aa" fillOpacity={0.16} strokeWidth={2} />
                         </AreaChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className={`h-full flex items-center justify-center text-xs ${ui.textMuted} rounded-xl ${ui.isLight ? 'bg-white border-[#E2E8F0]' : 'bg-[#0F172A] border-white/10'}`}>
+                      <div className={`h-full flex items-center justify-center text-xs ${ui.textMuted} rounded-xl border ${ui.isLight ? 'bg-white border-[#E2E8F0]' : 'bg-[#1a1a1f] border-[#26262c]'}`}>
                         No readings recorded in the last 60 minutes.
                       </div>
                     )}
@@ -739,7 +739,7 @@ export default function CommandCenterPage() {
                           <li key={inc.id} className="py-1.5 flex items-center justify-between gap-2">
                             <Link
                               to={`/command/${eventId}/incidents/${inc.id}`}
-                              className={`${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'} hover:underline font-medium truncate`}
+                              className={`${ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'} hover:underline font-medium truncate`}
                             >
                               {inc.severity} · {inc.title}
                             </Link>
@@ -760,7 +760,7 @@ export default function CommandCenterPage() {
                   {en.command.incidentFeedTitle}
                 </h2>
 
-                <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'bg-[#8ECAE6]/15 border-[#023047]/15' : 'bg-slate-800/50 border-white/10'}`}>
+                <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'bg-[#8ECAE6]/15 border-[#023047]/15' : 'bg-[#1a1a1f] border-[#26262c]'}`}>
                   {(['ALL', 'OPEN', 'SEV1', 'ESCALATED'] as const).map((tab) => (
                     <button
                       key={tab}
@@ -770,7 +770,7 @@ export default function CommandCenterPage() {
                         incidentFilter === tab
                           ? ui.isLight
                             ? 'bg-[#023047] kw-white font-semibold shadow-sm'
-                            : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                            : 'bg-[#f4f4f5] text-[#0a0a0c] font-semibold'
                           : `${ui.textMuted} ${ui.hover}`
                       }`}
                     >
@@ -825,7 +825,7 @@ export default function CommandCenterPage() {
                             <td className="py-3 pr-3 align-top">
                               <Link
                                 to={`/command/${eventId}/incidents/${inc.id}`}
-                                className={`font-medium ${ui.textPrimary} ${ui.isLight ? 'hover:text-[#219EBC]' : 'hover:text-[#22D3EE]'} hover:underline block`}
+                                className={`font-medium ${ui.textPrimary} ${ui.isLight ? 'hover:text-[#219EBC]' : 'hover:text-[#f4f4f5]'} hover:underline block`}
                               >
                                 {inc.title}
                               </Link>
@@ -835,7 +835,7 @@ export default function CommandCenterPage() {
                             </td>
 
                             <td className="py-3 pr-3 align-top whitespace-nowrap text-[10px]">
-                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? (ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]') : ui.textSecondary}`}>
+                              <div className={`font-medium ${inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'text-[#10B981]' : inc.status === 'IN_PROGRESS' ? (ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]') : ui.textSecondary}`}>
                                 {humanizeEnum(inc.status)}
                               </div>
                               {inc.escalated && (
@@ -864,7 +864,7 @@ export default function CommandCenterPage() {
                               ) : (
                                 <Link
                                   to={`/command/${eventId}/incidents/${inc.id}`}
-                                  className={`text-[10px] font-semibold hover:underline ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
+                                  className={`text-[10px] font-semibold hover:underline ${ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'}`}
                                 >
                                   Open
                                 </Link>
@@ -929,7 +929,7 @@ export default function CommandCenterPage() {
                         className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold tracking-tight transition-all duration-150 cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-kinetix-cyan)] ${
                           ui.isLight
                             ? 'bg-[#FFFFFF] border-[#219EBC]/45 text-[#023047] shadow-sm hover:bg-[#023047] hover:text-[#FFFFFF] hover:border-[#023047]'
-                            : 'bg-[#0F172A]/90 border-white/15 text-slate-200 hover:bg-white/[0.08] hover:border-white/30 hover:text-white'
+                            : 'bg-[#1a1a1f] border-[#26262c] text-[#e4e4e7] hover:bg-[#26262c] hover:border-[#3f3f46] hover:text-[#f4f4f5]'
                         }`}
                       >
                         {en.command.acknowledge}
@@ -944,7 +944,7 @@ export default function CommandCenterPage() {
             <section className={`${ui.surface} p-6 sm:p-8`}>
               <div className={`flex items-center justify-between gap-2 pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                 <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>{en.command.broadcastTitle}</h2>
-                <Radio className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`} aria-hidden="true" />
+                <Radio className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'}`} aria-hidden="true" />
               </div>
 
               {canBroadcast ? (

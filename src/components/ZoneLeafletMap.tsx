@@ -253,7 +253,7 @@ export default function ZoneLeafletMap({
       const perimeterMeters = Math.min(75, Math.max(28, Math.sqrt(z.capacity) * 1.1));
       L.circle([z.lat, z.lng], {
         radius: perimeterMeters,
-        color: isSelected ? '#00E5FF' : color,
+        color: isSelected ? '#f4f4f5' : color,
         fillColor: color,
         weight: isSelected ? 2.5 : 1.5,
         opacity: isSelected ? 0.95 : 0.6,
@@ -282,7 +282,7 @@ export default function ZoneLeafletMap({
       const node = L.circleMarker([z.lat, z.lng], {
         radius: isSelected ? 11 : 8,
         fillColor: color,
-        color: isSelected ? '#00E5FF' : ui.isLight ? '#FFFFFF' : '#080C14',
+        color: isSelected ? '#f4f4f5' : ui.isLight ? '#FFFFFF' : '#0a0a0c',
         weight: isSelected ? 3 : 2,
         opacity: 1,
         fillOpacity: 0.96,
@@ -290,7 +290,7 @@ export default function ZoneLeafletMap({
 
       const pctText = z.band === 'STALE' ? 'STALE' : `${Math.round(z.occupancyPct)}%`;
       const safeName = escapeHtml(z.zoneName);
-      const titleColor = ui.isLight ? '#023047' : '#F8FAFC';
+      const titleColor = ui.isLight ? '#023047' : '#f4f4f5';
       const incColor = ui.isLight ? '#DC2626' : '#FCA5A5';
       const incHtml = hasIncidents
         ? `<div style="margin-top:4px;color:${incColor};font-weight:600;">${incStats!.total} active incident${
@@ -325,7 +325,7 @@ export default function ZoneLeafletMap({
         const badgeHtml = hasIncidents
           ? `<span style="margin-left:5px;padding:0 4px;border-radius:3px;background:${
               hasSev1 ? '#EF4444' : '#F59E0B'
-            };color:#080C14;font-weight:700;font-size:9px;">!${incStats!.total}</span>`
+            };color:#0a0a0c;font-weight:700;font-size:9px;">!${incStats!.total}</span>`
           : '';
 
         const labelIcon = L.divIcon({
@@ -339,13 +339,12 @@ export default function ZoneLeafletMap({
             white-space:nowrap;
             padding:2px 6px;
             border-radius:4px;
-            background:rgba(15,23,42,0.92);
-            border:1px solid ${isSelected ? '#00E5FF' : '#1E293B'};
-            color:#F1F5F9;
+            background:rgba(18,18,21,0.95);
+            border:1px solid ${isSelected ? '#f4f4f5' : '#26262c'};
+            color:#f4f4f5;
             font-size:10px;
             font-weight:600;
             line-height:1.2;
-            box-shadow:0 4px 12px rgba(0,0,0,0.45);
             cursor:pointer;
           ">
             <span>${safeName}</span>
@@ -388,8 +387,8 @@ export default function ZoneLeafletMap({
       className: 'kinetix-map-icon',
       iconSize: [24, 24],
       iconAnchor: [12, 12],
-      html: `<div style="width:24px;height:24px;border-radius:9999px;border:2px solid #00E5FF;background:rgba(0,229,255,0.22);display:flex;align-items:center;justify-content:center;">
-        <div style="width:6px;height:6px;border-radius:9999px;background:#00E5FF;"></div>
+      html: `<div style="width:24px;height:24px;border-radius:9999px;border:2px solid #f4f4f5;background:rgba(244,244,245,0.20);display:flex;align-items:center;justify-content:center;">
+        <div style="width:6px;height:6px;border-radius:9999px;background:#f4f4f5;"></div>
       </div>`,
     });
 

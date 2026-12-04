@@ -135,9 +135,9 @@ export function TopNav({ eventId }: TopNavProps) {
   return (
     <header
       ref={mobileMenuRef}
-      className={`no-print sticky top-0 z-50 border-b shadow-sm ${isLight
+      className={`no-print sticky top-0 z-50 border-b ${isLight
         ? 'bg-[#FFFFFF] text-[#023047] border-[#023047]/15 shadow-[0_1px_3px_rgba(2,48,71,0.06)]'
-        : 'bg-[#0B1120]/85 backdrop-blur-xl text-slate-100 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
+        : 'bg-[#18181d]/95 backdrop-blur-md text-[#f4f4f5] border-[#32323a] shadow-[0_1px_0_rgba(244,244,245,0.06),0_8px_24px_rgba(0,0,0,0.45)]'
         }`}
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-4">
@@ -148,9 +148,9 @@ export function TopNav({ eventId }: TopNavProps) {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className={`md:hidden w-8 h-8 inline-flex items-center justify-center rounded-full border shadow-sm shrink-0 cursor-pointer transition-colors duration-150 ${isLight
-              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC]'
-              : 'bg-[#070B12]/60 border-white/[0.10] text-slate-200 hover:bg-white/[0.08]'
+            className={`md:hidden w-8 h-8 inline-flex items-center justify-center rounded-full border shrink-0 cursor-pointer transition-colors duration-150 ${isLight
+              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC] shadow-sm'
+              : 'bg-[#1a1a1f] border-[#26262c] text-[#e4e4e7] hover:bg-[#26262c]'
               }`}
           >
             {mobileMenuOpen ? (
@@ -168,7 +168,7 @@ export function TopNav({ eventId }: TopNavProps) {
               className={`font-display font-extrabold text-[21px] sm:text-[22px] tracking-[-0.035em] leading-none bg-clip-text text-transparent transition-all duration-200 ${
                 isLight
                   ? 'bg-gradient-to-r from-[#023047] to-[#219EBC] group-hover:from-[#219EBC] group-hover:to-[#023047]'
-                  : 'bg-gradient-to-r from-[#22D3EE] to-[#06B6D4] group-hover:from-white group-hover:to-[#22D3EE]'
+                  : 'bg-gradient-to-r from-[#f4f4f5] to-[#a1a1aa] group-hover:from-white group-hover:to-[#e4e4e7]'
               }`}
               style={{ fontFamily: 'var(--font-display)' }}
             >
@@ -179,7 +179,7 @@ export function TopNav({ eventId }: TopNavProps) {
           {assignedEventIds.length > 1 && (
             <>
               <span
-                className={`hidden sm:block w-px h-4 shrink-0 ${isLight ? 'bg-[#003459]/15' : 'bg-white/10'}`}
+                className={`hidden sm:block w-px h-4 shrink-0 ${isLight ? 'bg-[#003459]/15' : 'bg-[#26262c]'}`}
                 aria-hidden="true"
               />
               <div ref={eventMenuRef} className="relative hidden sm:block min-w-0">
@@ -189,23 +189,23 @@ export function TopNav({ eventId }: TopNavProps) {
                   aria-haspopup="listbox"
                   aria-expanded={eventMenuOpen}
                   onClick={() => setEventMenuOpen((v) => !v)}
-                  className={`inline-flex items-center gap-2 max-w-[160px] md:max-w-[150px] lg:max-w-[200px] xl:max-w-none px-3 py-1.5 rounded-full border shadow-sm text-xs font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${isLight
+                  className={`inline-flex items-center gap-2 max-w-[160px] md:max-w-[150px] lg:max-w-[200px] xl:max-w-none px-3 py-1.5 rounded-full border text-xs font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${isLight
                     ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/15 shadow-[0_1px_2px_rgba(2,48,71,0.06)]'
-                    : 'bg-[#070B12]/80 border border-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] hover:border-[#06B6D4]/35 hover:bg-[#0B1120] text-slate-100'
+                    : 'bg-[#1a1a1f] border-[#26262c] hover:border-[#3f3f46] hover:bg-[#26262c]/80 text-[#f4f4f5]'
                     }`}
                 >
                   <span
                     className="w-1.5 h-1.5 rounded-full shrink-0"
                     style={{
-                      backgroundColor: isLight ? '#FB8500' : '#22D3EE',
-                      boxShadow: isLight ? '0 0 8px #FFB703' : '0 0 8px #06B6D4',
+                      backgroundColor: isLight ? '#FB8500' : '#f4f4f5',
+                      boxShadow: isLight ? '0 0 8px #FFB703' : '0 0 6px rgba(244,244,245,0.45)',
                     }}
                     aria-hidden="true"
                   />
                   <span className="truncate">{EVENT_LABELS[eventId] ?? eventId}</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${eventMenuOpen ? 'rotate-180' : ''
-                      } ${isLight ? (eventMenuOpen ? 'text-[#FB8500]' : 'text-[#219EBC]') : (eventMenuOpen ? 'text-[#22D3EE]' : 'text-slate-400')}`}
+                      } ${isLight ? (eventMenuOpen ? 'text-[#FB8500]' : 'text-[#219EBC]') : (eventMenuOpen ? 'text-[#f4f4f5]' : 'text-[#a1a1aa]')}`}
                     aria-hidden="true"
                   />
                 </button>
@@ -214,9 +214,9 @@ export function TopNav({ eventId }: TopNavProps) {
                   <div
                     role="listbox"
                     aria-label="Available events"
-                    className={`absolute left-0 mt-2 w-56 p-1.5 rounded-2xl border shadow-sm z-50 flex flex-col gap-1 ${isLight
+                    className={`absolute left-0 mt-2 w-56 p-1.5 rounded-2xl border z-50 flex flex-col gap-1 ${isLight
                       ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_10px_24px_rgba(2,48,71,0.12)]'
-                      : 'bg-[#0B1120]/95 backdrop-blur-xl border border-white/10 shadow-[0_14px_36px_rgba(0,0,0,0.65)]'
+                      : 'bg-[#121215] border-[#26262c]'
                       }`}
                   >
                     {assignedEventIds.map((id) => {
@@ -231,16 +231,16 @@ export function TopNav({ eventId }: TopNavProps) {
                           className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors duration-150 cursor-pointer ${selected
                             ? isLight
                               ? 'bg-[#FFB703]/20 text-[#023047] ring-1 ring-[#FB8500]/50'
-                              : 'bg-gradient-to-b from-[#06B6D4]/22 to-[#06B6D4]/[0.07] text-white ring-1 ring-[#06B6D4]/45 shadow-[0_2px_10px_rgba(6,182,212,0.16)]'
+                              : 'bg-[#1a1a1f] text-[#f4f4f5] ring-1 ring-[#3f3f46]'
                             : isLight
                               ? 'text-[#023047]/75 hover:text-[#023047] hover:bg-[#8ECAE6]/20'
-                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                              : 'text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#1a1a1f]/70'
                             }`}
                         >
                           <span className="truncate">{EVENT_LABELS[id] ?? id}</span>
                           {selected && (
                             <Check
-                              className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#007EA7]' : 'text-[#22D3EE]'}`}
+                              className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#007EA7]' : 'text-[#f4f4f5]'}`}
                               aria-hidden="true"
                             />
                           )}
@@ -260,7 +260,7 @@ export function TopNav({ eventId }: TopNavProps) {
           aria-label="Primary"
           className={`relative hidden md:flex items-center gap-1 p-1 rounded-full border text-xs font-medium ${isLight
             ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_1px_3px_rgba(2,48,71,0.06)]'
-            : 'bg-[#070B12]/80 border-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)]'
+            : 'bg-[#0a0a0c] border-[#26262c]'
             }`}
         >
           {indicator.ready && (
@@ -268,7 +268,7 @@ export function TopNav({ eventId }: TopNavProps) {
               aria-hidden="true"
               className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-full transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isLight
                 ? 'bg-gradient-to-b from-[#8ECAE6]/40 to-[#219EBC]/15 ring-1 ring-[#219EBC]/45 shadow-[0_2px_10px_rgba(33,158,188,0.16),inset_0_1px_0_rgba(255,255,255,0.85)]'
-                : 'bg-gradient-to-b from-[#06B6D4]/22 to-[#06B6D4]/[0.07] ring-1 ring-[#06B6D4]/45 shadow-[0_2px_12px_rgba(6,182,212,0.22),inset_0_1px_0_rgba(255,255,255,0.14)]'
+                : 'bg-[#1a1a1f] ring-1 ring-[#3f3f46]'
                 }`}
               style={{
                 width: `${indicator.width}px`,
@@ -280,7 +280,7 @@ export function TopNav({ eventId }: TopNavProps) {
                 style={{
                   background: isLight
                     ? 'linear-gradient(to right, transparent, #219EBC, transparent)'
-                    : 'linear-gradient(to right, transparent, #22D3EE, transparent)',
+                    : 'linear-gradient(to right, transparent, #f4f4f5, transparent)',
                 }}
               />
             </span>
@@ -299,10 +299,10 @@ export function TopNav({ eventId }: TopNavProps) {
                 className={`relative z-10 inline-flex items-center justify-center px-2.5 lg:px-4 py-1.5 rounded-full font-medium transition-colors duration-200 whitespace-nowrap shrink-0 ${active
                   ? isLight
                     ? 'text-[#023047] font-semibold'
-                    : 'text-white font-semibold'
+                    : 'text-[#f4f4f5] font-semibold'
                   : isLight
                     ? 'text-[#023047]/65 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    : 'text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#1a1a1f]/60'
                   }`}
               >
                 {item.label}
@@ -316,12 +316,12 @@ export function TopNav({ eventId }: TopNavProps) {
           {user && (
             <div
               className={`hidden lg:flex flex-col items-end text-right leading-tight whitespace-nowrap pr-2.5 border-r ${
-                isLight ? 'border-[#023047]/12' : 'border-white/10'
+                isLight ? 'border-[#023047]/12' : 'border-[#26262c]'
               }`}
             >
               <span
                 className={`text-[13px] font-semibold tracking-tight ${
-                  isLight ? 'text-[#023047]' : 'text-slate-100'
+                  isLight ? 'text-[#023047]' : 'text-[#f4f4f5]'
                 }`}
               >
                 {user.name}
@@ -329,7 +329,7 @@ export function TopNav({ eventId }: TopNavProps) {
               {role && (
                 <span
                   className={`text-[11px] font-medium mt-0.5 ${
-                    isLight ? 'text-[#219EBC]' : 'text-slate-400'
+                    isLight ? 'text-[#219EBC]' : 'text-[#a1a1aa]'
                   }`}
                 >
                   {humanizeEnum(role)}
@@ -342,9 +342,9 @@ export function TopNav({ eventId }: TopNavProps) {
             onClick={handleLogout}
             title={en.nav.logout}
             aria-label={en.nav.logout}
-            className={`group w-8 h-8 inline-flex items-center justify-center rounded-full border shadow-sm shrink-0 cursor-pointer transition-colors duration-200 ${isLight
-              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:text-[#FB8500] hover:border-[#FB8500]/50 hover:bg-[#FFB703]/15'
-              : 'border-white/[0.10] text-slate-400 hover:text-rose-300 hover:bg-white/[0.05]'
+            className={`group w-8 h-8 inline-flex items-center justify-center rounded-full border shrink-0 cursor-pointer transition-colors duration-200 ${isLight
+              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:text-[#FB8500] hover:border-[#FB8500]/50 hover:bg-[#FFB703]/15 shadow-sm'
+              : 'bg-[#1a1a1f] border-[#26262c] text-[#a1a1aa] hover:text-[#f4f4f5] hover:border-[#3f3f46] hover:bg-[#26262c]'
               } active:scale-95`}
           >
             <LogOut
@@ -358,9 +358,9 @@ export function TopNav({ eventId }: TopNavProps) {
             onClick={toggleTheme}
             aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
             title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-            className={`group w-8 h-8 inline-flex items-center justify-center rounded-full border shadow-sm shrink-0 cursor-pointer transition-colors duration-200 ${isLight
-              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC]'
-              : 'bg-[#070B12]/60 border-white/[0.10] text-slate-300 hover:bg-white/[0.08]'
+            className={`group w-8 h-8 inline-flex items-center justify-center rounded-full border shrink-0 cursor-pointer transition-colors duration-200 ${isLight
+              ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC] shadow-sm'
+              : 'bg-[#1a1a1f] border-[#26262c] text-[#e4e4e7] hover:bg-[#26262c] hover:border-[#3f3f46]'
               }`}
           >
             {isLight ? (
@@ -383,7 +383,7 @@ export function TopNav({ eventId }: TopNavProps) {
         <div
           className={`md:hidden border-t px-4 py-3 space-y-3 ${isLight
             ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_12px_28px_rgba(2,48,71,0.12)]'
-            : 'bg-[#0B1120]/95 backdrop-blur-xl border-white/[0.08] shadow-[0_14px_36px_rgba(0,0,0,0.65)]'
+            : 'bg-[#121215] border-[#26262c]'
             }`}
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
@@ -398,10 +398,10 @@ export function TopNav({ eventId }: TopNavProps) {
                   className={`px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${active
                     ? isLight
                       ? 'bg-gradient-to-r from-[#8ECAE6]/35 to-[#219EBC]/15 text-[#023047] ring-1 ring-[#219EBC]/40 font-semibold'
-                      : 'bg-gradient-to-r from-[#06B6D4]/22 to-[#06B6D4]/[0.07] text-white ring-1 ring-[#06B6D4]/45 font-semibold'
+                      : 'bg-[#1a1a1f] text-[#f4f4f5] ring-1 ring-[#3f3f46] font-semibold'
                     : isLight
                       ? 'text-[#023047]/75 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
-                      : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+                      : 'text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#1a1a1f]/70'
                     }`}
                 >
                   {item.label}
@@ -411,8 +411,8 @@ export function TopNav({ eventId }: TopNavProps) {
           </nav>
 
           {assignedEventIds.length > 1 && (
-            <div className={`pt-2.5 border-t ${isLight ? 'border-[#023047]/15' : 'border-white/10'}`}>
-              <div className={`px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider ${isLight ? 'text-[#023047]/60' : 'text-slate-400'}`}>
+            <div className={`pt-2.5 border-t ${isLight ? 'border-[#023047]/15' : 'border-[#26262c]'}`}>
+              <div className={`px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider ${isLight ? 'text-[#023047]/60' : 'text-[#71717a]'}`}>
                 Switch Event
               </div>
               <div className="flex flex-col gap-1">
@@ -429,16 +429,16 @@ export function TopNav({ eventId }: TopNavProps) {
                       className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer ${selected
                         ? isLight
                           ? 'bg-[#FFB703]/20 text-[#023047] ring-1 ring-[#FB8500]/50'
-                          : 'bg-[#06B6D4]/15 text-white ring-1 ring-[#06B6D4]/45'
+                          : 'bg-[#1a1a1f] text-[#f4f4f5] ring-1 ring-[#3f3f46]'
                         : isLight
                           ? 'text-[#023047]/75 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]'
+                          : 'text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#1a1a1f]/70'
                         }`}
                     >
                       <span className="truncate">{EVENT_LABELS[id] ?? id}</span>
                       {selected && (
                         <Check
-                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#FB8500]' : 'text-[#22D3EE]'}`}
+                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#FB8500]' : 'text-[#f4f4f5]'}`}
                           aria-hidden="true"
                         />
                       )}
@@ -450,8 +450,8 @@ export function TopNav({ eventId }: TopNavProps) {
           )}
 
           {user && (
-            <div className={`pt-2.5 border-t flex items-center justify-between text-xs ${isLight ? 'border-[#023047]/15 text-[#023047]/70' : 'border-white/10 text-slate-400'}`}>
-              <span className={`font-medium ${isLight ? 'text-[#023047]' : 'text-slate-200'}`}>
+            <div className={`pt-2.5 border-t flex items-center justify-between text-xs ${isLight ? 'border-[#023047]/15 text-[#023047]/70' : 'border-[#26262c] text-[#a1a1aa]'}`}>
+              <span className={`font-medium ${isLight ? 'text-[#023047]' : 'text-[#f4f4f5]'}`}>
                 {user.name}
               </span>
               {role && <span>{humanizeEnum(role)}</span>}

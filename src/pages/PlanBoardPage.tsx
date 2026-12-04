@@ -72,8 +72,8 @@ const STATUS_ACCENT: Record<
   TaskStatus,
   { text: string; bg: string; border: string; dot: string }
 > = {
-  TODO: { text: 'text-slate-200', bg: 'bg-slate-800/50', border: 'border-white/10', dot: 'bg-slate-400' },
-  IN_PROGRESS: { text: 'text-[#06B6D4]', bg: 'bg-[#06B6D4]/10', border: 'border-[#06B6D4]/20', dot: 'bg-[#06B6D4]' },
+  TODO: { text: 'text-[#e4e4e7]', bg: 'bg-[#1a1a1f]', border: 'border-[#26262c]', dot: 'bg-[#71717a]' },
+  IN_PROGRESS: { text: 'text-[#f4f4f5]', bg: 'bg-[#1a1a1f]', border: 'border-[#3f3f46]', dot: 'bg-[#f4f4f5]' },
   DONE: { text: 'text-[#10B981]', bg: 'bg-[#10B981]/10', border: 'border-[#10B981]/20', dot: 'bg-[#10B981]' },
   BLOCKED: { text: 'text-[#F59E0B]', bg: 'bg-[#F59E0B]/10', border: 'border-[#F59E0B]/20', dot: 'bg-[#F59E0B]' },
 };
@@ -352,7 +352,7 @@ export default function PlanBoardPage() {
           </div>
 
           {/* Tab Navigation */}
-          <div className={`w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#023047]/15 bg-white' : 'border-white/10 bg-[#0F172A]'} shadow-sm`}>
+          <div className={`w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#023047]/15 bg-white shadow-sm' : 'border-[#26262c] bg-[#121215]'}`}>
             {tabItems.map((item) => (
               <button
                 key={item.id}
@@ -362,7 +362,7 @@ export default function PlanBoardPage() {
                   tab === item.id
                     ? ui.isLight
                       ? 'bg-[#023047] kw-white font-semibold shadow-sm'
-                      : 'bg-[#06B6D4] text-[#080C14] font-semibold shadow-sm'
+                      : 'bg-[#f4f4f5] text-[#0a0a0c] font-semibold'
                     : `${ui.textMuted} ${ui.hover}`
                 }`}
               >
@@ -534,7 +534,7 @@ export default function PlanBoardPage() {
                                     nextS === 'DONE'
                                       ? ui.isLight
                                         ? 'bg-[#219EBC] hover:bg-[#023047] kw-white'
-                                        : 'bg-[#10B981] hover:bg-emerald-400 text-[#0F172A]'
+                                        : 'bg-[#10B981] hover:bg-emerald-400 text-[#0a0a0c]'
                                       : ui.btnGhost
                                   }`}
                                 >
@@ -682,7 +682,7 @@ export default function PlanBoardPage() {
               </form>
             )}
 
-            <section className="rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/10 shadow-2xl overflow-x-auto p-4 sm:p-5">
+            <section className={`${ui.surface} overflow-x-auto p-4 sm:p-5`}>
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className={`border-b ${ui.border} text-[10px] font-medium tracking-wider uppercase ${ui.isLight ? 'bg-[#8ECAE6]/15' : 'bg-white/[0.04]'}`}>
@@ -851,7 +851,7 @@ export default function PlanBoardPage() {
                     <button
                       type="button"
                       onClick={() => void handleEventStatusChange('LIVE')}
-                      className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#0F172A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all duration-150 ease-state-change active:scale-[0.99]"
+                      className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#0a0a0c] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all duration-150 ease-state-change active:scale-[0.99]"
                     >
                       <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                       <span>Transition to LIVE</span>

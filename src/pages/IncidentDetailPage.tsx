@@ -447,7 +447,7 @@ export default function IncidentDetailPage() {
                       <button
                         type="submit"
                         disabled={busy || resolutionNote.trim().length < 10}
-                        className="w-full h-10 px-4 bg-[#10B981] hover:bg-emerald-400 disabled:opacity-50 text-[#080C14] text-sm font-bold rounded-xl cursor-pointer"
+                        className="w-full h-10 px-4 bg-[#10B981] hover:bg-emerald-400 disabled:opacity-50 text-[#0a0a0c] text-sm font-bold rounded-xl cursor-pointer"
                       >
                         Resolve Incident
                       </button>
@@ -483,7 +483,7 @@ export default function IncidentDetailPage() {
               {isCommand && incident.status !== 'CLOSED' && (
                 <section className={`${ui.surface} p-5 space-y-3`}>
                   <h2 className={`text-sm font-semibold ${ui.textPrimary} flex items-center gap-1.5`}>
-                    <UserCheck className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`} aria-hidden="true" />
+                    <UserCheck className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'}`} aria-hidden="true" />
                     <span>Reassign Responder</span>
                   </h2>
                   <select

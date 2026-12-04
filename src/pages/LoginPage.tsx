@@ -97,7 +97,7 @@ export default function LoginPage() {
           {formatEventName(demoEventName) || 'Event Mesh Operations'}
         </span>
         <div className="flex items-center gap-2 shrink-0">
-          <span className={`font-mono text-[10px] font-medium tabular-nums ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`}>
+          <span className={`font-mono text-[10px] font-medium tabular-nums ${isLight ? 'text-[#219EBC]' : 'text-[#a1a1aa]'}`}>
             {demoAccounts.length} Active
           </span>
           <button
@@ -126,7 +126,7 @@ export default function LoginPage() {
               className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                 isLight
                   ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/15 shadow-[0_1px_2px_rgba(2,48,71,0.06)]'
-                  : 'bg-[#070B12]/80 border-white/[0.10] text-slate-100 hover:border-[#06B6D4]/40 hover:bg-[#0B1120]'
+                  : 'bg-[#1a1a1f] border-[#26262c] text-[#f4f4f5] hover:border-[#3f3f46] hover:bg-[#26262c]/70'
               }`}
             >
               <span className="truncate">
@@ -135,7 +135,7 @@ export default function LoginPage() {
               <ChevronDown
                 className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
                   eventMenuOpen ? 'rotate-180' : ''
-                } ${isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
+                } ${isLight ? 'text-[#219EBC]' : 'text-[#e4e4e7]'}`}
                 aria-hidden="true"
               />
             </button>
@@ -147,7 +147,7 @@ export default function LoginPage() {
                 className={`absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border p-1.5 shadow-lg ${
                   isLight
                     ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_12px_28px_rgba(2,48,71,0.14)]'
-                    : 'bg-[#0B1120] border-white/[0.12] shadow-[0_14px_32px_rgba(0,0,0,0.65)]'
+                    : 'bg-[#121215] border-[#26262c]'
                 }`}
               >
                 {demoEvents.map((ev) => {
@@ -167,7 +167,7 @@ export default function LoginPage() {
                         active
                           ? isLight
                             ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
-                            : 'bg-[#06B6D4]/15 text-white font-semibold'
+                            : 'bg-[#1a1a1f] text-[#f4f4f5] font-semibold'
                           : isLight
                             ? 'text-[#023047]/80 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
                             : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
@@ -176,7 +176,7 @@ export default function LoginPage() {
                       <span className="truncate">{SHORT_EVENT_NAMES[ev.id] ?? ev.name}</span>
                       {active && (
                         <Check
-                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
+                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'}`}
                           aria-hidden="true"
                         />
                       )}
@@ -191,7 +191,7 @@ export default function LoginPage() {
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div data-component-id="table-selectable" data-component-type="table" data-component-variant="selectable" className="w-full">
           <table className="w-full text-left border-collapse">
-            <thead className={`sticky top-0 z-10 border-b ${ui.border} ${isLight ? 'bg-[#F4FAFD]' : 'bg-[#080C14]'}`}>
+            <thead className={`sticky top-0 z-10 border-b ${ui.border} ${isLight ? 'bg-[#F4FAFD]' : 'bg-[#1a1a1f]'}`}>
               <tr className="text-[11px]">
                 <th scope="col" className={`py-2.5 px-2.5 sm:px-3.5 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Staff Member</th>
                 <th scope="col" className={`py-2.5 px-1.5 sm:px-3 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Role</th>
@@ -219,17 +219,17 @@ export default function LoginPage() {
                       selected
                         ? isLight
                           ? `bg-gradient-to-r from-[#8ECAE6]/35 via-[#8ECAE6]/20 to-[#8ECAE6]/5 shadow-[inset_3px_0_0_#219EBC] ${ui.textPrimary}`
-                          : 'bg-gradient-to-r from-[#06B6D4]/20 via-[#06B6D4]/10 to-transparent shadow-[inset_3px_0_0_#06B6D4] text-slate-100'
+                          : 'bg-[#1a1a1f] shadow-[inset_3px_0_0_#f4f4f5] text-[#f4f4f5]'
                         : isLight
                           ? `hover:bg-[#8ECAE6]/12 ${ui.textBody} focus-visible:outline-none focus-visible:bg-[#8ECAE6]/15`
-                          : 'hover:bg-white/[0.04] text-slate-200 focus-visible:outline-none focus-visible:bg-[#06B6D4]/10'
+                          : 'hover:bg-[#1a1a1f]/70 text-[#e4e4e7] focus-visible:outline-none focus-visible:bg-[#1a1a1f]'
                     }`}
                   >
                     <td className={`py-2.5 px-2.5 sm:px-3.5 font-body text-[11px] sm:text-xs max-w-[115px] sm:max-w-none truncate whitespace-nowrap ${selected ? 'font-semibold' : 'font-medium'} ${ui.textPrimary}`} data-design-text-token="body-sm">
                       {acc.name}
                     </td>
-                    <td className={`py-2.5 px-1.5 sm:px-3 font-body text-[11px] sm:text-xs max-w-[96px] sm:max-w-none truncate whitespace-nowrap ${selected ? (isLight ? 'text-[#023047] font-medium' : 'text-slate-100 font-medium') : ui.textBody}`} data-design-text-token="body-sm">{acc.role}</td>
-                    <td className={`py-2.5 px-2.5 sm:px-3.5 font-mono text-[11px] sm:text-xs tabular-nums whitespace-nowrap text-right ${selected ? (isLight ? 'text-[#219EBC] font-semibold' : 'text-[#22D3EE] font-semibold') : ui.textBody}`} data-design-text-token="label-sm">{formatPhone(acc.phone)}</td>
+                    <td className={`py-2.5 px-1.5 sm:px-3 font-body text-[11px] sm:text-xs max-w-[96px] sm:max-w-none truncate whitespace-nowrap ${selected ? (isLight ? 'text-[#023047] font-medium' : 'text-[#f4f4f5] font-medium') : ui.textBody}`} data-design-text-token="body-sm">{acc.role}</td>
+                    <td className={`py-2.5 px-2.5 sm:px-3.5 font-mono text-[11px] sm:text-xs tabular-nums whitespace-nowrap text-right ${selected ? (isLight ? 'text-[#219EBC] font-semibold' : 'text-[#f4f4f5] font-semibold') : ui.textBody}`} data-design-text-token="label-sm">{formatPhone(acc.phone)}</td>
                   </tr>
                 );
               })}
@@ -311,7 +311,7 @@ export default function LoginPage() {
           className={`font-display font-extrabold text-[24px] tracking-[-0.035em] leading-none bg-clip-text text-transparent ${
             isLight
               ? 'bg-gradient-to-r from-[#023047] to-[#219EBC]'
-              : 'bg-gradient-to-r from-[#67E8F9] via-[#22D3EE] to-[#06B6D4]'
+              : 'bg-gradient-to-r from-[#f4f4f5] to-[#a1a1aa]'
           }`}
           style={{ fontFamily: 'var(--font-display)' }}
         >
@@ -330,7 +330,7 @@ export default function LoginPage() {
           className={`w-10 h-0.5 rounded-full my-0.5 ${
             isLight
               ? 'bg-gradient-to-r from-[#219EBC] to-[#8ECAE6]'
-              : 'bg-gradient-to-r from-[#06B6D4] to-[#22D3EE]'
+              : 'bg-gradient-to-r from-[#a1a1aa] to-[#f4f4f5]'
           }`}
         />
 
@@ -396,7 +396,7 @@ export default function LoginPage() {
               className={`absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center ${ui.textMuted} transition-all duration-150 ease-state-change ${
                 isLight
                   ? 'hover:text-[#219EBC] hover:bg-[#8ECAE6]/20 focus-visible:ring-[#219EBC]'
-                  : 'hover:text-[#22D3EE] hover:bg-white/[0.06] focus-visible:ring-[#06B6D4]'
+                  : 'hover:text-[#f4f4f5] hover:bg-[#1a1a1f] focus-visible:ring-[#f4f4f5]/40'
               } focus-visible:outline-none focus-visible:ring-2`}
             >
               {pinVisible ? (
@@ -413,7 +413,7 @@ export default function LoginPage() {
           type="submit"
           disabled={submitting}
           className={`w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm tracking-tight transition-all duration-150 ease-state-change hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 cursor-pointer ${ui.btnPrimary} ${
-            isLight ? 'kw-white focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#06B6D4]'
+            isLight ? 'kw-white focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#f4f4f5]/50'
           }`}
         >
           <span>{submitting ? en.login.submitting : en.login.submit}</span>
@@ -444,17 +444,17 @@ export default function LoginPage() {
           className={`w-full shrink-0 inline-flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border font-body text-sm font-medium tracking-tight transition-all duration-150 ease-state-change focus-visible:outline-none focus-visible:ring-2 cursor-pointer ${
             isLight
               ? 'border-[#023047]/15 bg-[#8ECAE6]/10 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/20 focus-visible:ring-[#219EBC]'
-              : 'border-white/10 bg-[#080C14]/70 text-slate-100 hover:border-[#06B6D4]/50 hover:bg-[#06B6D4]/10 focus-visible:ring-[#06B6D4]'
+              : 'border-[#26262c] bg-[#121215] text-[#f4f4f5] hover:border-[#3f3f46] hover:bg-[#1a1a1f] focus-visible:ring-[#f4f4f5]/40'
           }`}
         >
           <span className="inline-flex items-center gap-2">
-            <Users className={`w-4 h-4 ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`} aria-hidden="true" />
+            <Users className={`w-4 h-4 ${isLight ? 'text-[#219EBC]' : 'text-[#e4e4e7]'}`} aria-hidden="true" />
             <span data-design-text-token="label-lg">Demo Staff Accounts</span>
             <span
               className={`font-mono text-[10px] rounded px-1.5 py-0.5 ${
                 isLight
                   ? 'text-[#023047] bg-[#FFB703]/25 border border-[#FFB703]/40'
-                  : 'text-[#22D3EE] bg-[#06B6D4]/15 border border-[#06B6D4]/30'
+                  : 'text-[#f4f4f5] bg-[#1a1a1f] border border-[#26262c]'
               }`}
             >
               PIN: 1234
@@ -481,7 +481,7 @@ export default function LoginPage() {
         className={`group fixed top-4 right-4 z-30 w-9 h-9 inline-flex items-center justify-center rounded-full border shadow-sm cursor-pointer transition-all duration-200 active:scale-95 ${
           isLight
             ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC]'
-            : 'bg-[#0F172A]/80 backdrop-blur-md border-white/10 text-slate-200 hover:bg-white/[0.08] hover:border-[#06B6D4]/40 hover:text-white'
+            : 'bg-[#121215] border-[#26262c] text-[#e4e4e7] hover:bg-[#1a1a1f] hover:border-[#3f3f46] hover:text-[#f4f4f5]'
         }`}
       >
         {isLight ? (

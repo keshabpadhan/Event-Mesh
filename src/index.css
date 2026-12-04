@@ -5,29 +5,53 @@
   --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-kinetix-bg: #080C14;
-  --color-kinetix-surface: #0F172A;
-  --color-kinetix-border: #1E293B;
-  --color-kinetix-cyan: #00E5FF;
-  --color-kinetix-crimson: #EF4444;
-  --color-kinetix-amber: #F59E0B;
-  --color-kinetix-emerald: #10B981;
-  --color-kinetix-cobalt: #3B82F6;
+  --color-kinetix-bg: #0a0a0c;
+  --color-kinetix-surface: #121215;
+  --color-kinetix-border: #26262c;
+  --color-kinetix-cyan: #f4f4f5;
+  --color-kinetix-crimson: #ef4444;
+  --color-kinetix-amber: #f59e0b;
+  --color-kinetix-emerald: #10b981;
+  --color-kinetix-cobalt: #a1a1aa;
 
   --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   --animate-sonar: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 @layer base {
+  :root {
+    --mono-bg-base: #0a0a0c;
+    --mono-surface-1: #121215;
+    --mono-surface-2: #1a1a1f;
+    --mono-border: #26262c;
+    --mono-border-hover: #3f3f46;
+    --mono-text-primary: #f4f4f5;
+    --mono-text-secondary: #a1a1aa;
+    --mono-text-muted: #71717a;
+    --mono-accent: #f4f4f5;
+    --mono-accent-hover: #e4e4e7;
+  }
+
   html {
     color-scheme: dark;
     scrollbar-gutter: stable;
+    accent-color: var(--mono-accent);
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #080C14;
-    color: #F1F5F9;
+    background-color: var(--mono-bg-base);
+    color: var(--mono-text-primary);
+  }
+
+  html:not([data-theme="light"]) select option {
+    background-color: var(--mono-surface-1);
+    color: var(--mono-text-primary);
+  }
+
+  html:not([data-theme="light"]) select option:checked {
+    background-color: var(--mono-border);
+    color: var(--mono-text-primary);
   }
 
   /* ===== Light mode palette (only under [data-theme="light"]; dark untouched) ===== */
@@ -439,11 +463,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Dark tactical styling for Leaflet controls & tooltips */
+/* Dark monochrome styling for Leaflet controls & tooltips */
 .leaflet-container {
-  background: #080C14 !important;
+  background: var(--mono-bg-base) !important;
   font-family: var(--font-sans) !important;
   z-index: 1;
+}
+
+html:not([data-theme="light"]) .leaflet-tile-pane {
+  filter: grayscale(0.85) contrast(1.06) brightness(0.92);
 }
 
 .leaflet-container img.leaflet-tile {
@@ -452,41 +480,41 @@
 }
 
 .leaflet-bar {
-  border: 1px solid #1E293B !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+  border: 1px solid var(--mono-border) !important;
+  box-shadow: none !important;
 }
 
 .leaflet-bar a {
-  background-color: #0F172A !important;
-  color: #E2E8F0 !important;
-  border-bottom: 1px solid #1E293B !important;
+  background-color: var(--mono-surface-1) !important;
+  color: var(--mono-text-primary) !important;
+  border-bottom: 1px solid var(--mono-border) !important;
 }
 
 .leaflet-bar a:hover {
-  background-color: #1E293B !important;
-  color: #00E5FF !important;
+  background-color: var(--mono-surface-2) !important;
+  color: var(--mono-accent) !important;
 }
 
 .leaflet-tooltip {
-  background-color: #0F172A !important;
-  border: 1px solid #1E293B !important;
-  color: #F1F5F9 !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  background-color: var(--mono-surface-1) !important;
+  border: 1px solid var(--mono-border) !important;
+  color: var(--mono-text-primary) !important;
+  box-shadow: none !important;
   font-size: 12px !important;
 }
 
 .leaflet-tooltip-top::before {
-  border-top-color: #1E293B !important;
+  border-top-color: var(--mono-border) !important;
 }
 
 .leaflet-control-attribution {
-  background: rgba(8, 12, 20, 0.8) !important;
-  color: #94A3B8 !important;
+  background: rgba(10, 10, 12, 0.85) !important;
+  color: var(--mono-text-secondary) !important;
   font-size: 10px !important;
 }
 
 .leaflet-control-attribution a {
-  color: #00E5FF !important;
+  color: var(--mono-text-primary) !important;
 }
 
 .kinetix-map-icon {

@@ -306,9 +306,9 @@ export default function ReportsPage() {
                             {p.done}/{p.total} ({p.completionPct}%)
                           </span>
                         </div>
-                        <div className={`w-full h-2 ${isLight ? 'bg-[#8ECAE6]/25' : 'bg-slate-800'} print:bg-slate-200 rounded-full overflow-hidden`}>
+                        <div className={`w-full h-2 ${isLight ? 'bg-[#8ECAE6]/25' : 'bg-[#1a1a1f]'} print:bg-slate-200 rounded-full overflow-hidden`}>
                           <div
-                            className={`h-full ${isLight ? 'bg-[#023047]' : 'bg-[#00E5FF]'} print:bg-slate-900`}
+                            className={`h-full ${isLight ? 'bg-[#023047]' : 'bg-[#f4f4f5]'} print:bg-slate-900`}
                             style={{ width: `${p.completionPct}%` }}
                           />
                         </div>
@@ -332,17 +332,17 @@ export default function ReportsPage() {
                             total: b.total,
                           }))}
                         >
-                          <XAxis dataKey="time" tick={{ fontSize: 11, fill: isLight ? '#023047' : '#94A3B8' }} stroke={isLight ? '#219EBC' : '#334155'} />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: isLight ? '#023047' : '#94A3B8' }} stroke={isLight ? '#219EBC' : '#334155'} />
+                          <XAxis dataKey="time" tick={{ fontSize: 11, fill: isLight ? '#023047' : '#a1a1aa' }} stroke={isLight ? '#219EBC' : '#26262c'} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: isLight ? '#023047' : '#a1a1aa' }} stroke={isLight ? '#219EBC' : '#26262c'} />
                           <Tooltip
                             contentStyle={{
-                              backgroundColor: isLight ? '#FFFFFF' : '#0F172A',
-                              borderColor: isLight ? 'rgba(2, 48, 71, 0.2)' : '#1E293B',
-                              color: isLight ? '#023047' : '#F1F5F9',
+                              backgroundColor: isLight ? '#FFFFFF' : '#121215',
+                              borderColor: isLight ? 'rgba(2, 48, 71, 0.2)' : '#26262c',
+                              color: isLight ? '#023047' : '#f4f4f5',
                               fontSize: '12px',
                             }}
                           />
-                          <Bar dataKey="total" fill={isLight ? '#FB8500' : '#EF4444'} radius={[3, 3, 0, 0]} />
+                          <Bar dataKey="total" fill={isLight ? '#FB8500' : '#e4e4e7'} radius={[3, 3, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -393,7 +393,7 @@ export default function ReportsPage() {
                         {inc.timeline.map((ev) => (
                           <li key={ev.id} className="flex flex-wrap justify-between gap-2">
                             <span className={`${ui.textSecondary} print:text-slate-800`}>
-                              <strong className={`font-semibold ${isLight ? 'text-[#219EBC]' : 'text-[#00E5FF]'} print:text-slate-900`}>
+                              <strong className={`font-semibold ${isLight ? 'text-[#219EBC]' : 'text-[#f4f4f5]'} print:text-slate-900`}>
                                 {humanizeEnum(ev.kind)}
                               </strong>{' '}
                               ({ev.actorName})
@@ -470,7 +470,7 @@ export default function ReportsPage() {
                           {formatIST(row.at)}
                         </td>
                         <td className={`py-2 pr-3 font-medium ${ui.textPrimary}`}>{row.actorName}</td>
-                        <td className={`py-2 pr-3 font-mono ${isLight ? 'text-[#219EBC]' : 'text-[#00E5FF]'}`}>{row.action}</td>
+                        <td className={`py-2 pr-3 font-mono ${isLight ? 'text-[#219EBC]' : 'text-[#e4e4e7]'}`}>{row.action}</td>
                         <td className={`py-2 pr-3 ${ui.textBody}`}>{row.entity}</td>
                         <td className={`py-2 font-mono ${ui.textMuted}`}>{row.entityId}</td>
                       </tr>
