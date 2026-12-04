@@ -4,6 +4,7 @@ import {
   AlertCircle,
   AlertOctagon,
   AlertTriangle,
+  Ambulance,
   Bell,
   CheckCircle2,
   CheckSquare,
@@ -167,6 +168,14 @@ export default function FieldAppPage() {
     role === 'ZONE_LEAD' ||
     role === 'SECURITY';
 
+  const canSeeEmergencyContacts =
+    role === 'EVENT_DIRECTOR' ||
+    role === 'COMMAND_OPERATOR' ||
+    role === 'ZONE_LEAD' ||
+    role === 'SECURITY' ||
+    role === 'MEDICAL' ||
+    role === 'VOLUNTEER';
+
   const [activeTab, setActiveTab] = useState<'board' | 'report' | 'crowd'>('board');
   const ui = useThemeUI();
   const [zones, setZones] = useState<ZoneStatus[]>([]);
@@ -195,6 +204,7 @@ export default function FieldAppPage() {
   const [quickSeverity, setQuickSeverity] = useState<Severity>('SEV2');
   const [quickSummary, setQuickSummary] = useState<string>('');
   const [quickBanner, setQuickBanner] = useState<string | null>(null);
+  const [emergencyBanner, setEmergencyBanner] = useState<string | null>(null);
 
   const assignedZoneIds = useMemo(() => {
     if (!user || !eventId) return new Set<string>();
@@ -448,6 +458,103 @@ export default function FieldAppPage() {
       setQuickBanner('Saved offline — will sync automatically when reconnected.');
     }
   };
+
+  const EMERGENCY_STATIONS: Array<{
+    id: 'AMBULANCE' | 'FIRE' | 'POLICE';
+    label: string;
+    number: string;
+    Icon: any;
+    type: IncidentType;
+    title: string;
+    bg: string;
+    hover: string;
+  }> = [
+    {
+      id: 'AMBULANCE',
+      label: 'Ambulance',
+      number: '108',
+      Icon: Ambulance,
+      type: 'MEDICAL',
+      title: 'Ambulance requested',
+      bg: 'bg-[#EF4444] border-[#EF4444] text-white',
+      hover: 'hover:bg-rose-600 hover:border-rose-600',
+    },
+    {
+      id: 'FIRE',
+      label: 'Fire',
+      number: '101',
+      Icon: Flame,
+      type: 'FIRE_OR_SMOKE',
+      title: 'Fire requested',
+      bg: 'bg-[#F59E0B] border-[#F59E0B] text-white',
+      hover: 'hover:bg-amber-600 hover:border-amber-600',
+    },
+    {
+      id: 'POLICE',
+      label: 'Police',
+      number: '100',
+      Icon: Shield,
+      type: 'FIGHT_OR_SECURITY',
+      title: 'Police requested',
+      bg: 'bg-[#3B82F6] border-[#3B82F6] text-white',
+      hover: 'hover:bg-blue-600 hover:border-blue-600',
+    },
+  ];
+
+  const handleEmergencyContact = useCallback(
+    async (stationId: 'AMBULANCE' | 'FIRE' | 'POLICE') => {
+      const station = EMERGENCY_STATIONS.find((s) => s.id === stationId);
+      if (!station || !eventId) return;
+
+      // Action A: open the device dialer to the station's command-center number.
+      window.location.href = `tel:${station.number}`;
+
+      // Action B: push an in-app notification — create a SEV1 incident routed to
+      // command operators via the existing real-time stream + incidents list.
+      const zoneId =
+        incZoneId || userZoneId || (zones.length > 0 ? zones[0].zoneId : '');
+      const zoneName =
+        zoneId && zones.find((z) => z.zoneId === zoneId)?.zoneName;
+      const title = `${station.title}${zoneName ? ` — ${zoneName}` : ''}`;
+
+      const payload = {
+        type: station.type,
+        severity: 'SEV1' as Severity,
+        zoneId,
+        title,
+        description: `Emergency contact requested for ${station.label.toLowerCase()} (${station.number}) via field app.`,
+      };
+
+      setEmergencyBanner(
+        `${station.label} contacted (${station.number}) — alert sent to Command Center.`
+      );
+      setTimeout(() => setEmergencyBanner(null), 5000);
+
+      try {
+        await apiRequest(`/api/events/${eventId}/incidents`, {
+          method: 'POST',
+          body: payload,
+        });
+        void fetchFieldData();
+      } catch {
+        const nextQueue: QueuedIncident[] = [
+          ...readOfflineQueue(),
+          {
+            localId: `${Date.now()}`,
+            eventId,
+            ...payload,
+            createdAt: new Date().toISOString(),
+          },
+        ];
+        writeOfflineQueue(nextQueue);
+        setQueuedCount(nextQueue.length);
+        setEmergencyBanner(
+          `${station.label} alert saved offline — will sync to Command Center when reconnected.`
+        );
+      }
+    },
+    [eventId, userZoneId, incZoneId, zones]
+  );
 
   const myIncidents = useMemo(() => {
     const rank: Record<Severity, number> = { SEV1: 0, SEV2: 1, SEV3: 2 };
@@ -1332,6 +1439,36 @@ export default function FieldAppPage() {
                 })}
               </ul>
             </section>
+          </div>
+        )}
+        {/* Emergency contact FABs — icon-only quick call + alert to Command Center */}
+        {canSeeEmergencyContacts && (
+          <div className="fixed right-5 bottom-5 z-50 flex flex-col items-end gap-2 no-print pointer-events-none">
+            {EMERGENCY_STATIONS.map((station) => (
+              <button
+                key={station.id}
+                type="button"
+                onClick={() => void handleEmergencyContact(station.id)}
+                title={`${station.label} (${station.number})`}
+                aria-label={`Call ${station.label} (${station.number}) and alert Command Center`}
+                className={`pointer-events-auto w-11 h-11 rounded-full inline-flex items-center justify-center border shadow-md cursor-pointer active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 ${
+                  ui.isLight ? 'focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#f4f4f5]/50'
+                } ${station.bg} ${station.hover}`}
+              >
+                <station.Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+              </button>
+            ))}
+            {emergencyBanner && (
+              <span
+                className={`text-[10px] font-medium text-center border px-2.5 py-1 rounded-lg whitespace-nowrap ${
+                  ui.isLight
+                    ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] shadow-sm'
+                    : 'bg-[#121215] border-[#26262c] text-[#f4f4f5]'
+                }`}
+              >
+                {emergencyBanner}
+              </span>
+            )}
           </div>
         )}
       </main>
