@@ -633,14 +633,6 @@ export default function FieldAppPage() {
                       {myTasks.length}
                     </span>
                   </div>
-                  <Link
-                    to={`/plan/${eventId}`}
-                    className={`text-xs font-semibold ${
-                      ui.isLight ? 'text-[#219EBC] hover:text-[#023047]' : 'text-[#22D3EE] hover:text-white'
-                    } hover:underline`}
-                  >
-                    View Plan Board
-                  </Link>
                 </div>
 
                 {myTasks.length === 0 ? (
