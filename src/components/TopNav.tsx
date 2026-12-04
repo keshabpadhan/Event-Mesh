@@ -140,7 +140,7 @@ export function TopNav({ eventId }: TopNavProps) {
         : 'bg-[#0B1120]/85 backdrop-blur-xl text-slate-100 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
         }`}
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-4">
         {/* Left: Mobile Hamburger + Brand + Event Switcher */}
         <div className="flex items-center justify-start gap-2.5 sm:gap-3 min-w-0">
           <button
@@ -182,14 +182,14 @@ export function TopNav({ eventId }: TopNavProps) {
                 className={`hidden sm:block w-px h-4 shrink-0 ${isLight ? 'bg-[#003459]/15' : 'bg-white/10'}`}
                 aria-hidden="true"
               />
-              <div ref={eventMenuRef} className="relative hidden sm:block">
+              <div ref={eventMenuRef} className="relative hidden sm:block min-w-0">
                 <button
                   type="button"
                   aria-label="Switch event"
                   aria-haspopup="listbox"
                   aria-expanded={eventMenuOpen}
                   onClick={() => setEventMenuOpen((v) => !v)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border shadow-sm text-xs font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${isLight
+                  className={`inline-flex items-center gap-2 max-w-[160px] md:max-w-[150px] lg:max-w-[200px] xl:max-w-none px-3 py-1.5 rounded-full border shadow-sm text-xs font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${isLight
                     ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/15 shadow-[0_1px_2px_rgba(2,48,71,0.06)]'
                     : 'bg-[#070B12]/80 border border-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] hover:border-[#06B6D4]/35 hover:bg-[#0B1120] text-slate-100'
                     }`}
@@ -202,7 +202,7 @@ export function TopNav({ eventId }: TopNavProps) {
                     }}
                     aria-hidden="true"
                   />
-                  <span>{EVENT_LABELS[eventId] ?? eventId}</span>
+                  <span className="truncate">{EVENT_LABELS[eventId] ?? eventId}</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${eventMenuOpen ? 'rotate-180' : ''
                       } ${isLight ? (eventMenuOpen ? 'text-[#FB8500]' : 'text-[#219EBC]') : (eventMenuOpen ? 'text-[#22D3EE]' : 'text-slate-400')}`}
@@ -296,7 +296,7 @@ export function TopNav({ eventId }: TopNavProps) {
                 }}
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
-                className={`relative z-10 inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-200 whitespace-nowrap shrink-0 ${active
+                className={`relative z-10 inline-flex items-center justify-center px-2.5 lg:px-4 py-1.5 rounded-full font-medium transition-colors duration-200 whitespace-nowrap shrink-0 ${active
                   ? isLight
                     ? 'text-[#023047] font-semibold'
                     : 'text-white font-semibold'
