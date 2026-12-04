@@ -510,7 +510,7 @@ export default function IncidentDetailPage() {
                         })
                       )
                     }
-                    className={`w-full h-9 px-3 ${ui.btnGhost} text-xs font-semibold rounded-xl cursor-pointer`}
+                    className={`w-full h-9 px-3 ${ui.btnPrimary} disabled:opacity-50 text-xs font-semibold rounded-xl cursor-pointer transition-colors`}
                   >
                     Save Reassignment
                   </button>
