@@ -184,10 +184,27 @@ export default function FieldAppPage() {
   const [quickSummary, setQuickSummary] = useState<string>('');
   const [quickBanner, setQuickBanner] = useState<string | null>(null);
 
+  const assignedZoneIds = useMemo(() => {
+    if (!user || !eventId) return new Set<string>();
+    return new Set(
+      user.assignments
+        .filter((a) => a.eventId === eventId && a.zoneId)
+        .map((a) => a.zoneId as string)
+    );
+  }, [user, eventId]);
+
   const userZoneId = useMemo(() => {
     if (!user || !eventId) return null;
     return user.assignments.find((a) => a.eventId === eventId && a.zoneId)?.zoneId ?? null;
   }, [user, eventId]);
+
+  const isZoneScopedCrowdRole = role === 'SECURITY' || role === 'ZONE_LEAD';
+  const editableCrowdZones = useMemo(() => {
+    if (isZoneScopedCrowdRole && assignedZoneIds.size > 0) {
+      return zones.filter((z) => assignedZoneIds.has(z.zoneId));
+    }
+    return zones;
+  }, [zones, isZoneScopedCrowdRole, assignedZoneIds]);
 
   const fetchFieldData = useCallback(async () => {
     if (!eventId) return;
@@ -1044,23 +1061,24 @@ export default function FieldAppPage() {
 
               <div>
                 <label htmlFor="crowd-zone-select" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
-                  Zone
+                  {isZoneScopedCrowdRole ? 'Assigned Zone' : 'Zone'}
                 </label>
                 <select
                   id="crowd-zone-select"
                   value={crowdZoneId}
+                  disabled={isZoneScopedCrowdRole && editableCrowdZones.length <= 1}
                   onChange={(e) => {
                     const nextId = e.target.value;
                     setCrowdZoneId(nextId);
-                    const found = zones.find((z) => z.zoneId === nextId);
+                    const found = editableCrowdZones.find((z) => z.zoneId === nextId);
                     if (found) {
                       setCrowdCount(found.count);
                       setCrowdSavedAt(found.lastReadingAt);
                     }
                   }}
-                  className={`w-full h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                  className={`w-full h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors disabled:opacity-80 disabled:cursor-not-allowed`}
                 >
-                  {zones.map((z) => (
+                  {editableCrowdZones.map((z) => (
                     <option key={z.zoneId} value={z.zoneId}>{z.zoneName} (Cap: {z.capacity.toLocaleString()})</option>
                   ))}
                 </select>
@@ -1134,51 +1152,69 @@ export default function FieldAppPage() {
 
               <ul className="mt-3 space-y-2">
                 {zones.map((z) => {
-                  const selected = z.zoneId === crowdZoneId;
-                  return (
-                    <li key={z.zoneId}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCrowdZoneId(z.zoneId);
-                          setCrowdCount(z.count);
-                          setCrowdSavedAt(z.lastReadingAt);
-                          setCrowdStatusMsg(null);
-                        }}
-                        className={`w-full py-2.5 px-3.5 rounded-xl border text-left flex items-center justify-between gap-3 cursor-pointer transition-all ${
-                          selected
-                            ? ui.isLight
-                              ? 'bg-[#8ECAE6]/20 border-[#219EBC]/45 shadow-sm'
-                              : 'bg-[#06B6D4]/12 border-[#06B6D4]/45'
-                            : ui.isLight
-                              ? 'bg-[#FFFFFF] border-[#023047]/10 hover:bg-[#8ECAE6]/10 hover:border-[#219EBC]/25'
-                              : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/15'
+                  const isAssigned = z.zoneId === crowdZoneId;
+                  const canSwitchSnapshotZone =
+                    role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
+                  const rowClasses = `w-full py-2.5 px-3.5 rounded-xl border text-left flex items-center justify-between gap-3 ${
+                    isAssigned
+                      ? ui.isLight
+                        ? 'bg-[#8ECAE6]/20 border-[#219EBC]/45 shadow-sm'
+                        : 'bg-[#06B6D4]/12 border-[#06B6D4]/45'
+                      : ui.isLight
+                        ? 'bg-[#FFFFFF] border-[#023047]/10'
+                        : 'bg-white/[0.02] border-white/[0.06]'
+                  }`;
+                  const rowContent = (
+                    <>
+                      <div className="min-w-0">
+                        <div className={`text-xs sm:text-sm font-medium truncate ${ui.textPrimary}`}>
+                          {z.zoneName}
+                        </div>
+                        <div className={`text-[11px] font-mono tabular-nums ${ui.textMuted}`}>
+                          {z.count.toLocaleString()} / {z.capacity.toLocaleString()}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold tabular-nums shrink-0 ${
+                          z.band === 'CRITICAL'
+                            ? 'bg-rose-500/15 text-rose-600'
+                            : z.band === 'WARN' || z.band === 'STALE'
+                              ? ui.isLight
+                                ? 'bg-[#FFB703]/25 text-[#92400E]'
+                                : 'bg-amber-500/15 text-amber-300'
+                              : ui.isLight
+                                ? 'bg-[#8ECAE6]/25 text-[#023047]'
+                                : 'bg-emerald-500/15 text-emerald-300'
                         }`}
                       >
-                        <div className="min-w-0">
-                          <div className={`text-xs sm:text-sm font-medium truncate ${ui.textPrimary}`}>
-                            {z.zoneName}
-                          </div>
-                          <div className={`text-[11px] font-mono tabular-nums ${ui.textMuted}`}>
-                            {z.count.toLocaleString()} / {z.capacity.toLocaleString()}
-                          </div>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold tabular-nums shrink-0 ${
-                            z.band === 'CRITICAL'
-                              ? 'bg-rose-500/15 text-rose-600'
-                              : z.band === 'WARN' || z.band === 'STALE'
-                                ? ui.isLight
-                                  ? 'bg-[#FFB703]/25 text-[#92400E]'
-                                  : 'bg-amber-500/15 text-amber-300'
-                                : ui.isLight
-                                  ? 'bg-[#8ECAE6]/25 text-[#023047]'
-                                  : 'bg-emerald-500/15 text-emerald-300'
+                        {Math.round(z.occupancyPct)}%
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={z.zoneId}>
+                      {canSwitchSnapshotZone ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCrowdZoneId(z.zoneId);
+                            setCrowdCount(z.count);
+                            setCrowdSavedAt(z.lastReadingAt);
+                            setCrowdStatusMsg(null);
+                          }}
+                          className={`${rowClasses} cursor-pointer transition-all ${
+                            !isAssigned
+                              ? ui.isLight
+                                ? 'hover:bg-[#8ECAE6]/10 hover:border-[#219EBC]/25'
+                                : 'hover:bg-white/[0.05] hover:border-white/15'
+                              : ''
                           }`}
                         >
-                          {Math.round(z.occupancyPct)}%
-                        </span>
-                      </button>
+                          {rowContent}
+                        </button>
+                      ) : (
+                        <div className={rowClasses}>{rowContent}</div>
+                      )}
                     </li>
                   );
                 })}

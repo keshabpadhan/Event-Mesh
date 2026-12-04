@@ -342,8 +342,12 @@ export function canPerformAction(
       );
 
     case 'SUBMIT_CROWD_READING':
-      if (isDirectorOrOperator || roles.has('SECURITY')) return true;
-      if (roles.has('ZONE_LEAD') && ctx.zoneId && ownZoneIds.has(ctx.zoneId)) {
+      if (isDirectorOrOperator) return true;
+      if (
+        (roles.has('ZONE_LEAD') || roles.has('SECURITY')) &&
+        ctx.zoneId &&
+        ownZoneIds.has(ctx.zoneId)
+      ) {
         return true;
       }
       return false;
