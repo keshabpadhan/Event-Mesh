@@ -454,12 +454,56 @@ export default function CommandCenterPage() {
           className={`rounded-2xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 ${ui.kpiStrip}`}
         >
           {[
-            { label: en.command.kpi.openIncidents, value: kpis.openIncidents, danger: kpis.openIncidents > 0 },
-            { label: en.command.kpi.sev1Open, value: kpis.sev1Open, danger: kpis.sev1Open > 0 },
-            { label: en.command.kpi.slaBreaches, value: kpis.slaBreaches, danger: kpis.slaBreaches > 0 },
-            { label: en.command.kpi.overdueTasks, value: kpis.overdueTasks, warn: kpis.overdueTasks > 0 },
-            { label: en.command.kpi.criticalZones, value: kpis.criticalZones, danger: kpis.criticalZones > 0 },
-            { label: en.command.kpi.activeAlerts, value: kpis.activeAlerts, warn: kpis.activeAlerts > 0 },
+            {
+              label: en.command.kpi.openIncidents,
+              value: kpis.openIncidents,
+              danger: kpis.openIncidents > 0,
+              onClick: () => {
+                setIncidentFilter('OPEN');
+                document.getElementById('command-incidents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+            {
+              label: en.command.kpi.sev1Open,
+              value: kpis.sev1Open,
+              danger: kpis.sev1Open > 0,
+              onClick: () => {
+                setIncidentFilter('SEV1');
+                document.getElementById('command-incidents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+            {
+              label: en.command.kpi.slaBreaches,
+              value: kpis.slaBreaches,
+              danger: kpis.slaBreaches > 0,
+              onClick: () => {
+                setIncidentFilter('OPEN');
+                document.getElementById('command-incidents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+            {
+              label: en.command.kpi.overdueTasks,
+              value: kpis.overdueTasks,
+              warn: kpis.overdueTasks > 0,
+              to: `/plan/${eventId}`,
+            },
+            {
+              label: en.command.kpi.criticalZones,
+              value: kpis.criticalZones,
+              danger: kpis.criticalZones > 0,
+              onClick: () => {
+                setZoneView('grid');
+                document.getElementById('command-zones')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+            {
+              label: en.command.kpi.activeAlerts,
+              value: kpis.activeAlerts,
+              warn: kpis.activeAlerts > 0,
+              onClick: () => {
+                document.getElementById('command-alerts')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
           ].map((kpi) => {
             const valueColor = kpi.danger
               ? 'text-[#EF4444]'
@@ -471,12 +515,10 @@ export default function CommandCenterPage() {
               : kpi.warn
                 ? ui.kpiDotWarn
                 : ui.kpiDotNeutral;
-            return (
-              <div
-                key={kpi.label}
-                className={`px-5 py-4 flex flex-col justify-between gap-2 ${ui.surfaceHover} transition-colors`}
-              >
-                <div className="flex items-center justify-between gap-2">
+            const tileClasses = `w-full text-left px-5 py-4 flex flex-col justify-between gap-2 ${ui.surfaceHover} transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${ui.isLight ? 'focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#06B6D4]'}`;
+            const content = (
+              <>
+                <div className="flex items-center justify-between gap-2 w-full">
                   <span className={`font-body text-[11px] font-medium uppercase tracking-wider ${ui.kpiLabel}`}>
                     {kpi.label}
                   </span>
@@ -485,7 +527,16 @@ export default function CommandCenterPage() {
                 <div className={`text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight ${valueColor}`}>
                   {loading ? '—' : kpi.value}
                 </div>
-              </div>
+              </>
+            );
+            return kpi.to ? (
+              <Link key={kpi.label} to={kpi.to} className={tileClasses}>
+                {content}
+              </Link>
+            ) : (
+              <button key={kpi.label} type="button" onClick={kpi.onClick} className={tileClasses}>
+                {content}
+              </button>
             );
           })}
         </section>
@@ -495,7 +546,7 @@ export default function CommandCenterPage() {
           {/* Left Column: Zones + Incident Feed */}
           <div className="lg:col-span-7 space-y-6">
             {/* Venue Zones */}
-            <section className={`${ui.surface} p-6 sm:p-8`}>
+            <section id="command-zones" className={`scroll-mt-20 ${ui.surface} p-6 sm:p-8`}>
               <div className={`flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                 <div>
                   <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
@@ -703,7 +754,7 @@ export default function CommandCenterPage() {
             </section>
 
             {/* Incident Feed */}
-            <section className={`${ui.surface} p-6 sm:p-8`}>
+            <section id="command-incidents" className={`scroll-mt-20 ${ui.surface} p-6 sm:p-8`}>
               <div className={`flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                 <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
                   {en.command.incidentFeedTitle}
@@ -832,7 +883,7 @@ export default function CommandCenterPage() {
           {/* Right Column: Active Alerts + Broadcast Composer */}
           <div className="lg:col-span-5 space-y-6">
             {/* Active Alerts */}
-            <section className={`${ui.surface} p-6 sm:p-8`}>
+            <section id="command-alerts" className={`scroll-mt-20 ${ui.surface} p-6 sm:p-8`}>
               <div className={`flex items-center justify-between gap-2 pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
                 <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>{en.command.alertsTitle}</h2>
                 <span className={`font-mono tabular-nums text-[10px] ${ui.textMuted}`}>{alerts.length} active</span>
