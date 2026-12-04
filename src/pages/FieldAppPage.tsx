@@ -943,17 +943,17 @@ export default function FieldAppPage() {
 
                 {/* Zone Selector + GPS button */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
+                  <div className="min-w-0">
                     <label htmlFor="field-zone" className={`block text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted} mb-1.5`}>
                       Zone
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <select
                         id="field-zone"
                         required
                         value={incZoneId}
                         onChange={(e) => setIncZoneId(e.target.value)}
-                        className={`flex-1 h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                        className={`flex-1 min-w-0 w-full h-11 px-3 text-xs sm:text-sm rounded-xl ${ui.input} focus:outline-none transition-colors truncate`}
                       >
                         {zones.map((z) => (
                           <option key={z.zoneId} value={z.zoneId}>{z.zoneName}</option>
