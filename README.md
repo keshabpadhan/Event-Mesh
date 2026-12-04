@@ -43,7 +43,7 @@ Kinetix brings together a **Plan Board**, live **Command Center**, mobile-first 
 ## 📁 Project Structure
 
 ```
-IEOIR-Demo/
+Kinetix/
 ├── src/
 │   ├── pages/          # Login, Command Center, Plan Board, Field App, Reports, Incident Detail
 │   ├── components/     # AppShell, AmbientGradientBackground, ZoneLeafletMap
