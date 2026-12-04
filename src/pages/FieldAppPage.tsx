@@ -999,26 +999,17 @@ export default function FieldAppPage() {
                 </div>
 
                 <ul className={`divide-y ${ui.divider} text-xs`}>
-                  <li className="py-3 first:pt-0 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-semibold text-[#EF4444]">SEV-1 Critical</div>
-                      <div className={`${ui.textMuted} mt-0.5`}>Life safety, crowd crush, fire</div>
-                    </div>
-                    <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>5m / 15m</span>
+                  <li className="py-3 first:pt-0">
+                    <div className="font-semibold text-[#EF4444]">SEV-1 Critical</div>
+                    <div className={`${ui.textMuted} mt-0.5`}>Life safety, crowd crush, fire</div>
                   </li>
-                  <li className="py-3 flex items-center justify-between gap-2">
-                    <div>
-                      <div className={`font-semibold ${ui.isLight ? 'text-[#FB8500]' : 'text-[#F59E0B]'}`}>SEV-2 High</div>
-                      <div className={`${ui.textMuted} mt-0.5`}>Queue buildup, power/AV fault</div>
-                    </div>
-                    <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>15m / 45m</span>
+                  <li className="py-3">
+                    <div className={`font-semibold ${ui.isLight ? 'text-[#FB8500]' : 'text-[#F59E0B]'}`}>SEV-2 High</div>
+                    <div className={`${ui.textMuted} mt-0.5`}>Queue buildup, power/AV fault</div>
                   </li>
-                  <li className="py-3 last:pb-0 flex items-center justify-between gap-2">
-                    <div>
-                      <div className={`font-semibold ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}>SEV-3 Minor</div>
-                      <div className={`${ui.textMuted} mt-0.5`}>Routine support, lost & found</div>
-                    </div>
-                    <span className={`font-mono font-semibold tabular-nums ${ui.textPrimary}`}>30m / 120m</span>
+                  <li className="py-3 last:pb-0">
+                    <div className={`font-semibold ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}>SEV-3 Minor</div>
+                    <div className={`${ui.textMuted} mt-0.5`}>Routine support, lost & found</div>
                   </li>
                 </ul>
               </section>

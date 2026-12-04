@@ -338,12 +338,12 @@ export default function PlanBoardPage() {
     <AppShell eventId={eventId}>
       <div className="space-y-6">
         {/* Page Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className={`font-display text-[28px] font-bold ${ui.textPrimary} tracking-tight text-balance`}>
+        <header className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className={`font-display text-2xl sm:text-[28px] font-bold ${ui.textPrimary} tracking-tight text-balance`}>
               {en.plan.title}
             </h1>
-            <p className={`font-body text-sm ${ui.textMuted} mt-0.5 leading-none`}>
+            <p className={`font-body text-sm ${ui.textMuted} mt-1 leading-snug`}>
               {eventInfo?.name ? formatEventName(eventInfo.name) : 'Event Setup'} · Status:{' '}
               <span className={`font-medium ${eventInfo?.status === 'LIVE' ? 'text-[#10B981]' : ui.textSecondary}`}>
                 {eventInfo?.status ?? '—'}
@@ -352,13 +352,13 @@ export default function PlanBoardPage() {
           </div>
 
           {/* Tab Navigation */}
-          <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#023047]/15 bg-white' : 'border-white/10 bg-[#0F172A]'} shadow-sm`}>
+          <div className={`w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl border ${ui.isLight ? 'border-[#023047]/15 bg-white' : 'border-white/10 bg-[#0F172A]'} shadow-sm`}>
             {tabItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-2 rounded-lg text-xs font-medium text-center transition-all duration-150 cursor-pointer whitespace-nowrap ${
                   tab === item.id
                     ? ui.isLight
                       ? 'bg-[#023047] kw-white font-semibold shadow-sm'
@@ -387,14 +387,14 @@ export default function PlanBoardPage() {
         ) : tab === 'tasks' ? (
           <div className="space-y-6">
             {/* Filters & Add Task Bar */}
-            <section className={`${ui.surface} p-6 sm:p-8`}>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-3">
+            <section className={`${ui.surface} p-4 sm:p-6`}>
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                   <select
                     aria-label="Filter by phase"
                     value={phaseFilter}
                     onChange={(e) => setPhaseFilter(e.target.value)}
-                    className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
+                    className={`w-full sm:w-auto min-w-0 h-10 px-3 text-xs rounded-lg ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="ALL">All Phases</option>
                     {RunOfShowPhases.map((p) => (
@@ -405,14 +405,14 @@ export default function PlanBoardPage() {
                     aria-label="Filter by zone"
                     value={zoneFilter}
                     onChange={(e) => setZoneFilter(e.target.value)}
-                    className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
+                    className={`w-full sm:w-auto min-w-0 h-10 px-3 text-xs rounded-lg ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="ALL">All Zones</option>
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>{z.name}</option>
                     ))}
                   </select>
-                  <span className={`font-mono tabular-nums text-xs ${ui.textMuted}`}>
+                  <span className={`col-span-2 sm:col-span-1 font-mono tabular-nums text-xs ${ui.textMuted}`}>
                     {filteredTasks.length} tasks ·{' '}
                     <span className="text-[#F59E0B]">
                       {filteredTasks.filter((t) => t.overdue).length} overdue
@@ -420,20 +420,23 @@ export default function PlanBoardPage() {
                   </span>
                 </div>
 
-                <form onSubmit={handleCreateTask} className="flex flex-wrap items-center gap-2">
+                <form
+                  onSubmit={handleCreateTask}
+                  className={`grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-2 pt-3.5 border-t xl:pt-0 xl:border-t-0 ${ui.border}`}
+                >
                   <input
                     type="text"
                     required
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
                     placeholder="New task title..."
-                    className={`h-10 px-3 text-xs rounded-md ${ui.input} focus:outline-none transition-colors w-52`}
+                    className={`col-span-2 sm:col-span-1 w-full sm:w-52 h-10 px-3 text-xs rounded-lg ${ui.input} focus:outline-none transition-colors`}
                   />
                   <select
                     aria-label="New task phase"
                     value={newTaskPhase}
                     onChange={(e) => setNewTaskPhase(e.target.value)}
-                    className={`h-10 px-2.5 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
+                    className={`w-full sm:w-auto min-w-0 h-10 px-2.5 text-xs rounded-lg ${ui.input} focus:outline-none transition-colors`}
                   >
                     {RunOfShowPhases.map((p) => (
                       <option key={p} value={p}>{humanizeEnum(p)}</option>
@@ -443,7 +446,7 @@ export default function PlanBoardPage() {
                     aria-label="New task zone"
                     value={newTaskZoneId}
                     onChange={(e) => setNewTaskZoneId(e.target.value)}
-                    className={`h-10 px-2.5 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
+                    className={`w-full sm:w-auto min-w-0 h-10 px-2.5 text-xs rounded-lg ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="">All Zones</option>
                     {zones.map((z) => (
@@ -454,7 +457,7 @@ export default function PlanBoardPage() {
                     aria-label="New task assignee"
                     value={newTaskAssigneeId}
                     onChange={(e) => setNewTaskAssigneeId(e.target.value)}
-                    className={`h-10 px-2.5 text-xs rounded-md ${ui.input} focus:outline-none transition-colors`}
+                    className={`col-span-2 sm:col-span-1 w-full sm:w-auto min-w-0 h-10 px-2.5 text-xs rounded-lg ${ui.input} focus:outline-none transition-colors`}
                   >
                     <option value="">Unassigned</option>
                     {staff.map((s) => (
@@ -463,7 +466,7 @@ export default function PlanBoardPage() {
                   </select>
                   <button
                     type="submit"
-                    className={`h-10 px-4 rounded-lg ${ui.btnPrimary} text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all duration-150 ease-state-change active:scale-[0.99]`}
+                    className={`col-span-2 sm:col-span-1 w-full sm:w-auto justify-center h-10 px-4 rounded-lg ${ui.btnPrimary} text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all duration-150 ease-state-change active:scale-[0.99]`}
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{en.plan.addTask}</span>
