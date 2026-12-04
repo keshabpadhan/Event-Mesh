@@ -460,23 +460,6 @@ export default function FieldAppPage() {
                 <span>{en.field.tabs.board}</span>
               </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'report'}
-                onClick={() => setActiveTab('report')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === 'report'
-                    ? ui.isLight
-                      ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
-                      : 'bg-[#06B6D4]/15 text-white font-semibold'
-                    : `${ui.textMuted} ${ui.hover}`
-                }`}
-              >
-                <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{en.field.tabs.report}</span>
-              </button>
-
               {canSubmitCrowd && (
                 <button
                   type="button"
