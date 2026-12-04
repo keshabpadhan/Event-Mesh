@@ -288,6 +288,11 @@ export function canPerformAction(
       .filter((a) => a.role === 'ZONE_LEAD' && a.zoneId)
       .map((a) => a.zoneId!)
   );
+  const securityZoneIds = new Set(
+    assignments
+      .filter((a) => a.role === 'SECURITY' && a.zoneId)
+      .map((a) => a.zoneId!)
+  );
 
   const isDirectorOrOperator =
     roles.has('EVENT_DIRECTOR') || roles.has('COMMAND_OPERATOR');
@@ -343,11 +348,10 @@ export function canPerformAction(
 
     case 'SUBMIT_CROWD_READING':
       if (isDirectorOrOperator) return true;
-      if (
-        (roles.has('ZONE_LEAD') || roles.has('SECURITY')) &&
-        ctx.zoneId &&
-        ownZoneIds.has(ctx.zoneId)
-      ) {
+      if (roles.has('ZONE_LEAD') && ctx.zoneId && ownZoneIds.has(ctx.zoneId)) {
+        return true;
+      }
+      if (roles.has('SECURITY') && ctx.zoneId && securityZoneIds.has(ctx.zoneId)) {
         return true;
       }
       return false;
