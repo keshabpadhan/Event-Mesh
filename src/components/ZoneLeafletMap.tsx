@@ -398,7 +398,7 @@ export default function ZoneLeafletMap({
   const mappedCount = zones.filter((z) => z.lat !== null && z.lng !== null).length;
 
   return (
-    <div className={`relative rounded-lg overflow-hidden ${ui.mapContainer}`}>
+    <div className={`relative isolate z-0 rounded-lg overflow-hidden ${ui.mapContainer}`}>
       <div
         ref={containerRef}
         style={{ height: `${height}px`, minHeight: `${height}px`, width: '100%' }}

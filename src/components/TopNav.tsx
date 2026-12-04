@@ -135,7 +135,7 @@ export function TopNav({ eventId }: TopNavProps) {
   return (
     <header
       ref={mobileMenuRef}
-      className={`no-print sticky top-0 z-30 border-b shadow-sm ${isLight
+      className={`no-print sticky top-0 z-50 border-b shadow-sm ${isLight
         ? 'bg-[#FFFFFF] text-[#023047] border-[#023047]/15 shadow-[0_1px_3px_rgba(2,48,71,0.06)]'
         : 'bg-[#0B1120]/85 backdrop-blur-xl text-slate-100 border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
         }`}
