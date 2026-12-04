@@ -1,0 +1,434 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.jumpNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-1);
+}
+
+.jumpBtn {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jumpBtn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+/* 4-Card Executive Summary KPI Strip */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kpiAction {
+  width: 100%;
+  height: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kpiTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpiLabel {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.kpiVal {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.kpiSub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.card {
+  padding: 22px 24px;
+  scroll-margin-top: 24px;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cardMeta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px;
+  scroll-margin-top: 24px;
+}
+
+.col7 {
+  grid-column: span 7 / span 7;
+}
+
+.col5 {
+  grid-column: span 5 / span 5;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Sticky-header Data Tables */
+.tableScroll {
+  margin-top: 12px;
+  max-height: 360px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+}
+
+.stickyTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.stickyTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 10px 12px;
+  background: var(--bg-recessed);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.stickyTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+}
+
+.stickyTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.stickyTable tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.phaseRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.phaseHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.barTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--bg-recessed);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--chart-1);
+}
+
+.chartWrap {
+  height: 156px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.timelineList {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.incArticle {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.incArticle:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.incHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.incTitleLink {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.incTitleLink:hover {
+  color: var(--accent-secondary);
+  text-decoration: underline;
+}
+
+.incEvents {
+  margin-top: 10px;
+  padding-left: 14px;
+  border-left: 2px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.incEventItem {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pager {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.desktopTableOnly {
+  display: block;
+}
+
+.mobileCardList {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .col7,
+  .col5 {
+    grid-column: span 12 / span 12;
+  }
+}
+
+@media (max-width: 767px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpiAction {
+    min-height: 44px;
+    padding: 14px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .jumpNav {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .desktopTableOnly {
+    display: none;
+  }
+
+  .mobileCardList {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mobileSummaryCard {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-recessed);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mobileCardTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mobileCardTitle {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .mobileMetricGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .mobileMetricLabel {
+    display: block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+  }
+
+  .mobileMetricVal {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+}
+
+@media print {
+  .noPrint,
+  .mobileCardList {
+    display: none !important;
+  }
+
+  .desktopTableOnly {
+    display: block !important;
+  }
+
+  .page *,
+  [data-report-reveal],
+  [data-kpi-card],
+  .card,
+  .incArticle,
+  .stickyTable {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .card {
+    background: #FFFFFF !important;
+    border: 1px solid #D3C9B8 !important;
+    box-shadow: none !important;
+    color: #161412 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tableScroll {
+    max-height: none !important;
+    overflow: visible !important;
+    border-color: #D3C9B8 !important;
+  }
+
+  .stickyTable thead th {
+    position: static !important;
+    background: #F2EDE4 !important;
+    color: #161412 !important;
+  }
+
+  .stickyTable td {
+    color: #161412 !important;
+  }
+
+  .barFill {
+    background: #9E4757 !important;
+  }
+
+  .incArticle {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

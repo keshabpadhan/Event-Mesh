@@ -8,13 +8,20 @@ import { createApiApp } from './src/server/app';
 import { prisma } from './src/lib/db';
 import { seedDatabase } from './prisma/seed';
 import { startScheduler } from './src/lib/scheduler';
+import { ensureQrsSchema } from './src/lib/qrsDb';
+import { initSqlitePragmas } from './src/lib/db';
 import { logStructured } from './src/lib/logger';
 
 async function bootstrapDatabase(): Promise<void> {
   const dbFile = path.resolve(process.cwd(), 'prisma', 'dev.db');
+  if (!process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = `file:${dbFile}`;
+  }
+  const dbEnv = { ...process.env, DATABASE_URL: process.env.DATABASE_URL };
+
   if (!fs.existsSync(dbFile)) {
     try {
-      execSync('npx prisma db push --skip-generate', { stdio: 'inherit' });
+      execSync('npx prisma db push --skip-generate', { stdio: 'inherit', env: dbEnv });
     } catch (err) {
       logStructured('error', 'db.push_failed', {
         message: err instanceof Error ? err.message : String(err),
@@ -22,15 +29,19 @@ async function bootstrapDatabase(): Promise<void> {
     }
   }
   try {
+    await prisma.waitlistEntry.count();
+    await prisma.sandboxPulse.count();
     await seedDatabase(prisma);
-  } catch (err) {
-    execSync('npx prisma db push --skip-generate', { stdio: 'inherit' });
+  } catch {
+    execSync('npx prisma db push --skip-generate', { stdio: 'inherit', env: dbEnv });
     await seedDatabase(prisma);
   }
 }
 
 async function main() {
   await bootstrapDatabase();
+  await initSqlitePragmas();
+  await ensureQrsSchema();
   startScheduler();
 
   const app = createApiApp();

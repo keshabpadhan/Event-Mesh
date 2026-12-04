@@ -1,0 +1,515 @@
+.page {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nodeCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.backPill {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  left: 16px;
+  z-index: 30;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(18px);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color var(--transition-fast) ease;
+}
+
+.backPill:hover {
+  border-color: var(--border-interactive);
+}
+
+.themeBtn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 30;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(18px);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast) ease;
+}
+
+.themeBtn:hover {
+  border-color: var(--border-interactive);
+}
+
+.main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 68px 16px 32px;
+  position: relative;
+  z-index: 10;
+}
+
+.desktopStage {
+  width: 100%;
+  max-width: 940px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 20px;
+}
+
+.cardCol {
+  position: relative;
+  z-index: 20;
+  width: min(100%, 448px);
+  flex-shrink: 1;
+}
+
+.rosterCol {
+  position: relative;
+  width: min(100%, 448px);
+  flex-shrink: 1;
+}
+
+.mobileBackdrop {
+  display: none;
+}
+
+.rosterAbs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.loginArticle {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cardHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.portalTitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.accentRule {
+  width: 42px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--interactive-primary), var(--brand-accent));
+}
+
+.gatewaySub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.inputWrap {
+  position: relative;
+}
+
+.inputIcon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.iconInput {
+  padding-left: 38px !important;
+  padding-right: 42px !important;
+  font-family: var(--font-mono);
+}
+
+.pinToggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pinToggle:hover {
+  color: var(--interactive-primary);
+  background: var(--bg-hover);
+}
+
+.submitBtn {
+  width: 100%;
+  min-height: 42px;
+  font-size: 14px;
+}
+
+.errorFeedback {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--sev-1-bg);
+  border: 1px solid var(--sev-1-border);
+  color: var(--sev-1-text);
+  font-size: 13px;
+  text-align: center;
+}
+
+.hidden {
+  display: none;
+}
+
+.dividerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dividerLine {
+  flex: 1 1 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.dividerText {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.staffToggleBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast) ease, background-color var(--transition-fast) ease;
+}
+
+.staffToggleBtn:hover {
+  border-color: var(--border-interactive);
+  background: var(--bg-hover);
+}
+
+.staffToggleLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pinTag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--interactive-primary-soft);
+  border: 1px solid var(--border-interactive);
+  color: var(--text-primary);
+}
+
+.chevron {
+  color: var(--text-secondary);
+  transition: transform 150ms ease;
+}
+
+.chevronRotated {
+  transform: rotate(180deg);
+}
+
+/* Staff Roster Panel */
+.rosterPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-1);
+  box-shadow: var(--shadow-card);
+}
+
+.rosterHead {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rosterTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rosterCount {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--interactive-primary);
+}
+
+.rosterCloseMobile {
+  display: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.eventSelectBar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  position: relative;
+}
+
+.eventSelectBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eventDropdown {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: calc(100% - 4px);
+  z-index: 30;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-2);
+  box-shadow: var(--shadow-popover);
+}
+
+.eventOption {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.eventOptionActive {
+  background: var(--interactive-primary-soft);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.rosterScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rosterTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.rosterTable thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-input);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.rosterTable th {
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rosterTable th:last-child {
+  text-align: right;
+}
+
+.rosterRow {
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-hairline);
+  transition: background-color 140ms ease;
+}
+
+.rosterRow:hover {
+  background: var(--bg-hover);
+}
+
+.rosterRowSelected {
+  background: var(--interactive-primary-soft);
+  box-shadow: inset 3px 0 0 var(--interactive-primary);
+}
+
+.rosterRow td {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.rosterPhone {
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.rosterRowSelected .rosterPhone {
+  color: var(--interactive-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .desktopStage {
+    max-width: 448px;
+  }
+
+  .rosterCloseMobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mobileBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+  }
+
+  .rosterCol {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .rosterAbs {
+    position: static;
+    width: 100%;
+    max-width: 448px;
+    max-height: 82dvh;
+    display: flex;
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,102 @@
+.wrapper {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.mapCanvas {
+  width: 100%;
+}
+
+.crosshair {
+  cursor: crosshair;
+}
+
+.hudControls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hudBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--transition-fast) ease, color var(--transition-fast) ease;
+}
+
+.hudBtn:hover {
+  border-color: var(--border-interactive);
+  color: var(--interactive-primary);
+}
+
+.legend {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 400;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-secondary);
+  font-size: 11px;
+  pointer-events: none;
+  box-shadow: var(--shadow-card);
+}
+
+.legendItems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.dotOk { background: var(--status-ok); }
+.dotWarn { background: var(--sev-high); }
+.dotCrit { background: var(--sev-1); }
+.dotStale { background: var(--status-stale); }
+
+.coordHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--interactive-primary);
+  font-weight: 600;
+}
+
+.emptyNote {
+  margin-top: 4px;
+  color: var(--text-secondary);
+}

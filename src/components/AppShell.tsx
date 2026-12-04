@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './AppShell.module.css';
 
 interface AppShellProps {
   eventId: string;
@@ -7,8 +8,13 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
-      {children}
-    </main>
+    <>
+      <a href="#main-workspace" className="skip-link">
+        Skip to main workspace
+      </a>
+      <main id="main-workspace" tabIndex={-1} className={styles.main}>
+        {children}
+      </main>
+    </>
   );
 }

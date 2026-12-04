@@ -1,0 +1,78 @@
+.appRoot {
+  position: relative;
+  min-height: 100dvh;
+}
+
+.appLayer {
+  position: relative;
+  z-index: 10;
+  min-height: 100dvh;
+}
+
+.workspaceShell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.workspaceContent {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.centerFallback {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.fallbackPill {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 22px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(20px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.viewLoading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 959px) {
+  .workspaceShell {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 767px) {
+  .workspaceContent {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media print {
+  .workspaceShell {
+    display: block;
+    background: #FFFFFF;
+    color: #161412;
+  }
+}

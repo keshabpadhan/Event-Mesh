@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { Router } from 'express';
+import { Router, type Response as ExpressResponse } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/db';
 import {
@@ -15,6 +15,7 @@ import { realtimeBus } from '../../lib/realtime/bus';
 import { inAppChannel } from '../../lib/notify/inApp';
 import { whatsappLinkChannel } from '../../lib/notify/whatsappLink';
 import { computeEventMetrics } from '../../lib/rules/metrics';
+import { computeQrsReportSummary } from '../../lib/qrsDb';
 import { AlertKind, Role, Roles, RunOfShowPhase, Severity, TaskStatus } from '../../lib/enums';
 import { maskPhoneForRole } from '../../lib/format';
 
@@ -373,7 +374,7 @@ router.get('/events/:id/report', requireAuth, async (req: AuthenticatedRequest, 
     return sendApiError(res, 404, 'NOT_FOUND', 'Event not found.');
   }
 
-  const [metrics, majorIncidents, totalAuditEvents] = await Promise.all([
+  const [metrics, majorIncidents, totalAuditEvents, qrsSummary] = await Promise.all([
     buildEventMetrics(eventId),
     prisma.incident.findMany({
       where: {
@@ -392,6 +393,7 @@ router.get('/events/:id/report', requireAuth, async (req: AuthenticatedRequest, 
       },
     }),
     prisma.auditLog.count({ where: { eventId } }),
+    computeQrsReportSummary(eventId),
   ]);
 
   return res.status(200).json({
@@ -409,6 +411,7 @@ router.get('/events/:id/report', requireAuth, async (req: AuthenticatedRequest, 
       },
       totalAuditEvents,
       metrics,
+      qrsSummary,
       majorIncidents: majorIncidents.map((inc) => ({
         id: inc.id,
         title: inc.title,
@@ -508,13 +511,68 @@ router.get('/events/:id/stream', requireAuth, (req: AuthenticatedRequest, res) =
       clearInterval(heartbeat);
       unsubscribe();
     }
-  }, 25_000);
+  }, 20_000);
 
   req.on('close', () => {
     clearInterval(heartbeat);
     unsubscribe();
   });
 });
+
+function attachTopLevelSseStream(req: AuthenticatedRequest, res: ExpressResponse) {
+  const user = req.authUser!;
+  const requestedEventId =
+    (typeof req.query.eventId === 'string' && req.query.eventId) ||
+    user.assignments[0]?.eventId ||
+    null;
+  if (!requestedEventId) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to any event.');
+  }
+  const eventAssignments = user.assignments.filter((a) => a.eventId === requestedEventId);
+  if (eventAssignments.length === 0) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  const subId = crypto.randomUUID();
+  const roles = Array.from(new Set(eventAssignments.map((a) => a.role as Role)));
+  const zoneIds = Array.from(
+    new Set(eventAssignments.filter((a) => a.zoneId).map((a) => a.zoneId!))
+  );
+
+  const unsubscribe = realtimeBus.subscribe({
+    id: subId,
+    eventId: requestedEventId,
+    userId: user.id,
+    roles,
+    zoneIds,
+    res,
+  });
+
+  res.write(`: connected ${subId}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(`: ping ${Date.now()}\n\n`);
+    } catch {
+      clearInterval(heartbeat);
+      unsubscribe();
+    }
+  }, 20_000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+  });
+}
+
+router.get('/quick-alerts/stream', requireAuth, attachTopLevelSseStream);
+router.get('/incidents/stream', requireAuth, attachTopLevelSseStream);
 
 async function buildEventMetrics(eventId: string) {
   const [incidents, zones, alerts, tasks] = await Promise.all([

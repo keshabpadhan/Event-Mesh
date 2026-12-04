@@ -1,10 +1,11 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/db';
 import {
   AuthenticatedRequest,
   canPerformAction,
   getPrimaryEventRole,
+  getZoneLeadZoneIds,
   hashPin,
   requireAuth,
   sendApiError,
@@ -18,8 +19,18 @@ import {
   Roles,
   RunOfShowPhases,
   TaskStatuses,
+  toLowerRole,
   ZoneTypes,
 } from '../../lib/enums';
+import {
+  applyTaskVerificationDecision,
+  ensureTaskAssigneeColumns,
+  getLatestTaskProof,
+  insertTaskProofAndMarkPending,
+  persistTaskAssigneeMeta,
+  readTaskAssigneeMeta,
+  TaskExtraMeta,
+} from '../../lib/taskDb';
 import { canTransitionEventStatus } from '../../lib/rules/transitions';
 import { computeOccupancyPct, isZoneStale } from '../../lib/rules/occupancy';
 import { maskPhoneForRole } from '../../lib/format';
@@ -72,22 +83,40 @@ const patchStaffSchema = z.object({
 });
 
 const createTaskSchema = z.object({
+  eventId: z.string().trim().min(1).optional(),
+  event_id: z.string().trim().min(1).optional(),
   zoneId: z.string().trim().min(1).nullable().optional(),
-  phase: z.enum(RunOfShowPhases),
+  zone_id: z.string().trim().min(1).nullable().optional(),
+  phase: z.enum(RunOfShowPhases).default('OPERATIONS'),
   title: z.string().trim().min(2).max(200),
   description: z.string().trim().max(1000).optional(),
   dueAt: z.string().datetime().nullable().optional(),
-  assigneeId: z.string().trim().min(1).nullable().optional(),
+  due_at: z.string().datetime().nullable().optional(),
+  assigneeId: z.string().trim().nullable().optional(),
+  assignee_id: z.string().trim().nullable().optional(),
+  assignedTo: z.string().trim().nullable().optional(),
+  assigneeName: z.string().trim().nullable().optional(),
+  assignee_name: z.string().trim().nullable().optional(),
+  assignedRole: z.string().trim().nullable().optional(),
+  assigned_role: z.string().trim().nullable().optional(),
 });
 
 const patchTaskSchema = z.object({
   title: z.string().trim().min(2).max(200).optional(),
   description: z.string().trim().max(1000).optional(),
   phase: z.enum(RunOfShowPhases).optional(),
-  status: z.enum(TaskStatuses).optional(),
+  status: z.string().trim().optional(),
   zoneId: z.string().trim().min(1).nullable().optional(),
+  zone_id: z.string().trim().min(1).nullable().optional(),
   dueAt: z.string().datetime().nullable().optional(),
-  assigneeId: z.string().trim().min(1).nullable().optional(),
+  due_at: z.string().datetime().nullable().optional(),
+  assigneeId: z.string().trim().nullable().optional(),
+  assignee_id: z.string().trim().nullable().optional(),
+  assignedTo: z.string().trim().nullable().optional(),
+  assigneeName: z.string().trim().nullable().optional(),
+  assignee_name: z.string().trim().nullable().optional(),
+  assignedRole: z.string().trim().nullable().optional(),
+  assigned_role: z.string().trim().nullable().optional(),
 });
 
 // Events
@@ -558,13 +587,183 @@ router.patch('/staff/:id', requireAuth, async (req: AuthenticatedRequest, res) =
   });
 });
 
-// Tasks
-router.get('/events/:id/tasks', requireAuth, async (req: AuthenticatedRequest, res) => {
+// Assignable users list for Command / Plan Board dropdowns
+router.get('/users/assignable', requireAuth, async (req: AuthenticatedRequest, res) => {
   const user = req.authUser!;
-  const eventId = req.params.id;
-  if (!user.assignments.some((a) => a.eventId === eventId)) {
+  const eventId =
+    (typeof req.query.eventId === 'string' && req.query.eventId) ||
+    user.assignments[0]?.eventId;
+
+  if (!eventId || !user.assignments.some((a) => a.eventId === eventId)) {
     return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
   }
+
+  const assignments = await prisma.staffAssignment.findMany({
+    where: { eventId },
+    include: {
+      user: { select: { id: true, name: true, phone: true } },
+      zone: { select: { id: true, name: true } },
+    },
+    orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  const seen = new Set<string>();
+  const users = [];
+  for (const a of assignments) {
+    if (seen.has(a.userId)) continue;
+    seen.add(a.userId);
+    users.push({
+      id: a.user.id,
+      name: a.user.name,
+      email: a.user.phone,
+      role: toLowerRole(a.role),
+      zoneId: a.zoneId,
+      zoneName: a.zone?.name ?? null,
+    });
+  }
+
+  return res.status(200).json({ users });
+});
+
+function formatTaskSummary(
+  t: {
+    id: string;
+    eventId: string;
+    zoneId: string | null;
+    zone?: { name: string } | null;
+    phase: string;
+    title: string;
+    description: string;
+    dueAt: Date | null;
+    status: string;
+    assigneeId: string | null;
+    assignee?: { name: string } | null;
+    completedAt: Date | null;
+    completedBy: string | null;
+    completer?: { name: string } | null;
+    updatedAt: Date;
+  },
+  meta?: Partial<TaskExtraMeta>
+) {
+  const resolvedAssigneeName = t.assignee?.name ?? meta?.assigneeName ?? null;
+  const resolvedRole = meta?.assignedRole ? meta.assignedRole.toLowerCase() : null;
+  const overdue = Boolean(
+    t.dueAt &&
+      t.dueAt.getTime() < Date.now() &&
+      t.status !== 'DONE' &&
+      t.status !== 'PENDING_VERIFICATION'
+  );
+  const updatedIso = t.updatedAt.toISOString();
+  const hasProof = Boolean(meta?.hasProof);
+  const proofSubmittedAt = meta?.proofSubmittedAt ?? null;
+  const proofUrl = hasProof
+    ? `/api/tasks/${t.id}/proof-image${proofSubmittedAt ? `?v=${encodeURIComponent(proofSubmittedAt)}` : ''}`
+    : null;
+  const verificationStatus = meta?.verificationStatus ?? 'none';
+
+  return {
+    id: t.id,
+    eventId: t.eventId,
+    zoneId: t.zoneId,
+    zone_id: t.zoneId,
+    zoneName: t.zone?.name ?? null,
+    phase: t.phase,
+    title: t.title,
+    description: t.description,
+    dueAt: t.dueAt?.toISOString() ?? null,
+    status: t.status,
+    assigneeId: t.assigneeId,
+    assignee_id: t.assigneeId,
+    assigneeName: resolvedAssigneeName,
+    assignee_name: resolvedAssigneeName,
+    assignedRole: resolvedRole,
+    assigned_role: resolvedRole,
+    verificationStatus,
+    verification_status: verificationStatus,
+    proofSubmittedAt,
+    proof_submitted_at: proofSubmittedAt,
+    proofSubmittedById: meta?.proofSubmittedById ?? null,
+    proof_submitted_by_id: meta?.proofSubmittedById ?? null,
+    proofSubmittedByName: meta?.proofSubmittedByName ?? null,
+    proof_submitted_by_name: meta?.proofSubmittedByName ?? null,
+    proofNote: meta?.proofNote ?? null,
+    proof_note: meta?.proofNote ?? null,
+    verifiedById: meta?.verifiedById ?? null,
+    verified_by_id: meta?.verifiedById ?? null,
+    verifiedByName: meta?.verifiedByName ?? null,
+    verified_by_name: meta?.verifiedByName ?? null,
+    verifiedAt: meta?.verifiedAt ?? null,
+    verified_at: meta?.verifiedAt ?? null,
+    rejectionReason: meta?.rejectionReason ?? null,
+    rejection_reason: meta?.rejectionReason ?? null,
+    hasProof,
+    has_proof: hasProof,
+    proofUrl,
+    proof_url: proofUrl,
+    completedAt: t.completedAt?.toISOString() ?? null,
+    completedBy: t.completedBy,
+    completedByName: t.completer?.name ?? null,
+    updatedAt: updatedIso,
+    updated_at: updatedIso,
+    overdue,
+  };
+}
+
+async function resolveAssigneeDetails(
+  eventId: string,
+  rawAssigneeId: string | null | undefined,
+  rawAssignedRole: string | null | undefined,
+  rawAssigneeName: string | null | undefined
+): Promise<{
+  assigneeId: string | null;
+  assigneeName: string | null;
+  assignedRole: string | null;
+}> {
+  const cleanId = rawAssigneeId && rawAssigneeId.trim().length > 0 ? rawAssigneeId.trim() : null;
+  if (cleanId) {
+    const [targetUser, staffAssignment] = await Promise.all([
+      prisma.user.findUnique({ where: { id: cleanId }, select: { id: true, name: true } }),
+      prisma.staffAssignment.findFirst({
+        where: { eventId, userId: cleanId },
+        select: { role: true },
+      }),
+    ]);
+    return {
+      assigneeId: targetUser ? targetUser.id : cleanId,
+      assigneeName: targetUser?.name ?? rawAssigneeName ?? null,
+      assignedRole: staffAssignment
+        ? toLowerRole(staffAssignment.role)
+        : rawAssignedRole
+        ? toLowerRole(rawAssignedRole)
+        : null,
+    };
+  }
+
+  const cleanRole =
+    rawAssignedRole && rawAssignedRole.trim().length > 0
+      ? toLowerRole(rawAssignedRole)
+      : null;
+
+  return {
+    assigneeId: null,
+    assigneeName: null,
+    assignedRole: cleanRole,
+  };
+}
+
+// Tasks
+async function listTasksHandler(req: AuthenticatedRequest, res: Response) {
+  const user = req.authUser!;
+  const eventId =
+    (typeof req.params.id === 'string' && req.params.id) ||
+    (typeof req.query.eventId === 'string' && req.query.eventId) ||
+    user.assignments[0]?.eventId;
+
+  if (!eventId || !user.assignments.some((a) => a.eventId === eventId)) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+  }
+
+  await ensureTaskAssigneeColumns();
 
   const where: Record<string, unknown> = { eventId };
   if (typeof req.query.phase === 'string' && req.query.phase) {
@@ -577,7 +776,6 @@ router.get('/events/:id/tasks', requireAuth, async (req: AuthenticatedRequest, r
     where.status = req.query.status;
   }
 
-  const now = new Date();
   const rows = await prisma.task.findMany({
     where,
     include: {
@@ -588,55 +786,85 @@ router.get('/events/:id/tasks', requireAuth, async (req: AuthenticatedRequest, r
     orderBy: [{ dueAt: 'asc' }, { createdAt: 'asc' }],
   });
 
-  const tasks = rows.map((t) => ({
-    id: t.id,
-    eventId: t.eventId,
-    zoneId: t.zoneId,
-    zoneName: t.zone?.name ?? null,
-    phase: t.phase,
-    title: t.title,
-    description: t.description,
-    dueAt: t.dueAt?.toISOString() ?? null,
-    status: t.status,
-    assigneeId: t.assigneeId,
-    assigneeName: t.assignee?.name ?? null,
-    completedAt: t.completedAt?.toISOString() ?? null,
-    completedBy: t.completedBy,
-    completedByName: t.completer?.name ?? null,
-    overdue: Boolean(t.dueAt && t.dueAt.getTime() < now.getTime() && t.status !== 'DONE'),
-  }));
+  const metaMap = await readTaskAssigneeMeta(rows.map((r) => r.id));
+  const tasks = rows.map((t) => formatTaskSummary(t, metaMap.get(t.id)));
 
   return res.status(200).json({ tasks });
-});
+}
 
-router.post('/events/:id/tasks', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.get('/events/:id/tasks', requireAuth, listTasksHandler);
+router.get('/tasks', requireAuth, listTasksHandler);
+
+async function createTaskHandler(req: AuthenticatedRequest, res: Response) {
   const user = req.authUser!;
-  const eventId = req.params.id;
   const parsed = createTaskSchema.safeParse(req.body);
   if (!parsed.success) {
-    return sendApiError(res, 400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid task payload.');
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message || 'Invalid task payload.'
+    );
   }
 
   const data = parsed.data;
-  if (!canPerformAction(user, 'EDIT_EVENT_PLAN', { eventId, zoneId: data.zoneId ?? null })) {
+  const eventId =
+    (typeof req.params.id === 'string' && req.params.id) ||
+    data.eventId ||
+    data.event_id ||
+    user.assignments[0]?.eventId;
+
+  const zoneId = data.zoneId !== undefined ? data.zoneId : data.zone_id ?? null;
+  if (!eventId || !canPerformAction(user, 'EDIT_EVENT_PLAN', { eventId, zoneId })) {
     return sendApiError(res, 403, 'FORBIDDEN', 'Insufficient permissions to create tasks.');
   }
 
-  const created = await prisma.task.create({
-    data: {
-      eventId,
-      zoneId: data.zoneId ?? null,
-      phase: data.phase,
-      title: data.title,
-      description: data.description ?? '',
-      dueAt: data.dueAt ? new Date(data.dueAt) : null,
-      status: 'TODO',
-      assigneeId: data.assigneeId ?? null,
-    },
-    include: {
-      zone: { select: { id: true, name: true } },
-      assignee: { select: { id: true, name: true } },
-    },
+  await ensureTaskAssigneeColumns();
+
+  const rawAssigneeId =
+    data.assigneeId !== undefined
+      ? data.assigneeId
+      : data.assignee_id !== undefined
+      ? data.assignee_id
+      : data.assignedTo;
+  const rawAssignedRole =
+    data.assignedRole !== undefined ? data.assignedRole : data.assigned_role;
+  const rawAssigneeName =
+    data.assigneeName !== undefined ? data.assigneeName : data.assignee_name;
+
+  const resolved = await resolveAssigneeDetails(
+    eventId,
+    rawAssigneeId,
+    rawAssignedRole,
+    rawAssigneeName
+  );
+  const dueAtVal = data.dueAt !== undefined ? data.dueAt : data.due_at;
+
+  const created = await prisma.$transaction(async (tx) => {
+    const task = await tx.task.create({
+      data: {
+        eventId,
+        zoneId,
+        phase: data.phase,
+        title: data.title,
+        description: data.description ?? '',
+        dueAt: dueAtVal ? new Date(dueAtVal) : null,
+        status: 'TODO',
+        assigneeId: resolved.assigneeId,
+      },
+      include: {
+        zone: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+      },
+    });
+    await persistTaskAssigneeMeta(
+      task.id,
+      resolved.assigneeId,
+      resolved.assigneeName,
+      resolved.assignedRole,
+      tx
+    );
+    return task;
   });
 
   await writeAudit({
@@ -646,55 +874,77 @@ router.post('/events/:id/tasks', requireAuth, async (req: AuthenticatedRequest, 
     entity: 'Task',
     entityId: created.id,
     before: null,
-    after: created,
+    after: {
+      ...created,
+      assigneeName: resolved.assigneeName,
+      assignedRole: resolved.assignedRole,
+    },
   });
 
-  const summary = {
-    id: created.id,
-    eventId: created.eventId,
-    zoneId: created.zoneId,
-    zoneName: created.zone?.name ?? null,
-    phase: created.phase,
-    title: created.title,
-    description: created.description,
-    dueAt: created.dueAt?.toISOString() ?? null,
-    status: created.status,
-    assigneeId: created.assigneeId,
-    assigneeName: created.assignee?.name ?? null,
-    completedAt: null,
-    completedBy: null,
-    overdue: Boolean(created.dueAt && created.dueAt.getTime() < Date.now()),
-  };
+  const summary = formatTaskSummary(created, {
+    assigneeName: resolved.assigneeName,
+    assignedRole: resolved.assignedRole,
+  });
 
   realtimeBus.publish(eventId, 'task.updated', summary, {
     zoneId: created.zoneId,
     assigneeId: created.assigneeId,
   });
+  realtimeBus.publish(eventId, 'task_created', summary, {
+    zoneId: created.zoneId,
+    assigneeId: created.assigneeId,
+  });
 
   return res.status(201).json({ task: summary });
-});
+}
 
-router.patch('/tasks/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.post('/events/:id/tasks', requireAuth, createTaskHandler);
+router.post('/tasks', requireAuth, createTaskHandler);
+
+async function updateOrAssignTaskHandler(req: AuthenticatedRequest, res: Response) {
   const user = req.authUser!;
   const existing = await prisma.task.findUnique({ where: { id: req.params.id } });
   if (!existing) {
     return sendApiError(res, 404, 'NOT_FOUND', 'Task not found.');
   }
 
+  await ensureTaskAssigneeColumns();
+  const existingMetaMap = await readTaskAssigneeMeta([existing.id]);
+  const existingMeta = existingMetaMap.get(existing.id) ?? {
+    assigneeName: null,
+    assignedRole: null,
+  };
+
   const parsed = patchTaskSchema.safeParse(req.body);
   if (!parsed.success) {
-    return sendApiError(res, 400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid task update.');
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message || 'Invalid task update.'
+    );
   }
 
   const data = parsed.data;
+  const hasAssigneeField =
+    data.assigneeId !== undefined ||
+    data.assignee_id !== undefined ||
+    data.assignedTo !== undefined ||
+    data.assignedRole !== undefined ||
+    data.assigned_role !== undefined ||
+    data.assigneeName !== undefined ||
+    data.assignee_name !== undefined;
+
   const isOnlyStatusUpdate =
     data.status !== undefined &&
     data.title === undefined &&
     data.description === undefined &&
     data.phase === undefined &&
     data.zoneId === undefined &&
+    data.zone_id === undefined &&
     data.dueAt === undefined &&
-    data.assigneeId === undefined;
+    data.due_at === undefined &&
+    !hasAssigneeField;
 
   const canEdit = canPerformAction(user, 'EDIT_EVENT_PLAN', {
     eventId: existing.eventId,
@@ -704,75 +954,504 @@ router.patch('/tasks/:id', requireAuth, async (req: AuthenticatedRequest, res) =
     eventId: existing.eventId,
     zoneId: existing.zoneId,
     assigneeId: existing.assigneeId,
+    assignedRole: existingMeta.assignedRole,
   });
 
   if (isOnlyStatusUpdate ? !canComplete : !canEdit) {
     return sendApiError(res, 403, 'FORBIDDEN', 'Insufficient permissions to modify this task.');
   }
 
-  const now = new Date();
-  const updateData: Record<string, unknown> = { ...data };
-  if (data.dueAt !== undefined) {
-    updateData.dueAt = data.dueAt ? new Date(data.dueAt) : null;
-  }
-  if (data.status === 'DONE' && existing.status !== 'DONE') {
-    updateData.completedAt = now;
-    updateData.completedBy = user.id;
-  } else if (data.status && data.status !== 'DONE' && existing.status === 'DONE') {
-    updateData.completedAt = null;
-    updateData.completedBy = null;
+  let normalizedIncomingStatus: (typeof TaskStatuses)[number] | undefined;
+  if (data.status !== undefined) {
+    const rawS = data.status.trim().toUpperCase();
+    const mappedS = rawS === 'COMPLETED' ? 'DONE' : rawS;
+    if (!(TaskStatuses as readonly string[]).includes(mappedS)) {
+      return sendApiError(res, 400, 'VALIDATION_ERROR', 'Invalid task status.');
+    }
+    normalizedIncomingStatus = mappedS as (typeof TaskStatuses)[number];
   }
 
-  const updated = await prisma.task.update({
+  // Server-side Photo Proof & Zone Lead Verification Gate for Volunteers & Security
+  const callerRole = getPrimaryEventRole(user, existing.eventId);
+  if (
+    normalizedIncomingStatus === 'DONE' &&
+    (callerRole === 'VOLUNTEER' || callerRole === 'SECURITY')
+  ) {
+    return sendApiError(
+      res,
+      403,
+      'PROOF_REQUIRED',
+      'Proof image upload and Zone Lead verification required before marking task as done.'
+    );
+  }
+
+  const now = new Date();
+  const updateData: Record<string, unknown> = {};
+  if (data.title !== undefined) updateData.title = data.title;
+  if (data.description !== undefined) updateData.description = data.description;
+  if (data.phase !== undefined) updateData.phase = data.phase;
+
+  const nextZoneId = data.zoneId !== undefined ? data.zoneId : data.zone_id;
+  if (nextZoneId !== undefined) updateData.zoneId = nextZoneId;
+
+  const nextDueAt = data.dueAt !== undefined ? data.dueAt : data.due_at;
+  if (nextDueAt !== undefined) {
+    updateData.dueAt = nextDueAt ? new Date(nextDueAt) : null;
+  }
+
+  let nextAssigneeMeta = {
+    assigneeId: existing.assigneeId,
+    assigneeName: existingMeta.assigneeName,
+    assignedRole: existingMeta.assignedRole,
+  };
+
+  let wasReassigned = false;
+  if (hasAssigneeField) {
+    const rawAssigneeId =
+      data.assigneeId !== undefined
+        ? data.assigneeId
+        : data.assignee_id !== undefined
+        ? data.assignee_id
+        : data.assignedTo;
+    const rawAssignedRole =
+      data.assignedRole !== undefined ? data.assignedRole : data.assigned_role;
+    const rawAssigneeName =
+      data.assigneeName !== undefined ? data.assigneeName : data.assignee_name;
+
+    nextAssigneeMeta = await resolveAssigneeDetails(
+      existing.eventId,
+      rawAssigneeId,
+      rawAssignedRole,
+      rawAssigneeName
+    );
+    updateData.assigneeId = nextAssigneeMeta.assigneeId;
+    wasReassigned =
+      nextAssigneeMeta.assigneeId !== existing.assigneeId ||
+      nextAssigneeMeta.assignedRole !== existingMeta.assignedRole;
+  }
+
+  let effectiveStatus = normalizedIncomingStatus;
+  if (!effectiveStatus && wasReassigned && existing.status === 'DONE') {
+    effectiveStatus = 'TODO';
+  }
+  if (effectiveStatus !== undefined) {
+    updateData.status = effectiveStatus;
+    if (effectiveStatus === 'DONE' && existing.status !== 'DONE') {
+      updateData.completedAt = now;
+      updateData.completedBy = user.id;
+    } else if (effectiveStatus !== 'DONE' && existing.status === 'DONE') {
+      updateData.completedAt = null;
+      updateData.completedBy = null;
+    }
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.task.update({
+      where: { id: existing.id },
+      data: updateData,
+      include: {
+        zone: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        completer: { select: { id: true, name: true } },
+      },
+    });
+    if (hasAssigneeField) {
+      await persistTaskAssigneeMeta(
+        row.id,
+        nextAssigneeMeta.assigneeId,
+        nextAssigneeMeta.assigneeName,
+        nextAssigneeMeta.assignedRole,
+        tx
+      );
+    }
+    return row;
+  });
+
+  await writeAudit({
+    eventId: existing.eventId,
+    actorId: user.id,
+    action: updated.status === 'DONE' ? 'task.completed' : wasReassigned ? 'task.reassigned' : 'task.updated',
+    entity: 'Task',
+    entityId: updated.id,
+    before: {
+      status: existing.status,
+      title: existing.title,
+      assigneeId: existing.assigneeId,
+      assignedRole: existingMeta.assignedRole,
+    },
+    after: {
+      status: updated.status,
+      title: updated.title,
+      assigneeId: updated.assigneeId,
+      assigneeName: nextAssigneeMeta.assigneeName,
+      assignedRole: nextAssigneeMeta.assignedRole,
+      completedAt: updated.completedAt,
+      completedBy: updated.completedBy,
+    },
+  });
+
+  const metaAfter = (await readTaskAssigneeMeta([updated.id])).get(updated.id);
+  const summary = formatTaskSummary(updated, metaAfter);
+
+  realtimeBus.publish(existing.eventId, 'task.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'task_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+
+  return res.status(200).json({ task: summary });
+}
+
+// GET /api/tasks/my-work (must precede /tasks/:id)
+router.get('/tasks/my-work', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const eventId =
+    (typeof req.query.eventId === 'string' && req.query.eventId) ||
+    user.assignments[0]?.eventId;
+
+  if (!eventId || !user.assignments.some((a) => a.eventId === eventId)) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+  }
+
+  await ensureTaskAssigneeColumns();
+  const rows = await prisma.task.findMany({
+    where: { eventId },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      completer: { select: { id: true, name: true } },
+    },
+    orderBy: [{ dueAt: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  const metaMap = await readTaskAssigneeMeta(rows.map((r) => r.id));
+  const primaryRole = getPrimaryEventRole(user, eventId);
+  const lowerRole = primaryRole ? toLowerRole(primaryRole) : '';
+  const userNameLower = user.name.trim().toLowerCase();
+  const terminal = new Set(['DONE', 'COMPLETED', 'RESOLVED', 'CANCELLED']);
+
+  const tasks = rows
+    .map((t) => formatTaskSummary(t, metaMap.get(t.id)))
+    .filter((t) => {
+      if (terminal.has(String(t.status).toUpperCase())) return false;
+      if (t.assigneeId && String(t.assigneeId) === String(user.id)) return true;
+      if (!t.assigneeId && t.assigneeName && t.assigneeName.trim().toLowerCase() === userNameLower) {
+        return true;
+      }
+      if (!t.assigneeId && t.assignedRole && lowerRole && t.assignedRole === lowerRole) {
+        return true;
+      }
+      return false;
+    });
+
+  return res.status(200).json({ tasks });
+});
+
+// GET /api/tasks/pending-verification (Zone Lead, Command, Admin only)
+router.get('/tasks/pending-verification', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const eventId =
+    (typeof req.query.eventId === 'string' && req.query.eventId) ||
+    user.assignments[0]?.eventId;
+
+  if (!eventId || !user.assignments.some((a) => a.eventId === eventId)) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+  }
+
+  const primaryRole = getPrimaryEventRole(user, eventId);
+  if (
+    primaryRole !== 'ZONE_LEAD' &&
+    primaryRole !== 'COMMAND_OPERATOR' &&
+    primaryRole !== 'EVENT_DIRECTOR'
+  ) {
+    return sendApiError(
+      res,
+      403,
+      'FORBIDDEN',
+      'Only Zone Leads, Command Operators, and Event Directors can review verification proofs.'
+    );
+  }
+
+  await ensureTaskAssigneeColumns();
+  const rows = await prisma.task.findMany({
+    where: { eventId, status: 'PENDING_VERIFICATION' },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      completer: { select: { id: true, name: true } },
+    },
+    orderBy: { updatedAt: 'desc' },
+  });
+
+  const metaMap = await readTaskAssigneeMeta(rows.map((r) => r.id));
+  const ownZoneIds = new Set(getZoneLeadZoneIds(user, eventId));
+
+  const tasks = rows.map((t) => formatTaskSummary(t, metaMap.get(t.id)));
+  if (primaryRole === 'ZONE_LEAD' && ownZoneIds.size > 0) {
+    tasks.sort((a, b) => {
+      const aOwn = a.zoneId && ownZoneIds.has(a.zoneId) ? 0 : 1;
+      const bOwn = b.zoneId && ownZoneIds.has(b.zoneId) ? 0 : 1;
+      return aOwn - bOwn;
+    });
+  }
+
+  return res.status(200).json({ tasks });
+});
+
+const submitProofSchema = z.object({
+  imageData: z.string().trim().min(10).optional(),
+  image_data: z.string().trim().min(10).optional(),
+  dataUrl: z.string().trim().min(10).optional(),
+  mimeType: z.string().trim().max(64).optional(),
+  mime_type: z.string().trim().max(64).optional(),
+  note: z.string().trim().max(400).nullable().optional(),
+});
+
+// POST /api/tasks/:id/submit-proof
+router.post('/tasks/:id/submit-proof', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const existing = await prisma.task.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Task not found.');
+  }
+
+  await ensureTaskAssigneeColumns();
+  const existingMeta = (await readTaskAssigneeMeta([existing.id])).get(existing.id);
+
+  if (
+    !canPerformAction(user, 'COMPLETE_TASK', {
+      eventId: existing.eventId,
+      zoneId: existing.zoneId,
+      assigneeId: existing.assigneeId,
+      assignedRole: existingMeta?.assignedRole ?? null,
+    })
+  ) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not authorised to submit proof for this task.');
+  }
+
+  const parsed = submitProofSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return sendApiError(res, 400, 'VALIDATION_ERROR', 'Compressed proof image is required.');
+  }
+
+  const rawImage = parsed.data.imageData ?? parsed.data.image_data ?? parsed.data.dataUrl ?? '';
+  let mimeType = parsed.data.mimeType ?? parsed.data.mime_type ?? 'image/jpeg';
+  let base64Body = rawImage;
+
+  const dataUrlMatch = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(rawImage);
+  if (dataUrlMatch) {
+    mimeType = dataUrlMatch[1];
+    base64Body = dataUrlMatch[2];
+  }
+
+  const cleanBase64 = base64Body.replace(/\s+/g, '');
+  if (!cleanBase64) {
+    return sendApiError(res, 400, 'VALIDATION_ERROR', 'Proof image cannot be empty.');
+  }
+  const byteLen = Buffer.from(cleanBase64, 'base64').byteLength;
+  if (byteLen === 0 || byteLen > 500 * 1024) {
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      'Proof image must be between 1 byte and 500 KB after compression.'
+    );
+  }
+
+  const now = new Date();
+  const note = parsed.data.note?.trim() || null;
+
+  await prisma.$transaction(async (tx) => {
+    await insertTaskProofAndMarkPending(
+      {
+        taskId: existing.id,
+        mimeType,
+        imageData: cleanBase64,
+        submittedById: user.id,
+        submittedByName: user.name,
+        note,
+        now,
+      },
+      tx
+    );
+  });
+
+  const refreshed = await prisma.task.findUnique({
     where: { id: existing.id },
-    data: updateData,
     include: {
       zone: { select: { id: true, name: true } },
       assignee: { select: { id: true, name: true } },
       completer: { select: { id: true, name: true } },
     },
   });
+  const metaAfter = (await readTaskAssigneeMeta([existing.id])).get(existing.id);
+  const summary = formatTaskSummary(refreshed!, metaAfter);
 
   await writeAudit({
     eventId: existing.eventId,
     actorId: user.id,
-    action: updated.status === 'DONE' ? 'task.completed' : 'task.updated',
+    action: 'task.proof_submitted',
     entity: 'Task',
-    entityId: updated.id,
-    before: { status: existing.status, title: existing.title, assigneeId: existing.assigneeId },
+    entityId: existing.id,
+    before: { status: existing.status },
     after: {
-      status: updated.status,
-      title: updated.title,
-      assigneeId: updated.assigneeId,
-      completedAt: updated.completedAt,
-      completedBy: updated.completedBy,
+      status: summary.status,
+      verificationStatus: summary.verificationStatus,
+      proofNote: note,
     },
   });
 
-  const summary = {
-    id: updated.id,
-    eventId: updated.eventId,
-    zoneId: updated.zoneId,
-    zoneName: updated.zone?.name ?? null,
-    phase: updated.phase,
-    title: updated.title,
-    description: updated.description,
-    dueAt: updated.dueAt?.toISOString() ?? null,
-    status: updated.status,
-    assigneeId: updated.assigneeId,
-    assigneeName: updated.assignee?.name ?? null,
-    completedAt: updated.completedAt?.toISOString() ?? null,
-    completedBy: updated.completedBy,
-    completedByName: updated.completer?.name ?? null,
-    overdue: Boolean(updated.dueAt && updated.dueAt.getTime() < now.getTime() && updated.status !== 'DONE'),
-  };
-
   realtimeBus.publish(existing.eventId, 'task.updated', summary, {
-    zoneId: updated.zoneId,
-    assigneeId: updated.assigneeId,
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'task_updated', summary, {
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'task_proof_submitted', summary, {
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
   });
 
   return res.status(200).json({ task: summary });
 });
+
+// GET /api/tasks/:id/proof-image
+router.get('/tasks/:id/proof-image', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const task = await prisma.task.findUnique({
+    where: { id: req.params.id },
+    select: { id: true, eventId: true },
+  });
+  if (!task) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Task not found.');
+  }
+  if (!user.assignments.some((a) => a.eventId === task.eventId)) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+  }
+
+  const proof = await getLatestTaskProof(task.id);
+  if (!proof) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'No proof image uploaded for this task.');
+  }
+
+  const buffer = Buffer.from(proof.imageData, 'base64');
+  res.setHeader('Content-Type', proof.mimeType || 'image/jpeg');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  return res.status(200).send(buffer);
+});
+
+const verifyTaskSchema = z.object({
+  decision: z.enum(['approve', 'reject']),
+  reason: z.string().trim().max(400).optional(),
+});
+
+// PATCH /api/tasks/:id/verify (Zone Lead, Command, Admin only)
+router.patch('/tasks/:id/verify', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const existing = await prisma.task.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Task not found.');
+  }
+
+  const primaryRole = getPrimaryEventRole(user, existing.eventId);
+  if (
+    primaryRole !== 'ZONE_LEAD' &&
+    primaryRole !== 'COMMAND_OPERATOR' &&
+    primaryRole !== 'EVENT_DIRECTOR'
+  ) {
+    return sendApiError(
+      res,
+      403,
+      'FORBIDDEN',
+      'Only Zone Leads, Command Operators, and Event Directors can verify tasks.'
+    );
+  }
+
+  const parsed = verifyTaskSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return sendApiError(res, 400, 'VALIDATION_ERROR', 'decision must be approve or reject.');
+  }
+
+  const { decision, reason } = parsed.data;
+  if (decision === 'reject' && (!reason || reason.trim().length < 2)) {
+    return sendApiError(res, 400, 'VALIDATION_ERROR', 'A rejection reason is required.');
+  }
+
+  if (decision === 'approve') {
+    const proof = await getLatestTaskProof(existing.id);
+    if (!proof) {
+      return sendApiError(res, 400, 'VALIDATION_ERROR', 'Cannot approve task without an uploaded proof image.');
+    }
+  }
+
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    await applyTaskVerificationDecision(
+      {
+        taskId: existing.id,
+        decision,
+        verifierId: user.id,
+        verifierName: user.name,
+        reason: reason?.trim() || null,
+        now,
+      },
+      tx
+    );
+  });
+
+  const updated = await prisma.task.findUnique({
+    where: { id: existing.id },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      completer: { select: { id: true, name: true } },
+    },
+  });
+  const metaAfter = (await readTaskAssigneeMeta([existing.id])).get(existing.id);
+  const summary = formatTaskSummary(updated!, metaAfter);
+
+  await writeAudit({
+    eventId: existing.eventId,
+    actorId: user.id,
+    action: decision === 'approve' ? 'task.verified' : 'task.rejected',
+    entity: 'Task',
+    entityId: existing.id,
+    before: { status: existing.status },
+    after: {
+      decision,
+      status: summary.status,
+      verificationStatus: summary.verificationStatus,
+      rejectionReason: summary.rejectionReason,
+    },
+  });
+
+  realtimeBus.publish(existing.eventId, 'task.updated', summary, {
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'task_updated', summary, {
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  realtimeBus.publish(
+    existing.eventId,
+    decision === 'approve' ? 'task_verified' : 'task_rejected',
+    summary,
+    {
+      zoneId: existing.zoneId,
+      assigneeId: existing.assigneeId,
+    }
+  );
+
+  return res.status(200).json({ task: summary });
+});
+
+router.patch('/tasks/:id', requireAuth, updateOrAssignTaskHandler);
+router.post('/tasks/:id/assign', requireAuth, updateOrAssignTaskHandler);
 
 export default router;

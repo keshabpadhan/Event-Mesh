@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
-  AlertOctagon,
-  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   MessageSquare,
@@ -13,12 +12,10 @@ import { AppShell } from '../components/AppShell';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, ApiError } from '../lib/api';
 import { useEventStream } from '../hooks/useEventStream';
-import {
-  formatCountdown,
-  formatIST,
-  humanizeEnum,
-} from '../lib/format';
-import { useThemeUI } from '../lib/theme-ui';
+import { formatCountdown, formatIST, humanizeEnum } from '../lib/format';
+import { KINETIC_SPRING, SeverityBadge } from '../components/motion/MotionPrimitives';
+import uiStyles from '../styles/ui.module.css';
+import styles from './IncidentDetail.module.css';
 
 interface TimelineEntry {
   id: string;
@@ -80,7 +77,6 @@ export default function IncidentDetailPage() {
   const [reassignUserId, setReassignUserId] = useState('');
   const [escalateReason, setEscalateReason] = useState('');
   const [commentText, setCommentText] = useState('');
-  const ui = useThemeUI();
 
   const fetchDetail = useCallback(async () => {
     if (!id || !eventId) return;
@@ -120,13 +116,12 @@ export default function IncidentDetailPage() {
     onReconnect: fetchDetail,
   });
 
-  if (!eventId || !id) return null;
+  if (!eventId) return null;
 
   const isCommand = role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
-  const canAck = isCommand || role === 'ZONE_LEAD';
+  const canAck = isCommand || role === 'ZONE_LEAD' || incident?.assigneeId === user?.id;
+  const canChangeStatus = isCommand || role === 'ZONE_LEAD' || incident?.assigneeId === user?.id;
   const canEscalate = isCommand || role === 'ZONE_LEAD';
-  const canChangeStatus =
-    isCommand || role === 'ZONE_LEAD' || incident?.assigneeId === user?.id;
 
   const runAction = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -143,106 +138,79 @@ export default function IncidentDetailPage() {
 
   return (
     <AppShell eventId={eventId}>
-      <div className="space-y-5">
-        <div className="flex items-center justify-between gap-4">
-          <Link
-            to={isCommand || role === 'ZONE_LEAD' ? `/command/${eventId}` : `/field/${eventId}`}
-            className={`inline-flex items-center gap-1.5 text-sm font-medium ${ui.textMuted} hover:text-[#1E3A8A] transition-colors`}
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Operations</span>
+      <div className={styles.page}>
+        <div>
+          <Link to={`/command/${eventId}`} className={styles.backLink}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Back to Command Center</span>
           </Link>
         </div>
 
         {loading ? (
-          <div className={`${ui.surface} p-8 text-sm ${ui.textMuted}`}>
+          <div className={`${uiStyles.surfaceCard} ${styles.card}`} style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
             Loading incident details...
           </div>
         ) : error || !incident ? (
-          <div className="bg-[#EF4444]/15 border border-[#EF4444]/40 rounded-2xl p-6 text-sm text-rose-200">
-            {error ?? 'Incident not found.'}
-          </div>
+          <div className={uiStyles.bannerError}>{error ?? 'Incident not found.'}</div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left: Incident Summary & Timeline */}
-            <div className="lg:col-span-8 space-y-5">
-              <section className={`${ui.surface} p-6`}>
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <div className={styles.grid}>
+            <div className={styles.leftCol}>
+              <section className={`${uiStyles.surfaceCard} ${styles.card}`}>
+                <div className={styles.metaRow}>
+                  <SeverityBadge level={incident.severity} />
+                  <span>·</span>
+                  <span>{humanizeEnum(incident.type)}</span>
+                  <span>·</span>
+                  <span>{incident.zoneName}</span>
+                  <span>·</span>
                   <span
-                    className={`inline-flex items-center gap-1 font-mono ${incident.severity === 'SEV1'
-                      ? 'text-[#EF4444]'
-                      : incident.severity === 'SEV2'
-                        ? 'text-[#F59E0B]'
-                        : 'text-slate-300'
-                      }`}
-                  >
-                    {incident.severity === 'SEV1' ? (
-                      <AlertOctagon className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                    )}
-                    <span>{incident.severity}</span>
-                  </span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-300">{humanizeEnum(incident.type)}</span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-300">{incident.zoneName}</span>
-                  <span className="text-slate-600">·</span>
-                  <span
-                    className={
-                      incident.status === 'RESOLVED' || incident.status === 'CLOSED'
-                        ? 'text-[#10B981]'
-                        : incident.status === 'IN_PROGRESS'
-                          ? 'text-[#3B82F6]'
-                          : ui.isLight ? ui.textPrimary : 'text-white'
-                    }
+                    style={{
+                      color:
+                        incident.status === 'RESOLVED' || incident.status === 'CLOSED'
+                          ? 'var(--status-ok)'
+                          : incident.status === 'IN_PROGRESS'
+                            ? 'var(--interactive-primary)'
+                            : 'var(--text-primary)',
+                    }}
                   >
                     {humanizeEnum(incident.status)}
                   </span>
                   {incident.escalated && (
                     <>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-[#EF4444]">
-                        Escalated L{incident.escalationLevel}
-                      </span>
+                      <span>·</span>
+                      <SeverityBadge level="BREACH" label={`Escalated L${incident.escalationLevel}`} />
                     </>
                   )}
                 </div>
 
-                <h1 className={`mt-2 text-xl font-bold ${ui.textPrimary}`}>{incident.title}</h1>
-                {incident.description && (
-                  <p className={`mt-2 text-sm ${ui.textSecondary} leading-relaxed`}>
-                    {incident.description}
-                  </p>
-                )}
+                <h1 className={styles.title}>{incident.title}</h1>
+                {incident.description && <p className={styles.desc}>{incident.description}</p>}
 
-                <dl className={`mt-5 pt-4 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs`}>
+                <dl className={styles.dlGrid}>
                   <div>
-                    <dt className={`text-slate-500`}>Assigned Responder</dt>
-                    <dd className={`mt-0.5 font-medium ${ui.textPrimary}`}>
+                    <dt className={styles.dlLabel}>Assigned Responder</dt>
+                    <dd className={styles.dlValue}>
                       {incident.assigneeName ?? 'Unassigned'} ({humanizeEnum(incident.assignedTeam)})
                     </dd>
                   </div>
                   <div>
-                    <dt className={`text-slate-500`}>Reported By</dt>
-                    <dd className={`mt-0.5 font-medium ${ui.textPrimary}`}>
-                      {incident.reporterName ?? 'Staff'}
-                    </dd>
+                    <dt className={styles.dlLabel}>Reported By</dt>
+                    <dd className={styles.dlValue}>{incident.reporterName ?? 'Staff'}</dd>
                   </div>
                   <div>
-                    <dt className={`text-slate-500`}>Ack SLA</dt>
-                    <dd className="mt-0.5 font-mono tabular-nums font-medium">
+                    <dt className={styles.dlLabel}>Ack SLA</dt>
+                    <dd className={`${styles.dlValue} tabular-nums`} style={{ fontFamily: 'var(--font-mono)' }}>
                       {incident.ackedAt ? (
-                        <span className="text-[#10B981]">
+                        <span style={{ color: 'var(--status-ok)' }}>
                           Acked {formatIST(incident.ackedAt)}
                         </span>
                       ) : (
                         <span
-                          className={
-                            formatCountdown(incident.ackDueAt, nowMs).overdue
-                              ? 'text-[#EF4444] font-bold'
-                              : `${ui.textPrimary}`
-                          }
+                          style={{
+                            color: formatCountdown(incident.ackDueAt, nowMs).overdue
+                              ? 'var(--sev-1)'
+                              : 'var(--text-primary)',
+                          }}
                         >
                           {formatCountdown(incident.ackDueAt, nowMs).label}
                         </span>
@@ -250,19 +218,19 @@ export default function IncidentDetailPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Resolve SLA</dt>
-                    <dd className="mt-0.5 font-mono tabular-nums font-medium">
+                    <dt className={styles.dlLabel}>Resolve SLA</dt>
+                    <dd className={`${styles.dlValue} tabular-nums`} style={{ fontFamily: 'var(--font-mono)' }}>
                       {incident.resolvedAt ? (
-                        <span className="text-[#10B981]">
+                        <span style={{ color: 'var(--status-ok)' }}>
                           Resolved {formatIST(incident.resolvedAt)}
                         </span>
                       ) : (
                         <span
-                          className={
-                            formatCountdown(incident.resolveDueAt, nowMs).overdue
-                              ? 'text-[#EF4444] font-bold'
-                              : `${ui.textPrimary}`
-                          }
+                          style={{
+                            color: formatCountdown(incident.resolveDueAt, nowMs).overdue
+                              ? 'var(--sev-1)'
+                              : 'var(--text-primary)',
+                          }}
                         >
                           {formatCountdown(incident.resolveDueAt, nowMs).label}
                         </span>
@@ -272,50 +240,49 @@ export default function IncidentDetailPage() {
                 </dl>
 
                 {incident.resolutionNote && (
-                  <div className="mt-4 p-3.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/40 text-sm text-emerald-700">
-                    <div className="text-xs font-semibold text-[#10B981] mb-1">
-                      Resolution Note
-                    </div>
+                  <div className={styles.resNoteBox}>
+                    <div className={styles.resNoteTitle}>Resolution Note</div>
                     {incident.resolutionNote}
                   </div>
                 )}
               </section>
 
-              {/* Chronological Timeline */}
-              <section className={`${ui.surface} p-6`}>
-                <h2 className={`text-base font-semibold ${ui.textPrimary} pb-3 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
+              <section className={`${uiStyles.surfaceCard} ${styles.card}`}>
+                <h2 className={styles.sectionTitle}>
                   Incident Timeline ({incident.timeline.length})
                 </h2>
 
-                <ol className="mt-4 space-y-4">
-                  {incident.timeline.map((entry) => (
-                    <li
+                <ol className={styles.timelineList}>
+                  {incident.timeline.map((entry, idx) => (
+                    <motion.li
                       key={entry.id}
-                      className={`pb-4 border-b ${ui.isLight ? 'border-[#E2E8F0]/50' : 'border-white/10'} last:border-b-0 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ ...KINETIC_SPRING, delay: Math.min(idx * 0.04, 0.25) }}
+                      className={styles.timelineItem}
                     >
                       <div>
-                        <div className={`text-xs font-semibold ${ui.textPrimary}`}>
+                        <div className={styles.timelineHead}>
                           <span
-                            className={
-                              entry.kind === 'ESCALATED'
-                                ? 'text-[#EF4444]'
-                                : entry.kind === 'RESOLVED' || entry.kind === 'ACKED'
-                                  ? 'text-[#10B981]'
-                                  : 'text-[#1E3A8A]'
-                            }
+                            style={{
+                              color:
+                                entry.kind === 'ESCALATED'
+                                  ? 'var(--sev-1)'
+                                  : entry.kind === 'RESOLVED' || entry.kind === 'ACKED'
+                                    ? 'var(--status-ok)'
+                                    : 'var(--interactive-primary)',
+                            }}
                           >
                             {humanizeEnum(entry.kind)}
                           </span>{' '}
-                          · <span className={`font-normal ${ui.textMuted}`}>{entry.actorName}</span>
+                          · <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{entry.actorName}</span>
                         </div>
-                        <div className={`mt-1 text-sm ${ui.textSecondary}`}>
-                          {formatTimelineDescription(entry)}
-                        </div>
+                        <div className={styles.timelineBody}>{formatTimelineDescription(entry)}</div>
                       </div>
-                      <time className={`text-xs font-mono tabular-nums ${ui.textMuted} shrink-0`}>
+                      <time className={`${styles.timelineTime} tabular-nums`}>
                         {formatIST(entry.at)} IST
                       </time>
-                    </li>
+                    </motion.li>
                   ))}
                 </ol>
 
@@ -332,12 +299,9 @@ export default function IncidentDetailPage() {
                         setCommentText('');
                       });
                     }}
-                    className={`mt-5 pt-4 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'} space-y-2.5`}
+                    className={styles.commentForm}
                   >
-                    <label
-                      htmlFor="incident-comment"
-                      className={`block text-xs font-semibold ${ui.textBody}`}
-                    >
+                    <label htmlFor="incident-comment" className={styles.dlLabel} style={{ fontWeight: 600 }}>
                       Add Immutable Timeline Comment
                     </label>
                     <textarea
@@ -347,34 +311,28 @@ export default function IncidentDetailPage() {
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
                       placeholder="Log field observation, responder update, or handover note..."
-                      className={`w-full p-2.5 text-sm rounded-xl ${ui.input} focus:outline-none`}
+                      className={uiStyles.fieldTextarea}
                     />
-                    <button
-                      type="submit"
-                      disabled={busy || !commentText.trim()}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 ${ui.btnPrimary} disabled:opacity-50 text-xs font-semibold rounded-xl cursor-pointer`}
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Post Comment</span>
-                    </button>
+                    <div>
+                      <button
+                        type="submit"
+                        disabled={busy || !commentText.trim()}
+                        className={uiStyles.btnPrimary}
+                      >
+                        <MessageSquare size={14} aria-hidden="true" />
+                        <span>Post Comment</span>
+                      </button>
+                    </div>
                   </form>
                 )}
               </section>
             </div>
 
-            {/* Right: Operational Actions */}
-            <aside className="lg:col-span-4 space-y-4">
-              {actionError && (
-                <div className="p-3.5 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/40 text-xs text-rose-200">
-                  {actionError}
-                </div>
-              )}
+            <aside className={styles.rightCol}>
+              {actionError && <div className={uiStyles.bannerError}>{actionError}</div>}
 
-              {/* Workflow Actions */}
-              <section className={`${ui.surface} p-5 space-y-4`}>
-                <h2 className={`text-sm font-semibold ${ui.textPrimary} pb-2 border-b ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}>
-                  Response Actions
-                </h2>
+              <section className={`${uiStyles.surfaceCard} ${styles.actionCard}`}>
+                <h2 className={styles.sectionTitle}>Response Actions</h2>
 
                 {incident.status === 'OPEN' && canAck && (
                   <button
@@ -385,9 +343,9 @@ export default function IncidentDetailPage() {
                         apiRequest(`/api/incidents/${incident.id}/ack`, { method: 'POST' })
                       )
                     }
-                    className="w-full h-10 px-4 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 kw-white text-sm font-bold rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className={`${uiStyles.btnPrimary} ${styles.fullBtn}`}
                   >
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <CheckCircle2 size={16} aria-hidden="true" />
                     <span>Acknowledge Incident</span>
                   </button>
                 )}
@@ -404,14 +362,13 @@ export default function IncidentDetailPage() {
                         })
                       )
                     }
-                    className="w-full h-10 px-4 bg-[#3B82F6] hover:bg-blue-600 disabled:opacity-60 kw-white text-sm font-semibold rounded-md cursor-pointer"
+                    className={`${uiStyles.btnPrimary} ${styles.fullBtn}`}
                   >
                     Mark In Progress
                   </button>
                 )}
 
-                {(incident.status === 'ACKNOWLEDGED' ||
-                  incident.status === 'IN_PROGRESS') &&
+                {(incident.status === 'ACKNOWLEDGED' || incident.status === 'IN_PROGRESS') &&
                   canChangeStatus && (
                     <form
                       onSubmit={(e) => {
@@ -426,12 +383,10 @@ export default function IncidentDetailPage() {
                           })
                         );
                       }}
-                      className={`space-y-2 pt-2 border-t ${ui.isLight ? 'border-[#E2E8F0]' : 'border-white/10'}`}
+                      className={styles.commentForm}
+                      style={{ marginTop: 4, paddingTop: 12 }}
                     >
-                      <label
-                        htmlFor="resolution-note"
-                        className={`block text-xs font-semibold ${ui.textBody}`}
-                      >
+                      <label htmlFor="resolution-note" className={styles.dlLabel} style={{ fontWeight: 600 }}>
                         Resolve Incident (note min 10 chars)
                       </label>
                       <textarea
@@ -442,12 +397,12 @@ export default function IncidentDetailPage() {
                         value={resolutionNote}
                         onChange={(e) => setResolutionNote(e.target.value)}
                         placeholder="Describe root cause and resolution steps taken..."
-                        className={`w-full p-2.5 text-sm rounded-xl ${ui.input} focus:outline-none`}
+                        className={uiStyles.fieldTextarea}
                       />
                       <button
                         type="submit"
                         disabled={busy || resolutionNote.trim().length < 10}
-                        className="w-full h-10 px-4 bg-[#10B981] hover:bg-emerald-400 disabled:opacity-50 text-[#080C14] text-sm font-bold rounded-xl cursor-pointer"
+                        className={`${uiStyles.btnSuccess} ${styles.fullBtn}`}
                       >
                         Resolve Incident
                       </button>
@@ -466,31 +421,30 @@ export default function IncidentDetailPage() {
                         })
                       )
                     }
-                    className={`w-full h-10 px-4 ${ui.btnPrimary} disabled:opacity-60 text-sm font-semibold rounded-xl cursor-pointer`}
+                    className={`${uiStyles.btnPrimary} ${styles.fullBtn}`}
                   >
                     Close Resolved Incident
                   </button>
                 )}
 
                 {incident.status === 'CLOSED' && (
-                  <p className={`text-xs ${ui.textMuted}`}>
+                  <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                     This incident is closed. The timeline remains permanently archived.
                   </p>
                 )}
               </section>
 
-              {/* Reassign */}
               {isCommand && incident.status !== 'CLOSED' && (
-                <section className={`${ui.surface} p-5 space-y-3`}>
-                  <h2 className={`text-sm font-semibold ${ui.textPrimary} flex items-center gap-1.5`}>
-                    <UserCheck className={`w-4 h-4 ${ui.isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`} aria-hidden="true" />
+                <section className={`${uiStyles.surfaceCard} ${styles.actionCard}`}>
+                  <h2 className={styles.sectionTitle}>
+                    <UserCheck size={16} style={{ color: 'var(--interactive-primary)' }} aria-hidden="true" />
                     <span>Reassign Responder</span>
                   </h2>
                   <select
                     aria-label="Select responder"
                     value={reassignUserId}
                     onChange={(e) => setReassignUserId(e.target.value)}
-                    className={`w-full h-10 px-2.5 text-sm rounded-xl ${ui.input} focus:outline-none transition-colors`}
+                    className={uiStyles.fieldSelect}
                   >
                     <option value="">Choose staff member...</option>
                     {staff.map((s) => (
@@ -510,47 +464,44 @@ export default function IncidentDetailPage() {
                         })
                       )
                     }
-                    className={`w-full h-9 px-3 ${ui.btnGhost} text-xs font-semibold rounded-xl cursor-pointer`}
+                    className={`${uiStyles.btnGhost} ${styles.fullBtn}`}
                   >
                     Save Reassignment
                   </button>
                 </section>
               )}
 
-              {/* Manual Escalation */}
-              {canEscalate &&
-                incident.status !== 'RESOLVED' &&
-                incident.status !== 'CLOSED' && (
-                  <section className={`${ui.surface} border-[#EF4444]/40 p-5 space-y-3`}>
-                    <h2 className="text-sm font-semibold text-[#EF4444] flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                      <span>Manual Escalation</span>
-                    </h2>
-                    <input
-                      type="text"
-                      value={escalateReason}
-                      onChange={(e) => setEscalateReason(e.target.value)}
-                      placeholder="Reason for escalating to next level..."
-                      className={`w-full h-9 px-3 text-sm ${ui.input} focus:outline-none transition-colors`}
-                    />
-                    <button
-                      type="button"
-                      disabled={busy || escalateReason.trim().length < 3}
-                      onClick={() =>
-                        void runAction(async () => {
-                          await apiRequest(`/api/incidents/${incident.id}/escalate`, {
-                            method: 'POST',
-                            body: { reason: escalateReason.trim() },
-                          });
-                          setEscalateReason('');
-                        })
-                      }
-                      className="w-full h-9 px-3 bg-[#EF4444] hover:bg-rose-500 disabled:opacity-50 kw-white text-xs font-bold rounded-md cursor-pointer"
-                    >
-                      Escalate Now
-                    </button>
-                  </section>
-                )}
+              {canEscalate && incident.status !== 'RESOLVED' && incident.status !== 'CLOSED' && (
+                <section className={`${uiStyles.surfaceCard} ${styles.actionCard} ${styles.escalationCard}`}>
+                  <h2 className={styles.sectionTitle} style={{ color: 'var(--sev-1)' }}>
+                    <ShieldAlert size={16} aria-hidden="true" />
+                    <span>Manual Escalation</span>
+                  </h2>
+                  <input
+                    type="text"
+                    value={escalateReason}
+                    onChange={(e) => setEscalateReason(e.target.value)}
+                    placeholder="Reason for escalating to next level..."
+                    className={uiStyles.fieldInput}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || escalateReason.trim().length < 3}
+                    onClick={() =>
+                      void runAction(async () => {
+                        await apiRequest(`/api/incidents/${incident.id}/escalate`, {
+                          method: 'POST',
+                          body: { reason: escalateReason.trim() },
+                        });
+                        setEscalateReason('');
+                      })
+                    }
+                    className={`${uiStyles.btnDanger} ${styles.fullBtn}`}
+                  >
+                    Escalate Now
+                  </button>
+                </section>
+              )}
             </aside>
           </div>
         )}

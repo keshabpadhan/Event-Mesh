@@ -20,6 +20,8 @@ export interface SseSubscriber {
 export interface PublishMeta {
   zoneId?: string | null;
   assigneeId?: string | null;
+  reporterId?: string | null;
+  serviceType?: string;
   audience?: string; // ALL | ROLE:<Role> | ZONE:<zoneId>
 }
 
@@ -84,19 +86,22 @@ class RealtimeBus {
         return true;
 
       case 'incident.created':
-        return isCommand || inZone || isAssignee || (isZoneLead && inZone);
-
       case 'incident.updated':
-        return isCommand || isAssignee || (isZoneLead && inZone);
+      case 'incident_created':
+      case 'incident_updated':
+        return true;
 
       case 'alert.created':
-        return isCommand || (isZoneLead && (!meta.zoneId || inZone));
-
       case 'alert.acked':
-        return isCommand || (isZoneLead && (!meta.zoneId || inZone));
+        return true;
 
       case 'task.updated':
-        return isCommand || isAssignee || (isZoneLead && inZone);
+      case 'task_created':
+      case 'task_updated':
+      case 'task_proof_submitted':
+      case 'task_verified':
+      case 'task_rejected':
+        return true;
 
       case 'broadcast.created': {
         if (isCommand) return true;
@@ -112,6 +117,13 @@ class RealtimeBus {
         }
         return false;
       }
+
+      case 'qrs.created':
+      case 'qrs.updated':
+      case 'quick_alert_created':
+      case 'quick_alert_updated':
+      case 'quick_alert_escalated':
+        return true;
 
       default:
         return isCommand;

@@ -2,7 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useState,
   type ReactNode,
 } from 'react';
@@ -10,64 +10,95 @@ import React, {
 const THEME_KEY = 'kinetix-theme';
 
 export type Theme = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'system';
 
-/** Read the persisted theme, falling back to the system preference. */
-export function getStoredTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem(THEME_KEY) as Theme | null;
-  if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+/** Resolve a ThemeMode ('light' | 'dark' | 'system') to an active concrete theme. */
+export function resolveTheme(mode: ThemeMode): Theme {
+  if (mode === 'light' || mode === 'dark') return mode;
+  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/** Apply a theme to the document root and persist it. */
-export function applyTheme(theme: Theme): void {
-  if (typeof document === 'undefined') return;
-  const html = document.documentElement;
-  if (theme === 'light') {
-    html.setAttribute('data-theme', 'light');
-  } else {
-    html.removeAttribute('data-theme');
+/** Read the persisted preference ('light' | 'dark' | 'system'), defaulting to 'system'. */
+export function getStoredThemeMode(): ThemeMode {
+  if (typeof window === 'undefined') return 'system';
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+  } catch {
+    // Ignore storage read failures
+  }
+  return 'system';
+}
+
+/** Backward-compatible concrete theme getter. */
+export function getStoredTheme(): Theme {
+  return resolveTheme(getStoredThemeMode());
+}
+
+/** Apply ThemeMode to <html> and persist preference. */
+export function applyThemeMode(mode: ThemeMode): Theme {
+  const resolved = resolveTheme(mode);
+  if (typeof document !== 'undefined') {
+    const html = document.documentElement;
+    html.dataset.theme = resolved;
+    html.dataset.themeMode = mode;
   }
   try {
-    localStorage.setItem(THEME_KEY, theme);
+    localStorage.setItem(THEME_KEY, mode);
   } catch {
     // localStorage may be unavailable in private mode; ignore.
   }
+  return resolved;
 }
 
-/** Toggle between light and dark, returning the new theme. */
-export function toggleTheme(current: Theme): Theme {
-  const next: Theme = current === 'light' ? 'dark' : 'light';
-  applyTheme(next);
-  return next;
+export function applyTheme(theme: Theme): void {
+  applyThemeMode(theme);
 }
-
-// ---------------------------------------------------------------------------
-// React context so every UI component (nav, background orbs, pages) re-renders
-// in sync when the theme is toggled.
-// ---------------------------------------------------------------------------
 
 const ThemeContext = createContext<{
   theme: Theme;
+  mode: ThemeMode;
+  setMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
 } | null>(null);
 
-/** Provider that holds theme state, applies it to <html>, and persists it. */
+/** Provider holding 3-way Light / Dark / System theme state synced cleanly with OS preference. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
+  const [mode, setModeState] = useState<ThemeMode>(() => getStoredThemeMode());
+  const [theme, setTheme] = useState<Theme>(() => resolveTheme(getStoredThemeMode()));
 
-  // Apply the theme to <html> whenever state changes (including mount).
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+  useLayoutEffect(() => {
+    setTheme(applyThemeMode(mode));
 
-  const handleToggle = useCallback(() => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    if (mode !== 'system' || typeof window === 'undefined' || !window.matchMedia) {
+      return;
+    }
+
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      setTheme(applyThemeMode('system'));
+    };
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [mode]);
+
+  const setMode = useCallback((next: ThemeMode) => {
+    setModeState(next);
   }, []);
 
-  const value = { theme, toggleTheme: handleToggle };
+  const toggleTheme = useCallback(() => {
+    setModeState((prev) => {
+      const currentResolved = resolveTheme(prev);
+      return currentResolved === 'light' ? 'dark' : 'light';
+    });
+  }, []);
 
-  return React.createElement(ThemeContext.Provider, { value }, children);
+  return React.createElement(
+    ThemeContext.Provider,
+    { value: { theme, mode, setMode, toggleTheme } },
+    children
+  );
 }
 
 export function useTheme() {

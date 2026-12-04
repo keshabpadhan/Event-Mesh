@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest } from '../lib/api';
+import { apiRequest, setSessionToken } from '../lib/api';
 import { Role } from '../lib/enums';
 
 export interface UserAssignment {
@@ -47,10 +47,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshAuth = useCallback(async () => {
     try {
-      const res = await apiRequest<{ user: SessionUser; landingRoute: string }>('/api/auth/me');
+      const res = await apiRequest<{ user: SessionUser; landingRoute: string; token?: string }>('/api/auth/me');
+      if (res.token) setSessionToken(res.token);
       setUser(res.user);
       setLandingRoute(res.landingRoute);
     } catch {
+      setSessionToken(null);
       setUser(null);
       setLandingRoute('/login');
     } finally {
@@ -63,10 +65,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshAuth]);
 
   const login = useCallback(async (phone: string, pin: string, eventId?: string) => {
-    const res = await apiRequest<{ user: SessionUser; landingRoute: string }>(
+    const res = await apiRequest<{ user: SessionUser; landingRoute: string; token?: string }>(
       '/api/auth/login',
       { method: 'POST', body: { phone, pin, ...(eventId ? { eventId } : {}) } }
     );
+    if (res.token) setSessionToken(res.token);
     setUser(res.user);
     setLandingRoute(res.landingRoute);
     return res;
@@ -76,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiRequest('/api/auth/logout', { method: 'POST' });
     } finally {
+      setSessionToken(null);
       setUser(null);
       setLandingRoute('/login');
     }

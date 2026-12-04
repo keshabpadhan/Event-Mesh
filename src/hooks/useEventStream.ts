@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getSessionToken } from '../lib/api';
 import { RealtimeEventType } from '../lib/enums';
 
 export interface RealtimeMessage<T = any> {
@@ -11,11 +12,23 @@ export interface RealtimeMessage<T = any> {
 const STREAM_EVENTS: RealtimeEventType[] = [
   'incident.created',
   'incident.updated',
+  'incident_created',
+  'incident_updated',
   'alert.created',
   'alert.acked',
   'crowd.updated',
   'task.updated',
+  'task_created',
+  'task_updated',
+  'task_proof_submitted',
+  'task_verified',
+  'task_rejected',
   'broadcast.created',
+  'qrs.created',
+  'qrs.updated',
+  'quick_alert_created',
+  'quick_alert_updated',
+  'quick_alert_escalated',
 ];
 
 export function useEventStream(
@@ -40,7 +53,10 @@ export function useEventStream(
 
     const connect = () => {
       if (closed) return;
-      source = new EventSource(`/api/events/${eventId}/stream`, {
+      const base = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+      const token = getSessionToken();
+      const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
+      source = new EventSource(`${base}/api/events/${eventId}/stream${tokenQuery}`, {
         withCredentials: true,
       });
 
@@ -72,14 +88,36 @@ export function useEventStream(
       };
     };
 
+    const handleVisibleOrOnline = () => {
+      if (document.visibilityState === 'visible') {
+        onReconnectRef.current();
+        if (!source || source.readyState === EventSource.CLOSED) {
+          connect();
+        }
+      }
+    };
+
     connect();
+    document.addEventListener('visibilitychange', handleVisibleOrOnline);
+    window.addEventListener('online', handleVisibleOrOnline);
 
     return () => {
       closed = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
+      document.removeEventListener('visibilitychange', handleVisibleOrOnline);
+      window.removeEventListener('online', handleVisibleOrOnline);
       source?.close();
     };
   }, [eventId]);
+
+  // Lightweight 15-second fallback poll ONLY while SSE stream is disconnected
+  useEffect(() => {
+    if (!eventId || connected) return;
+    const poll = setInterval(() => {
+      onReconnectRef.current();
+    }, 15_000);
+    return () => clearInterval(poll);
+  }, [eventId, connected]);
 
   return { connected };
 }

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import type { Request, Response, NextFunction } from 'express';
 import { prisma } from './db';
-import { Role } from './enums';
+import { normalizeRole, Role } from './enums';
 
 export const SESSION_COOKIE_NAME = 'ieoir_session';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -125,11 +125,16 @@ export function clearSessionCookie(req: Request, res: Response): void {
 export function extractTokenFromRequest(req: Request): string | null {
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
-    return authHeader.slice(7).trim();
+    const bearer = authHeader.slice(7).trim();
+    if (bearer && bearer !== 'null' && bearer !== 'undefined') return bearer;
   }
   const cookieToken = req.cookies?.[SESSION_COOKIE_NAME];
   if (typeof cookieToken === 'string' && cookieToken.length > 0) {
     return cookieToken;
+  }
+  const queryToken = req.query?.token;
+  if (typeof queryToken === 'string' && queryToken.trim().length > 0) {
+    return queryToken.trim();
   }
   return null;
 }
@@ -166,7 +171,7 @@ export async function loadAuthUser(req: Request): Promise<AuthenticatedUser | nu
     assignments: user.assignments.map((a) => ({
       id: a.id,
       eventId: a.eventId,
-      role: a.role as Role,
+      role: normalizeRole(a.role) ?? (a.role as Role),
       zoneId: a.zoneId,
       onDuty: a.onDuty,
     })),
@@ -260,12 +265,18 @@ export type PermissionAction =
   | 'COMPLETE_TASK'
   | 'SEND_BROADCAST'
   | 'ACK_ALERT'
-  | 'VIEW_AUDIT_REPORTS';
+  | 'VIEW_AUDIT_REPORTS'
+  | 'TRIGGER_QRS'
+  | 'MANAGE_QRS'
+  | 'EDIT_EMERGENCY_SETTINGS';
 
 export interface PermissionContext {
   eventId?: string;
   zoneId?: string | null;
   assigneeId?: string | null;
+  assignedRole?: string | null;
+  reporterId?: string | null;
+  serviceType?: string;
 }
 
 export function canPerformAction(
@@ -354,13 +365,20 @@ export function canPerformAction(
         return true;
       }
       if (
-        ctx.assigneeId === user.id &&
+        ctx.assigneeId &&
+        String(ctx.assigneeId) === String(user.id) &&
         (roles.has('SECURITY') ||
           roles.has('MEDICAL') ||
           roles.has('VENDOR_COORD') ||
           roles.has('VOLUNTEER'))
       ) {
         return true;
+      }
+      if (!ctx.assigneeId && ctx.assignedRole) {
+        const targetRole = normalizeRole(ctx.assignedRole);
+        if (targetRole && roles.has(targetRole)) {
+          return true;
+        }
       }
       return false;
 
@@ -376,6 +394,27 @@ export function canPerformAction(
 
     case 'VIEW_AUDIT_REPORTS':
       return isDirectorOrOperator || roles.has('AUDITOR');
+
+    case 'TRIGGER_QRS':
+      return (
+        roles.has('EVENT_DIRECTOR') ||
+        roles.has('COMMAND_OPERATOR') ||
+        roles.has('ZONE_LEAD') ||
+        roles.has('SECURITY') ||
+        roles.has('MEDICAL') ||
+        roles.has('VENDOR_COORD') ||
+        roles.has('VOLUNTEER')
+      );
+
+    case 'MANAGE_QRS':
+      if (isDirectorOrOperator || roles.has('SECURITY') || roles.has('MEDICAL')) return true;
+      if (roles.has('ZONE_LEAD') && ctx.zoneId && ownZoneIds.has(ctx.zoneId)) {
+        return true;
+      }
+      return false;
+
+    case 'EDIT_EMERGENCY_SETTINGS':
+      return isDirectorOrOperator;
 
     default:
       return false;

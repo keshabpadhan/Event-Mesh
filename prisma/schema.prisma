@@ -49,6 +49,8 @@ model Event {
   alerts      Alert[]
   broadcasts  Broadcast[]
   auditLogs   AuditLog[]
+  quickAlerts QuickAlert[]
+  emergencySettings VenueEmergencySettings?
 }
 
 model Zone {
@@ -101,21 +103,48 @@ model Task {
   title            String
   description      String    @default("")
   dueAt            DateTime?
-  status           String    @default("TODO") // TaskStatus: TODO | IN_PROGRESS | DONE | BLOCKED
-  assigneeId       String?
-  completedAt      DateTime?
-  completedBy      String?
-  overdueAlertedAt DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  status               String    @default("TODO") // TaskStatus: TODO | IN_PROGRESS | PENDING_VERIFICATION | DONE | BLOCKED
+  assigneeId           String?
+  assigneeName         String?   @map("assignee_name")
+  assignedRole         String?   @map("assigned_role")
+  verificationStatus   String    @default("none") @map("verification_status") // none | pending | approved | rejected
+  proofSubmittedAt     DateTime? @map("proof_submitted_at")
+  proofSubmittedById   String?   @map("proof_submitted_by_id")
+  proofSubmittedByName String?   @map("proof_submitted_by_name")
+  proofNote            String?   @map("proof_note")
+  verifiedById         String?   @map("verified_by_id")
+  verifiedByName       String?   @map("verified_by_name")
+  verifiedAt           DateTime? @map("verified_at")
+  rejectionReason      String?   @map("rejection_reason")
+  completedAt          DateTime?
+  completedBy          String?
+  overdueAlertedAt     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  zone      Zone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
-  assignee  User? @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  completer User? @relation("TaskCompleter", fields: [completedBy], references: [id], onDelete: SetNull)
+  event     Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  zone      Zone?       @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  assignee  User?       @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  completer User?       @relation("TaskCompleter", fields: [completedBy], references: [id], onDelete: SetNull)
+  proofs    TaskProof[]
 
   @@index([eventId, status])
   @@index([eventId, phase, zoneId])
+}
+
+model TaskProof {
+  id              String   @id @default(cuid())
+  taskId          String   @map("task_id")
+  mimeType        String   @map("mime_type")
+  imageData       String   @map("image_data")
+  submittedById   String   @map("submitted_by_id")
+  submittedByName String   @map("submitted_by_name")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("task_proofs")
 }
 
 model CrowdReading {
@@ -169,6 +198,7 @@ model Incident {
   reporter User            @relation("IncidentReporter", fields: [reporterId], references: [id], onDelete: Restrict)
   events   IncidentEvent[]
   alerts   Alert[]
+  quickAlerts QuickAlert[]
 
   @@index([eventId, status])
   @@index([eventId, severity])
@@ -269,4 +299,76 @@ model AuditLog {
 
   @@index([eventId, at])
   @@index([eventId, entity, at])
+}
+
+model WaitlistEntry {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  organization String
+  eventScale   String
+  useCase      String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([email])
+  @@index([createdAt])
+}
+
+model SandboxPulse {
+  id         String   @id @default(cuid())
+  zoneLabel  String
+  severity   String
+  deltaCount Int
+  occupancy  Int
+  message    String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model QuickAlert {
+  id                 String    @id @default(cuid())
+  eventId            String    @map("event_id")
+  incidentId         String?   @map("incident_id")
+  serviceType        String    @map("service_type") // police | ambulance | fire | security_backup | medical_help
+  reporterId         String    @map("reporter_id")
+  reporterName       String    @map("reporter_name")
+  reporterRole       String    @map("reporter_role")
+  zone               String
+  lat                Float?
+  lng                Float?
+  contextTags        String    @default("[]") @map("context_tags")
+  photoUrl           String?   @map("photo_url")
+  status             String    @default("active") // active | acknowledged | escalated | cancelled | resolved
+  acknowledgedByName String?   @map("acknowledged_by_name")
+  acknowledgedByRole String?   @map("acknowledged_by_role")
+  acknowledgedAt     DateTime? @map("acknowledged_at")
+  idempotencyKey     String?   @map("idempotency_key")
+  clientCreatedAt    DateTime? @map("client_created_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  incident Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status, createdAt])
+  @@index([eventId, idempotencyKey])
+  @@index([incidentId])
+  @@map("quick_alerts")
+}
+
+model VenueEmergencySettings {
+  id              String   @id @default(cuid())
+  eventId         String   @unique @map("event_id")
+  venueName       String   @map("venue_name")
+  venueAddress    String   @map("venue_address")
+  zonesJson       String   @default("[]") @map("zones_json")
+  unifiedNumber   String   @default("112") @map("unified_number")
+  policeNumber    String   @default("100") @map("police_number")
+  ambulanceNumber String   @default("108") @map("ambulance_number")
+  fireNumber      String   @default("101") @map("fire_number")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("venue_emergency_settings")
 }

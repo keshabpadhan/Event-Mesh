@@ -29,6 +29,7 @@
       "criticalZones": "Zones at Critical",
       "activeAlerts": "Active Alerts"
     },
+    "qrsTitle": "Quick Response System (QRS)",
     "zonesTitle": "Venue Zones",
     "gridView": "Zone Grid",
     "mapView": "Venue Map",

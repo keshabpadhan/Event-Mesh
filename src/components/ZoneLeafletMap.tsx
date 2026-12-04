@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Crosshair, Layers, LocateFixed } from 'lucide-react';
 import { OccupancyBand } from '../lib/enums';
-import { useThemeUI } from '../lib/theme-ui';
+import styles from './ZoneLeafletMap.module.css';
 
 export interface MapZoneItem {
   zoneId: string;
@@ -36,10 +36,10 @@ interface ZoneLeafletMapProps {
 }
 
 const BAND_COLORS: Record<OccupancyBand, string> = {
-  NORMAL: '#10B981', // Secure Emerald
-  WARN: '#F59E0B', // Alert Amber
+  NORMAL: '#22C55E', // Healthy Emerald
+  WARN: '#F97316', // Alert Orange
   CRITICAL: '#EF4444', // Emergency Crimson
-  STALE: '#64748B', // Neutral Slate
+  STALE: '#737373', // Neutral Gray
 };
 
 type MapStyleKey = 'dark' | 'satellite' | 'street';
@@ -94,7 +94,6 @@ export default function ZoneLeafletMap({
   const zoneLayerRef = useRef<L.LayerGroup | null>(null);
   const draftLayerRef = useRef<L.LayerGroup | null>(null);
   const hasFittedRef = useRef(false);
-  const ui = useThemeUI();
 
   const onSelectZoneRef = useRef(onSelectZone);
   onSelectZoneRef.current = onSelectZone;
@@ -233,18 +232,24 @@ export default function ZoneLeafletMap({
       if (z.lat === null || z.lng === null) continue;
       bounds.push([z.lat, z.lng]);
 
-      const color = BAND_COLORS[z.band] ?? '#64748B';
+      const color = BAND_COLORS[z.band] ?? '#737373';
       const isSelected = z.zoneId === selectedZoneId;
       const incStats = activeIncidentsByZone.get(z.zoneId);
       const hasSev1 = (incStats?.sev1 ?? 0) > 0;
       const hasIncidents = (incStats?.total ?? 0) > 0;
       const shouldPulse = z.band === 'CRITICAL' || hasSev1;
 
+      const cs = typeof document !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+      const selectColor = cs?.getPropertyValue('--accent-primary').trim() || '#B81D55';
+      const labelBg = cs?.getPropertyValue('--bg-elevated').trim() || '#181818';
+      const labelBorder = cs?.getPropertyValue('--border-strong').trim() || '#363636';
+      const labelText = cs?.getPropertyValue('--text-primary').trim() || '#F5F5F5';
+
       // Geographic tactical zone perimeter ring
       const perimeterMeters = Math.min(75, Math.max(28, Math.sqrt(z.capacity) * 1.1));
       L.circle([z.lat, z.lng], {
         radius: perimeterMeters,
-        color: isSelected ? '#00E5FF' : color,
+        color: isSelected ? selectColor : color,
         fillColor: color,
         weight: isSelected ? 2.5 : 1.5,
         opacity: isSelected ? 0.95 : 0.6,
@@ -254,7 +259,7 @@ export default function ZoneLeafletMap({
 
       // Pulsing sonar marker for Critical occupancy or active SEV-1 incident
       if (shouldPulse) {
-        const sonarColor = hasSev1 || z.band === 'CRITICAL' ? '#EF4444' : '#F59E0B';
+        const sonarColor = hasSev1 || z.band === 'CRITICAL' ? '#EF4444' : '#F97316';
         const sonarIcon = L.divIcon({
           className: 'kinetix-map-icon',
           iconSize: [36, 36],
@@ -273,7 +278,7 @@ export default function ZoneLeafletMap({
       const node = L.circleMarker([z.lat, z.lng], {
         radius: isSelected ? 11 : 8,
         fillColor: color,
-        color: isSelected ? '#00E5FF' : '#080C14',
+        color: isSelected ? selectColor : labelBg,
         weight: isSelected ? 3 : 2,
         opacity: 1,
         fillOpacity: 0.96,
@@ -282,14 +287,14 @@ export default function ZoneLeafletMap({
       const pctText = z.band === 'STALE' ? 'STALE' : `${Math.round(z.occupancyPct)}%`;
       const safeName = escapeHtml(z.zoneName);
       const incHtml = hasIncidents
-        ? `<div style="margin-top:4px;color:#FCA5A5;font-weight:600;">${incStats!.total} active incident${
+        ? `<div style="margin-top:4px;color:var(--sev-1-text);font-weight:600;">${incStats!.total} active incident${
             incStats!.total > 1 ? 's' : ''
           }${hasSev1 ? ` (${incStats!.sev1} SEV-1)` : ''}</div>`
         : '';
 
       node.bindTooltip(
         `<div style="min-width:155px;">
-          <div style="font-weight:700;color:#F8FAFC;">${safeName}</div>
+          <div style="font-weight:700;color:${labelText};">${safeName}</div>
           <div style="margin-top:2px;font-family:monospace;color:${color};font-weight:600;">
             ${z.count.toLocaleString()} / ${z.capacity.toLocaleString()} (${pctText})
           </div>
@@ -312,8 +317,8 @@ export default function ZoneLeafletMap({
       // Permanent tactical label below each zone node
       const badgeHtml = hasIncidents
         ? `<span style="margin-left:5px;padding:0 4px;border-radius:3px;background:${
-            hasSev1 ? '#EF4444' : '#F59E0B'
-          };color:#080C14;font-weight:700;font-size:9px;">!${incStats!.total}</span>`
+            hasSev1 ? '#EF4444' : '#F97316'
+          };color:#000000;font-weight:700;font-size:9px;">!${incStats!.total}</span>`
         : '';
 
       const labelIcon = L.divIcon({
@@ -327,13 +332,13 @@ export default function ZoneLeafletMap({
           white-space:nowrap;
           padding:2px 6px;
           border-radius:4px;
-          background:rgba(15,23,42,0.92);
-          border:1px solid ${isSelected ? '#00E5FF' : '#1E293B'};
-          color:#F1F5F9;
+          background:${labelBg};
+          border:1px solid ${isSelected ? selectColor : labelBorder};
+          color:${labelText};
           font-size:10px;
           font-weight:600;
           line-height:1.2;
-          box-shadow:0 4px 12px rgba(0,0,0,0.45);
+          box-shadow:0 4px 12px rgba(0,0,0,0.32);
           cursor:pointer;
         ">
           <span>${safeName}</span>
@@ -371,12 +376,16 @@ export default function ZoneLeafletMap({
     draftGroup.clearLayers();
     if (!draftPin) return;
 
+    const cs = typeof document !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+    const pinColor = cs?.getPropertyValue('--accent-primary').trim() || '#B81D55';
+    const pinBg = cs?.getPropertyValue('--wash-primary').trim() || 'rgba(184, 29, 85, 0.16)';
+
     const pinIcon = L.divIcon({
       className: 'kinetix-map-icon',
       iconSize: [24, 24],
       iconAnchor: [12, 12],
-      html: `<div style="width:24px;height:24px;border-radius:9999px;border:2px solid #00E5FF;background:rgba(0,229,255,0.22);display:flex;align-items:center;justify-content:center;">
-        <div style="width:6px;height:6px;border-radius:9999px;background:#00E5FF;"></div>
+      html: `<div style="width:24px;height:24px;border-radius:9999px;border:2px solid ${pinColor};background:${pinBg};display:flex;align-items:center;justify-content:center;">
+        <div style="width:6px;height:6px;border-radius:9999px;background:${pinColor};"></div>
       </div>`,
     });
 
@@ -398,65 +407,65 @@ export default function ZoneLeafletMap({
   const mappedCount = zones.filter((z) => z.lat !== null && z.lng !== null).length;
 
   return (
-    <div className={`relative rounded-lg overflow-hidden ${ui.mapContainer}`}>
+    <div data-lenis-prevent className={styles.wrapper}>
       <div
         ref={containerRef}
         style={{ height: `${height}px`, minHeight: `${height}px`, width: '100%' }}
-        className={onMapClick ? 'cursor-crosshair' : ''}
+        className={`${styles.mapCanvas} ${onMapClick ? styles.crosshair : ''}`}
         aria-label="Interactive tactical venue zone map"
       />
 
       {/* Top-Right Tactical Map HUD Controls */}
-      <div className="absolute top-3 right-3 z-[400] flex items-center gap-1.5">
+      <div className={styles.hudControls}>
         <button
           type="button"
           onClick={cycleStyle}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md ${ui.mapHudBtn} cursor-pointer transition-colors`}
+          className={styles.hudBtn}
           title="Switch map basemap (Dark Tactical, Satellite, Street)"
         >
-          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+          <Layers size={14} aria-hidden="true" />
           <span>{TILE_LAYERS[mapStyle].label}</span>
         </button>
 
         <button
           type="button"
           onClick={fitAllZones}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md ${ui.mapHudBtn} cursor-pointer transition-colors`}
+          className={styles.hudBtn}
           title="Recenter map to fit all venue zones"
         >
-          <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+          <LocateFixed size={14} aria-hidden="true" />
           <span>Fit Venue</span>
         </button>
       </div>
 
       {/* Bottom-Left Tactical Legend Overlay */}
-      <div className={`absolute bottom-3 left-3 z-[400] ${ui.mapLegend} px-3 py-2 text-[11px] pointer-events-none`}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
+      <div className={styles.legend}>
+        <div className={styles.legendItems}>
+          <span className={styles.legendItem}>
+            <span className={`${styles.dot} ${styles.dotOk}`} />
             <span>Normal</span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+          <span className={styles.legendItem}>
+            <span className={`${styles.dot} ${styles.dotWarn}`} />
             <span>Warn 80%+</span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
+          <span className={styles.legendItem}>
+            <span className={`${styles.dot} ${styles.dotCrit}`} />
             <span>Critical 95%+</span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
+          <span className={styles.legendItem}>
+            <span className={`${styles.dot} ${styles.dotStale}`} />
             <span>Stale</span>
           </span>
           {onMapClick && (
-            <span className="inline-flex items-center gap-1 text-[#1E3A8A] font-medium">
-              <Crosshair className="w-3 h-3" aria-hidden="true" />
+            <span className={styles.coordHint}>
+              <Crosshair size={12} aria-hidden="true" />
               <span>Click map to set coordinates</span>
             </span>
           )}
         </div>
         {mappedCount === 0 && (
-          <div className="mt-1 text-slate-400">
+          <div className={styles.emptyNote}>
             No zone coordinates configured yet.
           </div>
         )}

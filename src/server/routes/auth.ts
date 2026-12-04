@@ -128,6 +128,7 @@ router.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
   return res.status(200).json({
     user,
     landingRoute: getDefaultLandingRoute(user),
+    token: signSessionToken(user.id),
   });
 });
 

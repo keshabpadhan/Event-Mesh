@@ -1,0 +1,190 @@
+.spotlightCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-soft);
+  transition: border-color var(--transition-surface) ease,
+    box-shadow var(--transition-surface) ease,
+    transform 120ms ease;
+}
+
+.spotlightCard:focus-within {
+  border-color: var(--focus-ring);
+}
+
+.accentDefault { --spotlight-glow: var(--wash-soft); }
+.accentTeal    { --spotlight-glow: var(--wash-teal); }
+.accentViolet  { --spotlight-glow: var(--wash-violet); }
+.accentCoral   { --spotlight-glow: var(--wash-coral); }
+.accentPink    { --spotlight-glow: var(--wash-pink); }
+.accentRose    { --spotlight-glow: var(--wash-soft); }
+
+.edgeMask {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--gradient-hairline);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity var(--transition-surface) ease;
+}
+
+.specularLine {
+  pointer-events: none;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 0;
+  height: 1px;
+  opacity: 0.72;
+  background: var(--gradient-hairline);
+}
+
+.radialGlow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  background: radial-gradient(
+    380px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    var(--card-glow, var(--spotlight-glow, var(--wash-soft))),
+    transparent 68%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlightCard:hover {
+    border-color: var(--border-strong);
+  }
+
+  .spotlightCard:hover .edgeMask {
+    opacity: 0.72;
+  }
+
+  .spotlightCard:hover .radialGlow {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .spotlightCardInteractive:active {
+    transform: scale(0.97);
+  }
+}
+
+.spotlightContent {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+
+.kineticWrapper {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  margin-right: 0.26em;
+}
+
+.kineticWrapper:last-child {
+  margin-right: 0;
+}
+
+.kineticWord {
+  display: inline-block;
+  will-change: transform;
+}
+
+.morphBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.morphContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spin {
+  animation: spinAnim 0.9s linear infinite;
+}
+
+@keyframes spinAnim {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animatedNum {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Locked High-Chroma Severity & Status Badges with geometric shape pairing */
+.sevBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sev1 {
+  background: var(--sev-1-bg);
+  border-color: var(--sev-1-border);
+  color: var(--sev-1-text);
+}
+
+.sevHigh {
+  background: var(--sev-high-bg);
+  border-color: var(--sev-high-border);
+  color: var(--sev-high-text);
+}
+
+.sevMedium {
+  background: var(--sev-medium-bg);
+  border-color: var(--sev-medium-border);
+  color: var(--sev-medium-text);
+}
+
+.sevLow {
+  background: var(--sev-low-bg);
+  border-color: var(--sev-low-border);
+  color: var(--sev-low-text);
+}
+
+.sevBreach {
+  background: var(--sev-breach-bg);
+  border-color: var(--sev-breach-border);
+  color: var(--sev-1-text);
+}
+
+.sevOk {
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+  color: var(--status-ok-text);
+}
+
+.sevStale {
+  background: var(--status-stale-bg);
+  border-color: var(--status-stale-border);
+  color: var(--status-stale-text);
+}

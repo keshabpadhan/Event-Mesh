@@ -1,25 +1,33 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  Phone,
-  Lock,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
   Eye,
   EyeOff,
-  Users,
-  ChevronRight,
-  ChevronDown,
-  Check,
-  ArrowRight,
-  Send,
-  Sun,
+  Lock,
   Moon,
+  Phone,
+  Sun,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, ApiError } from '../lib/api';
 import en from '../lib/i18n/en.json';
 import { formatEventName } from '../lib/format';
-import { useThemeUI } from '../lib/theme-ui';
 import { useTheme } from '../lib/theme';
+import {
+  BentoCard,
+  KINETIC_SPRING,
+  MagneticButton,
+  SMOOTH_EASE,
+} from '../components/motion/MotionPrimitives';
+import uiStyles from '../styles/ui.module.css';
+import styles from './LoginPage.module.css';
 
 interface DemoAccount {
   name: string;
@@ -41,6 +49,208 @@ const SHORT_EVENT_NAMES: Record<string, string> = {
   evt_dhanu_yatra_bargarh_2025: 'Dhanu Yatra',
 };
 
+function resolveLoginCanvasPalette(isLight: boolean) {
+  if (isLight) {
+    return {
+      mode: 'light' as const,
+      bg: '#FAF8F4',
+      primary: '#9E4757',
+      secondary: '#C26675',
+      crimson: '#B91C3C',
+      sand: '#D3C9B8',
+      lineColor: 'rgba(158, 71, 87, 0.22)',
+      lineAltColor: '#D3C9B8',
+      cursorWash: 'rgba(194, 102, 117, 0.18)',
+      nodeAlpha: 0.72,
+    };
+  }
+  return {
+    mode: 'dark' as const,
+    bg: '#000000',
+    primary: '#B81D55',
+    secondary: '#D12664',
+    violet: '#8B5CF6',
+    teal: '#2DD4BF',
+    lineColor: 'rgba(184, 29, 85, 0.28)',
+    lineAltColor: 'rgba(139, 92, 246, 0.20)',
+    cursorWash: 'rgba(209, 38, 100, 0.16)',
+    nodeAlpha: 0.85,
+  };
+}
+
+function LoginNodeMeshCanvas({
+  theme,
+  reducedMotion,
+}: {
+  theme: 'light' | 'dark';
+  reducedMotion: boolean;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const paletteRef = useRef(resolveLoginCanvasPalette(theme === 'light'));
+
+  useEffect(() => {
+    paletteRef.current = resolveLoginCanvasPalette(theme === 'light');
+  }, [theme]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const syncFromDom = () => {
+      const activeLight = document.documentElement.dataset.theme === 'light';
+      paletteRef.current = resolveLoginCanvasPalette(activeLight);
+    };
+    syncFromDom();
+
+    const observer = new MutationObserver(syncFromDom);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const count = window.innerWidth < 768 ? 14 : 28;
+    const pointer = { x: -9999, y: -9999, active: false };
+
+    const nodes = Array.from({ length: count }, (_, i) => ({
+      x: ((i * 137) % 100) / 100,
+      y: ((i * 293) % 100) / 100,
+      vx: (((i % 5) - 2) * 0.00018) || 0.00012,
+      vy: ((((i + 2) % 5) - 2) * 0.00016) || -0.00012,
+      r: 2 + (i % 3),
+      role: i % 10, // 0-5 primary/secondary, 6-8 accent, 9 subtle depth highlight
+    }));
+
+    const pickNodeColor = (role: number): string => {
+      const p = paletteRef.current;
+      if (p.mode === 'light') {
+        if (role <= 4) return p.primary;
+        if (role <= 7) return p.secondary;
+        return role === 8 ? p.crimson : p.sand;
+      }
+      if (role <= 4) return p.primary;
+      if (role <= 6) return p.secondary;
+      return role <= 8 ? p.violet : p.teal;
+    };
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawFrame = () => {
+      if (document.hidden) return;
+      const p = paletteRef.current;
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      if (pointer.active && !reducedMotion) {
+        const grad = ctx.createRadialGradient(
+          pointer.x,
+          pointer.y,
+          0,
+          pointer.x,
+          pointer.y,
+          240
+        );
+        grad.addColorStop(0, p.cursorWash);
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      for (const n of nodes) {
+        if (!reducedMotion) {
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x < 0.04 || n.x > 0.96) n.vx *= -1;
+          if (n.y < 0.04 || n.y > 0.96) n.vy *= -1;
+        }
+      }
+
+      ctx.lineWidth = 1;
+      for (let i = 0; i < nodes.length; i++) {
+        const ax = nodes[i].x * width;
+        const ay = nodes[i].y * height;
+        for (let j = i + 1; j < nodes.length; j++) {
+          const bx = nodes[j].x * width;
+          const by = nodes[j].y * height;
+          const dist = Math.hypot(ax - bx, ay - by);
+          if (dist < 190) {
+            ctx.strokeStyle = (i + j) % 4 === 0 ? p.lineAltColor : p.lineColor;
+            ctx.globalAlpha = Math.max(0.12, 1 - dist / 190) * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+          }
+        }
+      }
+
+      for (const n of nodes) {
+        ctx.globalAlpha = p.nodeAlpha;
+        ctx.fillStyle = pickNodeColor(n.role);
+        ctx.beginPath();
+        ctx.arc(n.x * width, n.y * height, n.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (!reducedMotion && !document.hidden) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    };
+
+    const onPointerLeave = () => {
+      pointer.active = false;
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+      } else {
+        cancelAnimationFrame(rafId);
+        drawFrame();
+      }
+    };
+
+    resize();
+    drawFrame();
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerleave', onPointerLeave);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [reducedMotion]);
+
+  return <canvas ref={canvasRef} aria-hidden="true" className={styles.nodeCanvas} />;
+}
+
 export default function LoginPage() {
   const { user, landingRoute, login } = useAuth();
   const navigate = useNavigate();
@@ -56,9 +266,9 @@ export default function LoginPage() {
   const [demoEventName, setDemoEventName] = useState<string>('');
   const [staffOpen, setStaffOpen] = useState(false);
   const [eventMenuOpen, setEventMenuOpen] = useState(false);
-  const ui = useThemeUI();
-  const isLight = ui.isLight;
-  const { toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
+  const isLight = theme === 'light';
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!eventMenuOpen) return;
@@ -88,157 +298,6 @@ export default function LoginPage() {
     }
     return `+${digits}`;
   };
-
-  // Demo staff panel content — shared between desktop side-by-side and mobile overlay
-  const staffPanelContent = (
-    <div className={`flex flex-col h-full min-h-0 overflow-hidden ${ui.surface}`}>
-      <div className={`px-3 sm:px-4 py-3 border-b ${ui.border} flex items-center justify-between gap-2 shrink-0`}>
-        <span className={`font-body text-xs font-medium ${ui.textPrimary} truncate`} data-design-text-token="body-sm">
-          {formatEventName(demoEventName) || 'Event Mesh Operations'}
-        </span>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className={`font-mono text-[10px] font-medium tabular-nums ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`}>
-            {demoAccounts.length} Active
-          </span>
-          <button
-            type="button"
-            onClick={() => setStaffOpen(false)}
-            aria-label="Close staff accounts"
-            className={`md:hidden w-6 h-6 inline-flex items-center justify-center rounded-full transition-colors cursor-pointer ${
-              isLight
-                ? 'text-[#023047]/70 hover:text-[#023047] hover:bg-[#8ECAE6]/20'
-                : 'text-slate-300 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-      </div>
-      {demoEvents.length > 1 && (
-        <div className={`px-3.5 py-2.5 border-b ${ui.border} shrink-0`}>
-          <div data-event-menu className="relative">
-            <button
-              type="button"
-              aria-label="Select event"
-              aria-haspopup="listbox"
-              aria-expanded={eventMenuOpen}
-              onClick={() => setEventMenuOpen((v) => !v)}
-              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                isLight
-                  ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/15 shadow-[0_1px_2px_rgba(2,48,71,0.06)]'
-                  : 'bg-[#070B12]/80 border-white/[0.10] text-slate-100 hover:border-[#06B6D4]/40 hover:bg-[#0B1120]'
-              }`}
-            >
-              <span className="truncate">
-                {SHORT_EVENT_NAMES[selectedEventId] ?? (formatEventName(demoEventName) || 'Select event')}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
-                  eventMenuOpen ? 'rotate-180' : ''
-                } ${isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {eventMenuOpen && (
-              <div
-                role="listbox"
-                aria-label="Available events"
-                className={`absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border p-1.5 shadow-lg ${
-                  isLight
-                    ? 'bg-[#FFFFFF] border-[#023047]/15 shadow-[0_12px_28px_rgba(2,48,71,0.14)]'
-                    : 'bg-[#0B1120] border-white/[0.12] shadow-[0_14px_32px_rgba(0,0,0,0.65)]'
-                }`}
-              >
-                {demoEvents.map((ev) => {
-                  const active = ev.id === selectedEventId;
-                  return (
-                    <button
-                      key={ev.id}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onClick={() => {
-                        setSelectedEventId(ev.id);
-                        setError(null);
-                        setEventMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
-                        active
-                          ? isLight
-                            ? 'bg-[#8ECAE6]/25 text-[#023047] font-semibold'
-                            : 'bg-[#06B6D4]/15 text-white font-semibold'
-                          : isLight
-                            ? 'text-[#023047]/80 hover:text-[#023047] hover:bg-[#8ECAE6]/15'
-                            : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                      }`}
-                    >
-                      <span className="truncate">{SHORT_EVENT_NAMES[ev.id] ?? ev.name}</span>
-                      {active && (
-                        <Check
-                          className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#219EBC]' : 'text-[#22D3EE]'}`}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-        <div data-component-id="table-selectable" data-component-type="table" data-component-variant="selectable" className="w-full">
-          <table className="w-full text-left border-collapse">
-            <thead className={`sticky top-0 z-10 border-b ${ui.border} ${isLight ? 'bg-[#F4FAFD]' : 'bg-[#080C14]'}`}>
-              <tr className="text-[11px]">
-                <th scope="col" className={`py-2.5 px-2.5 sm:px-3.5 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Staff Member</th>
-                <th scope="col" className={`py-2.5 px-1.5 sm:px-3 font-body font-medium ${ui.textMuted} tracking-tight whitespace-nowrap`} data-design-text-token="label-sm">Role</th>
-                <th scope="col" className={`py-2.5 px-2.5 sm:px-3.5 font-body font-medium ${ui.textMuted} tracking-tight text-right whitespace-nowrap`} data-design-text-token="label-sm">Phone</th>
-              </tr>
-            </thead>
-            <tbody id="staff-roster-body" className={`divide-y ${ui.divider}`}>
-              {demoAccounts.map((acc) => {
-                const selected = phone.replace(/\s+/g, '') === acc.phone;
-                return (
-                  <tr
-                    key={acc.phone}
-                    data-phone={acc.phone}
-                    data-name={acc.name}
-                    data-role={acc.role}
-                    aria-selected={selected}
-                    tabIndex={0}
-                    onClick={() => {
-                      setPhone(formatPhone(acc.phone.replace('+', '')));
-                      setPin('1234');
-                      setError(null);
-                      setStaffOpen(false);
-                    }}
-                    className={`cursor-pointer transition-all duration-150 ease-state-change ${
-                      selected
-                        ? isLight
-                          ? `bg-gradient-to-r from-[#8ECAE6]/35 via-[#8ECAE6]/20 to-[#8ECAE6]/5 shadow-[inset_3px_0_0_#219EBC] ${ui.textPrimary}`
-                          : 'bg-gradient-to-r from-[#06B6D4]/20 via-[#06B6D4]/10 to-transparent shadow-[inset_3px_0_0_#06B6D4] text-slate-100'
-                        : isLight
-                          ? `hover:bg-[#8ECAE6]/12 ${ui.textBody} focus-visible:outline-none focus-visible:bg-[#8ECAE6]/15`
-                          : 'hover:bg-white/[0.04] text-slate-200 focus-visible:outline-none focus-visible:bg-[#06B6D4]/10'
-                    }`}
-                  >
-                    <td className={`py-2.5 px-2.5 sm:px-3.5 font-body text-[11px] sm:text-xs max-w-[115px] sm:max-w-none truncate whitespace-nowrap ${selected ? 'font-semibold' : 'font-medium'} ${ui.textPrimary}`} data-design-text-token="body-sm">
-                      {acc.name}
-                    </td>
-                    <td className={`py-2.5 px-1.5 sm:px-3 font-body text-[11px] sm:text-xs max-w-[96px] sm:max-w-none truncate whitespace-nowrap ${selected ? (isLight ? 'text-[#023047] font-medium' : 'text-slate-100 font-medium') : ui.textBody}`} data-design-text-token="body-sm">{acc.role}</td>
-                    <td className={`py-2.5 px-2.5 sm:px-3.5 font-mono text-[11px] sm:text-xs tabular-nums whitespace-nowrap text-right ${selected ? (isLight ? 'text-[#219EBC] font-semibold' : 'text-[#22D3EE] font-semibold') : ui.textBody}`} data-design-text-token="label-sm">{formatPhone(acc.phone)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
 
   useEffect(() => {
     if (user && landingRoute && landingRoute !== '/login') {
@@ -286,263 +345,293 @@ export default function LoginPage() {
     }
   };
 
-  const signInFeedback = (
-    <p
-      id="sign-in-feedback"
-      role="status"
-      aria-live="polite"
-      className={`font-body text-sm text-rose-600 bg-rose-500/10 rounded-xl px-4 py-3 border border-rose-500/20 text-center ${error ? '' : 'hidden'}`}
-    >
-      <span>{error ?? ''}</span>
-    </p>
-  );
-
-  // Login card content — shared between desktop side-by-side and mobile overlay
-  const loginCardContent = (
-    <article
-      data-component-id="card-elevated"
-      data-component-type="card"
-      data-component-variant="elevated"
-      className={`relative z-20 w-full max-w-md max-h-full ${ui.surface} p-5 sm:p-6 flex flex-col gap-3.5 overflow-hidden`}
-    >
-      {/* Header: centered brand title + accent bar + gateway status */}
-      <header className={`flex flex-col items-center text-center gap-1.5 pb-4 border-b ${ui.border} shrink-0`}>
-        <span
-          className={`font-display font-extrabold text-[24px] tracking-[-0.035em] leading-none bg-clip-text text-transparent ${
-            isLight
-              ? 'bg-gradient-to-r from-[#023047] to-[#219EBC]'
-              : 'bg-gradient-to-r from-[#67E8F9] via-[#22D3EE] to-[#06B6D4]'
-          }`}
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          {en.brand}
+  const staffPanelContent = (
+    <div id="demo-staff-panel" className={styles.rosterPanel}>
+      <div className={styles.rosterHead}>
+        <span className={styles.rosterTitle}>
+          {formatEventName(demoEventName) || 'Event Mesh Operations'}
         </span>
-
-        <h1
-          className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}
-          data-design-text-token="headline-lg"
-        >
-          Command Portal Sign In
-        </h1>
-
-        <span
-          aria-hidden="true"
-          className={`w-10 h-0.5 rounded-full my-0.5 ${
-            isLight
-              ? 'bg-gradient-to-r from-[#219EBC] to-[#8ECAE6]'
-              : 'bg-gradient-to-r from-[#06B6D4] to-[#22D3EE]'
-          }`}
-        />
-
-        <p
-          className={`font-body text-xs ${ui.textMuted} text-pretty max-w-xs leading-relaxed`}
-          data-design-text-token="body-sm"
-        >
-          Connected to Event Mesh Local Gateway • Authenticate to begin.
-        </p>
-      </header>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3 shrink-0">
-        {/* COMPONENT: input-field-icon (Phone Number) */}
-        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" className="flex flex-col gap-1.5 w-full">
-          <span className={`font-body text-xs sm:text-sm font-medium ${ui.textBody} tracking-tight`} data-design-text-token="label-lg">Phone Number</span>
-          <div className="relative">
-            <Phone
-              className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${ui.textMuted} pointer-events-none transition-colors duration-150`}
-              aria-hidden="true"
-            />
-            <input
-              id="login-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              value={phone}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/[^0-9+]/g, '');
-                setPhone(formatPhone(raw));
-              }}
-              placeholder="+91 98610 00002"
-              className={`w-full rounded-xl pl-10 pr-4 py-2.5 font-mono text-sm tabular-nums ${ui.input} focus:outline-none transition-all duration-150 ease-state-change`}
-            />
-          </div>
-        </label>
-
-        {/* COMPONENT: input-field-icon (4-Digit PIN) */}
-        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" className="flex flex-col gap-1.5 w-full">
-          <span className={`font-body text-xs sm:text-sm font-medium ${ui.textBody} tracking-tight`} data-design-text-token="label-lg">4-Digit PIN</span>
-          <div className="relative">
-            <Lock
-              className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${ui.textMuted} pointer-events-none transition-colors duration-150`}
-              aria-hidden="true"
-            />
-            <input
-              id="login-pin"
-              type={pinVisible ? 'text' : 'password'}
-              inputMode="numeric"
-              maxLength={4}
-              required
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              placeholder="••••"
-              className={`w-full rounded-xl pl-10 pr-11 py-2.5 font-mono text-sm tabular-nums ${ui.input} focus:outline-none transition-all duration-150 ease-state-change`}
-            />
-
-            {/* PIN visibility toggle */}
-            <button
-              type="button"
-              aria-label={pinVisible ? 'Hide PIN' : 'Show PIN'}
-              onClick={() => setPinVisible(!pinVisible)}
-              className={`absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center ${ui.textMuted} transition-all duration-150 ease-state-change ${
-                isLight
-                  ? 'hover:text-[#219EBC] hover:bg-[#8ECAE6]/20 focus-visible:ring-[#219EBC]'
-                  : 'hover:text-[#22D3EE] hover:bg-white/[0.06] focus-visible:ring-[#06B6D4]'
-              } focus-visible:outline-none focus-visible:ring-2`}
-            >
-              {pinVisible ? (
-                <EyeOff className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <Eye className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </label>
-
-        {/* Primary CTA Button */}
-        <button
-          type="submit"
-          disabled={submitting}
-          className={`w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm tracking-tight transition-all duration-150 ease-state-change hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 cursor-pointer ${ui.btnPrimary} ${
-            isLight ? 'kw-white focus-visible:ring-[#219EBC]' : 'focus-visible:ring-[#06B6D4]'
-          }`}
-        >
-          <span>{submitting ? en.login.submitting : en.login.submit}</span>
-          <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-state-change hover:translate-x-1" aria-hidden="true" />
-        </button>
-
-        {signInFeedback}
-      </form>
-
-      {/* Divider: hairline with centered uppercase "OR" */}
-      <div className="relative flex items-center gap-2 shrink-0">
-        <span className={`flex-1 border-t ${ui.border}`}></span>
-        <span className={`font-body text-[10px] font-medium ${ui.textMuted} tracking-wider uppercase`} data-design-text-token="label-sm">or</span>
-        <span className={`flex-1 border-t ${ui.border}`}></span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className={`${styles.rosterCount} tabular-nums`}>{demoAccounts.length} Active</span>
+          <button
+            type="button"
+            onClick={() => setStaffOpen(false)}
+            aria-label="Close staff accounts"
+            className={styles.rosterCloseMobile}
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
       </div>
 
-      {/* Demo Staff Accounts button */}
-      <div className="flex flex-col gap-2 min-h-0">
+      {demoEvents.length > 1 && (
+        <div className={styles.eventSelectBar}>
+          <div data-event-menu>
+            <button
+              type="button"
+              aria-label="Select event"
+              aria-haspopup="listbox"
+              aria-expanded={eventMenuOpen}
+              onClick={() => setEventMenuOpen((v) => !v)}
+              className={styles.eventSelectBtn}
+            >
+              <span>
+                {SHORT_EVENT_NAMES[selectedEventId] ?? (formatEventName(demoEventName) || 'Select event')}
+              </span>
+              <ChevronDown
+                size={15}
+                className={`${styles.chevron} ${eventMenuOpen ? styles.chevronRotated : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {eventMenuOpen && (
+              <div role="listbox" aria-label="Available events" className={styles.eventDropdown}>
+                {demoEvents.map((ev) => {
+                  const active = ev.id === selectedEventId;
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        setSelectedEventId(ev.id);
+                        setError(null);
+                        setEventMenuOpen(false);
+                      }}
+                      className={`${styles.eventOption} ${active ? styles.eventOptionActive : ''}`}
+                    >
+                      <span>{SHORT_EVENT_NAMES[ev.id] ?? ev.name}</span>
+                      {active && <Check size={14} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={styles.rosterScroll}>
+        <table className={styles.rosterTable}>
+          <thead>
+            <tr>
+              <th scope="col">Staff Member</th>
+              <th scope="col">Role</th>
+              <th scope="col">Phone</th>
+            </tr>
+          </thead>
+          <tbody id="staff-roster-body">
+            {demoAccounts.map((acc) => {
+              const selected = phone.replace(/\s+/g, '') === acc.phone;
+              return (
+                <tr
+                  key={acc.phone}
+                  data-phone={acc.phone}
+                  data-name={acc.name}
+                  data-role={acc.role}
+                  aria-selected={selected}
+                  tabIndex={0}
+                  onClick={() => {
+                    setPhone(formatPhone(acc.phone.replace('+', '')));
+                    setPin('1234');
+                    setError(null);
+                    setStaffOpen(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPhone(formatPhone(acc.phone.replace('+', '')));
+                      setPin('1234');
+                      setError(null);
+                      setStaffOpen(false);
+                    }
+                  }}
+                  className={`${styles.rosterRow} ${selected ? styles.rosterRowSelected : ''}`}
+                >
+                  <td style={{ fontWeight: selected ? 600 : 500 }}>{acc.name}</td>
+                  <td style={{ color: 'var(--text-secondary)' }}>{acc.role}</td>
+                  <td className={`${styles.rosterPhone} tabular-nums`}>{formatPhone(acc.phone)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  const loginCardContent = (
+    <BentoCard>
+      <article className={styles.loginArticle}>
+        <header className={styles.cardHeader}>
+          <span className={styles.brandName}>{en.brand}</span>
+          <h1 className={styles.portalTitle}>Command Portal Sign In</h1>
+          <span aria-hidden="true" className={styles.accentRule} />
+          <p className={styles.gatewaySub}>
+            Connected to Event Mesh Local Gateway • Authenticate to begin.
+          </p>
+        </header>
+
+        <form onSubmit={handleSubmit} className={styles.form}>
+          <label className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>Phone Number</span>
+            <div className={styles.inputWrap}>
+              <Phone size={15} className={styles.inputIcon} aria-hidden="true" />
+              <input
+                id="login-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                value={phone}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^0-9+]/g, '');
+                  setPhone(formatPhone(raw));
+                }}
+                placeholder="+91 98610 00002"
+                className={`${uiStyles.fieldInput} ${styles.iconInput} tabular-nums`}
+              />
+            </div>
+          </label>
+
+          <label className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>4-Digit PIN</span>
+            <div className={styles.inputWrap}>
+              <Lock size={15} className={styles.inputIcon} aria-hidden="true" />
+              <input
+                id="login-pin"
+                type={pinVisible ? 'text' : 'password'}
+                inputMode="numeric"
+                maxLength={4}
+                required
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="••••"
+                className={`${uiStyles.fieldInput} ${styles.iconInput} tabular-nums`}
+              />
+              <button
+                type="button"
+                aria-label={pinVisible ? 'Hide PIN' : 'Show PIN'}
+                onClick={() => setPinVisible(!pinVisible)}
+                className={styles.pinToggle}
+              >
+                {pinVisible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+              </button>
+            </div>
+          </label>
+
+          <MagneticButton
+            type="submit"
+            disabled={submitting}
+            className={`${uiStyles.btnPrimary} ${styles.submitBtn}`}
+          >
+            <span>{submitting ? en.login.submitting : en.login.submit}</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </MagneticButton>
+
+          <p
+            id="sign-in-feedback"
+            role="status"
+            aria-live="polite"
+            className={error ? styles.errorFeedback : styles.hidden}
+          >
+            <span>{error ?? ''}</span>
+          </p>
+        </form>
+
+        <div className={styles.dividerRow}>
+          <span className={styles.dividerLine} />
+          <span className={styles.dividerText}>or</span>
+          <span className={styles.dividerLine} />
+        </div>
+
         <button
           id="toggle-staff-btn"
-          data-component-id="button-with-icon"
-          data-component-type="button"
-          data-component-variant="with-icon"
           type="button"
           aria-expanded={staffOpen}
           aria-controls="demo-staff-panel"
           onClick={() => setStaffOpen((v) => !v)}
-          className={`w-full shrink-0 inline-flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border font-body text-sm font-medium tracking-tight transition-all duration-150 ease-state-change focus-visible:outline-none focus-visible:ring-2 cursor-pointer ${
-            isLight
-              ? 'border-[#023047]/15 bg-[#8ECAE6]/10 text-[#023047] hover:border-[#219EBC] hover:bg-[#8ECAE6]/20 focus-visible:ring-[#219EBC]'
-              : 'border-white/10 bg-[#080C14]/70 text-slate-100 hover:border-[#06B6D4]/50 hover:bg-[#06B6D4]/10 focus-visible:ring-[#06B6D4]'
-          }`}
+          className={styles.staffToggleBtn}
         >
-          <span className="inline-flex items-center gap-2">
-            <Users className={`w-4 h-4 ${isLight ? 'text-[#219EBC]' : 'text-[#06B6D4]'}`} aria-hidden="true" />
-            <span data-design-text-token="label-lg">Demo Staff Accounts</span>
-            <span
-              className={`font-mono text-[10px] rounded px-1.5 py-0.5 ${
-                isLight
-                  ? 'text-[#023047] bg-[#FFB703]/25 border border-[#FFB703]/40'
-                  : 'text-[#22D3EE] bg-[#06B6D4]/15 border border-[#06B6D4]/30'
-              }`}
-            >
-              PIN: 1234
-            </span>
+          <span className={styles.staffToggleLeft}>
+            <Users size={15} style={{ color: 'var(--interactive-primary)' }} aria-hidden="true" />
+            <span>Demo Staff Accounts</span>
+            <span className={styles.pinTag}>PIN: 1234</span>
           </span>
           <ChevronRight
             id="toggle-staff-chevron"
-            className={`w-4 h-4 ${ui.textMuted} transition-transform duration-150 ease-state-change ${staffOpen ? 'rotate-180' : ''}`}
+            size={15}
+            className={`${styles.chevron} ${staffOpen ? styles.chevronRotated : ''}`}
             aria-hidden="true"
           />
         </button>
-      </div>
-    </article>
+      </article>
+    </BentoCard>
   );
 
   return (
-    <div className="relative h-dvh w-full bg-transparent flex flex-col overflow-hidden">
-      {/* Top-right icon-only theme switcher */}
+    <div className={styles.page}>
+      <LoginNodeMeshCanvas theme={theme} reducedMotion={Boolean(shouldReduceMotion)} />
+      <Link to="/" className={styles.backPill}>
+        <ArrowLeft size={14} aria-hidden="true" />
+        <span>Showcase</span>
+      </Link>
+
       <button
         type="button"
         onClick={toggleTheme}
         aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
         title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-        className={`group fixed top-4 right-4 z-30 w-9 h-9 inline-flex items-center justify-center rounded-full border shadow-sm cursor-pointer transition-all duration-200 active:scale-95 ${
-          isLight
-            ? 'bg-[#FFFFFF] border-[#023047]/15 text-[#023047] hover:bg-[#8ECAE6]/20 hover:border-[#219EBC]'
-            : 'bg-[#0F172A]/80 backdrop-blur-md border-white/10 text-slate-200 hover:bg-white/[0.08] hover:border-[#06B6D4]/40 hover:text-white'
-        }`}
+        className={styles.themeBtn}
       >
-        {isLight ? (
-          <Moon
-            className="w-4 h-4 group-hover:rotate-90 transition-transform duration-200"
-            aria-hidden="true"
-          />
-        ) : (
-          <Sun
-            className="w-4 h-4 group-hover:scale-110 transition-transform duration-200"
-            aria-hidden="true"
-          />
-        )}
+        {isLight ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
       </button>
 
-      <main className="flex-1 min-h-0 flex items-center justify-center p-4 relative z-10">
-        {/* ===== DESKTOP: Login card on left, Demo Accounts panel opens to the right ===== */}
-        <div className="hidden md:flex w-full max-w-[940px] items-stretch justify-center gap-5">
-          {/* Login Card */}
-          <div className="relative z-20 w-[448px] shrink-0 transition-all duration-200">
+      <main className={styles.main}>
+        <motion.div
+          layout={!shouldReduceMotion}
+          transition={KINETIC_SPRING}
+          className={styles.desktopStage}
+        >
+          <motion.div
+            layout={!shouldReduceMotion}
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: SMOOTH_EASE }}
+            className={styles.cardCol}
+          >
             {loginCardContent}
-          </div>
+          </motion.div>
 
-          {/* Right Panel — locked to exact same width & height as Login Card */}
-          {staffOpen && (
-            <div className="relative w-[448px] shrink-0 transition-all duration-200">
-              <div className="absolute inset-0 flex flex-col">
-                {staffPanelContent}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ===== MOBILE: Panel overlays from right ===== */}
-        <div className="md:hidden relative w-full max-w-md">
-          {/* Login Card — stays centered */}
-          <div className="relative z-20 w-full max-w-md max-h-full">
-            {loginCardContent}
-          </div>
-
-          {/* Panel Overlay */}
-          {staffOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm"
-                onClick={() => setStaffOpen(false)}
-              />
-              <div
-                className="fixed inset-0 z-40 w-full h-full flex items-center justify-center p-3"
-                onClick={() => setStaffOpen(false)}
-              >
-                <div
-                  className="relative w-full max-w-md max-h-[82dvh] flex flex-col"
-                  onClick={(e) => e.stopPropagation()}
+          <AnimatePresence>
+            {staffOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className={styles.mobileBackdrop}
+                  onClick={() => setStaffOpen(false)}
+                />
+                <motion.div
+                  key="staff-panel"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 20, scale: 0.97 }}
+                  animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, x: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 14, scale: 0.97 }}
+                  transition={KINETIC_SPRING}
+                  className={styles.rosterCol}
+                  onClick={() => setStaffOpen(false)}
                 >
-                  {staffPanelContent}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+                  <div className={styles.rosterAbs} onClick={(e) => e.stopPropagation()}>
+                    {staffPanelContent}
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+        </motion.div>
       </main>
     </div>
   );

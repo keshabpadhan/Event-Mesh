@@ -1,0 +1,24 @@
+.main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 36px;
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (max-width: 959px) {
+  .main {
+    padding: 16px 16px 32px;
+  }
+}
+
+@media print {
+  .main {
+    max-width: 100%;
+    padding: 0;
+  }
+}

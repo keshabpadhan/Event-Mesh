@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/db';
 import {
@@ -30,6 +30,7 @@ import {
 import { validateIncidentTransition } from '../../lib/rules/transitions';
 import { getTargetRoleForLevel } from '../../lib/rules/escalation';
 import { inAppChannel } from '../../lib/notify/inApp';
+import { resolveOptionalIncidentTriage } from '../../lib/aiTriage';
 
 const router = Router();
 
@@ -72,6 +73,7 @@ function formatIncidentSummary(inc: any) {
     eventId: inc.eventId,
     zoneId: inc.zoneId,
     zoneName: inc.zone?.name ?? '',
+    zone: inc.zone?.name ?? '',
     type: inc.type,
     severity: inc.severity,
     title: inc.title,
@@ -95,10 +97,14 @@ function formatIncidentSummary(inc: any) {
   };
 }
 
-router.get('/events/:id/incidents', requireAuth, async (req: AuthenticatedRequest, res) => {
+async function listIncidentsHandler(req: AuthenticatedRequest, res: Response) {
   const user = req.authUser!;
-  const eventId = req.params.id;
-  if (!user.assignments.some((a) => a.eventId === eventId)) {
+  const eventId =
+    (typeof req.params.id === 'string' && req.params.id) ||
+    (typeof req.query.eventId === 'string' && req.query.eventId) ||
+    user.assignments[0]?.eventId;
+
+  if (!eventId || !user.assignments.some((a) => a.eventId === eventId)) {
     return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
   }
 
@@ -115,7 +121,7 @@ router.get('/events/:id/incidents', requireAuth, async (req: AuthenticatedReques
     where.zoneId = req.query.zoneId;
   }
 
-  // Scope non-command roles appropriately
+  // Only restrict by zone when Zone Lead is scoped and no broader filter requested
   if (primaryRole === 'ZONE_LEAD') {
     const ownZones = getZoneLeadZoneIds(user, eventId);
     if (!where.zoneId) {
@@ -123,19 +129,6 @@ router.get('/events/:id/incidents', requireAuth, async (req: AuthenticatedReques
     } else if (!ownZones.includes(where.zoneId as string)) {
       return res.status(200).json({ incidents: [] });
     }
-  } else if (
-    primaryRole !== 'EVENT_DIRECTOR' &&
-    primaryRole !== 'COMMAND_OPERATOR' &&
-    primaryRole !== 'AUDITOR'
-  ) {
-    const assignedZones = user.assignments
-      .filter((a) => a.eventId === eventId && a.zoneId)
-      .map((a) => a.zoneId!);
-    where.OR = [
-      { assigneeId: user.id },
-      { reporterId: user.id },
-      ...(assignedZones.length > 0 ? [{ zoneId: { in: assignedZones } }] : []),
-    ];
   }
 
   const rows = await prisma.incident.findMany({
@@ -158,12 +151,19 @@ router.get('/events/:id/incidents', requireAuth, async (req: AuthenticatedReques
   return res.status(200).json({
     incidents: rows.map(formatIncidentSummary),
   });
-});
+}
 
-router.post('/events/:id/incidents', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.get('/events/:id/incidents', requireAuth, listIncidentsHandler);
+router.get('/incidents', requireAuth, listIncidentsHandler);
+
+async function createIncidentHandler(req: AuthenticatedRequest, res: Response) {
   const user = req.authUser!;
-  const eventId = req.params.id;
-  if (!canPerformAction(user, 'CREATE_INCIDENT', { eventId })) {
+  const eventId =
+    (typeof req.params.id === 'string' && req.params.id) ||
+    (typeof req.body?.eventId === 'string' && req.body.eventId) ||
+    user.assignments[0]?.eventId;
+
+  if (!eventId || !canPerformAction(user, 'CREATE_INCIDENT', { eventId })) {
     return sendApiError(res, 403, 'FORBIDDEN', 'Not authorised to create incidents.');
   }
 
@@ -188,8 +188,9 @@ router.post('/events/:id/incidents', requireAuth, async (req: AuthenticatedReque
     include: { user: { select: { id: true, name: true, phone: true } } },
   });
 
-  // Step 1: Pure Rules (SLA + Routing + Emergency Task check)
+  // Step 1: Pure Rules + non-blocking optional AI triage fallback (never fails on missing API key)
   const now = new Date();
+  await resolveOptionalIncidentTriage(data.type, data.severity);
   const { ackDueAt, resolveDueAt } = computeSlaDueTimes(data.severity as Severity, now);
   const routing = selectIncidentAssignee(
     data.type,
@@ -394,9 +395,16 @@ router.post('/events/:id/incidents', requireAuth, async (req: AuthenticatedReque
     zoneId: incident.zoneId,
     assigneeId: incident.assigneeId,
   });
+  realtimeBus.publish(eventId, 'incident_created', summary, {
+    zoneId: incident.zoneId,
+    assigneeId: incident.assigneeId,
+  });
 
   return res.status(201).json({ incident: summary });
-});
+}
+
+router.post('/events/:id/incidents', requireAuth, createIncidentHandler);
+router.post('/incidents', requireAuth, createIncidentHandler);
 
 router.get('/incidents/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   const user = req.authUser!;
@@ -522,6 +530,96 @@ router.post('/incidents/:id/ack', requireAuth, async (req: AuthenticatedRequest,
     zoneId: updated.zoneId,
     assigneeId: updated.assigneeId,
   });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+
+  return res.status(200).json({ incident: summary });
+});
+
+router.patch('/incidents/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const existing = await prisma.incident.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Incident not found.');
+  }
+
+  const hasStatusAccess = canPerformAction(user, 'CHANGE_INCIDENT_STATUS', {
+    eventId: existing.eventId,
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  const primaryRole = getPrimaryEventRole(user, existing.eventId);
+  const responderRoleOverride = primaryRole === 'SECURITY' || primaryRole === 'MEDICAL';
+
+  if (!hasStatusAccess && !responderRoleOverride) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not authorised to update this incident.');
+  }
+
+  const parsed = statusIncidentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message || 'Invalid status payload.'
+    );
+  }
+
+  const validation = validateIncidentTransition(
+    existing.status as IncidentStatus,
+    parsed.data.status,
+    parsed.data.resolutionNote
+  );
+  if (!validation.valid) {
+    return sendApiError(res, 409, 'INVALID_TRANSITION', validation.error!);
+  }
+
+  const now = new Date();
+  const updated = await prisma.incident.update({
+    where: { id: existing.id },
+    data: {
+      status: parsed.data.status,
+      ...(parsed.data.status === 'ACKNOWLEDGED' && !existing.ackedAt ? { ackedAt: now } : {}),
+      ...(parsed.data.status === 'RESOLVED'
+        ? {
+            resolvedAt: now,
+            ackedAt: existing.ackedAt ?? now,
+            resolutionNote: parsed.data.resolutionNote!.trim(),
+          }
+        : {}),
+    },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      reporter: { select: { id: true, name: true } },
+    },
+  });
+
+  await prisma.incidentEvent.create({
+    data: {
+      incidentId: existing.id,
+      actorId: user.id,
+      kind: parsed.data.status === 'RESOLVED' ? 'RESOLVED' : 'STATUS_CHANGED',
+      payload: JSON.stringify({
+        from: existing.status,
+        to: updated.status,
+        resolutionNote: updated.resolutionNote ?? undefined,
+      }),
+      at: now,
+    },
+  });
+
+  const summary = formatIncidentSummary(updated);
+  realtimeBus.publish(existing.eventId, 'incident.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
 
   return res.status(200).json({ incident: summary });
 });
@@ -609,6 +707,96 @@ router.post('/incidents/:id/assign', requireAuth, async (req: AuthenticatedReque
 
   const summary = formatIncidentSummary(updated);
   realtimeBus.publish(existing.eventId, 'incident.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+
+  return res.status(200).json({ incident: summary });
+});
+
+router.patch('/incidents/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const existing = await prisma.incident.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Incident not found.');
+  }
+
+  const hasStatusAccess = canPerformAction(user, 'CHANGE_INCIDENT_STATUS', {
+    eventId: existing.eventId,
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  const primaryRole = getPrimaryEventRole(user, existing.eventId);
+  const responderRoleOverride = primaryRole === 'SECURITY' || primaryRole === 'MEDICAL';
+
+  if (!hasStatusAccess && !responderRoleOverride) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not authorised to update this incident.');
+  }
+
+  const parsed = statusIncidentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message || 'Invalid status payload.'
+    );
+  }
+
+  const validation = validateIncidentTransition(
+    existing.status as IncidentStatus,
+    parsed.data.status,
+    parsed.data.resolutionNote
+  );
+  if (!validation.valid) {
+    return sendApiError(res, 409, 'INVALID_TRANSITION', validation.error!);
+  }
+
+  const now = new Date();
+  const updated = await prisma.incident.update({
+    where: { id: existing.id },
+    data: {
+      status: parsed.data.status,
+      ...(parsed.data.status === 'ACKNOWLEDGED' && !existing.ackedAt ? { ackedAt: now } : {}),
+      ...(parsed.data.status === 'RESOLVED'
+        ? {
+            resolvedAt: now,
+            ackedAt: existing.ackedAt ?? now,
+            resolutionNote: parsed.data.resolutionNote!.trim(),
+          }
+        : {}),
+    },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      reporter: { select: { id: true, name: true } },
+    },
+  });
+
+  await prisma.incidentEvent.create({
+    data: {
+      incidentId: existing.id,
+      actorId: user.id,
+      kind: parsed.data.status === 'RESOLVED' ? 'RESOLVED' : 'STATUS_CHANGED',
+      payload: JSON.stringify({
+        from: existing.status,
+        to: updated.status,
+        resolutionNote: updated.resolutionNote ?? undefined,
+      }),
+      at: now,
+    },
+  });
+
+  const summary = formatIncidentSummary(updated);
+  realtimeBus.publish(existing.eventId, 'incident.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
     zoneId: updated.zoneId,
     assigneeId: updated.assigneeId,
   });
@@ -716,6 +904,96 @@ router.post('/incidents/:id/status', requireAuth, async (req: AuthenticatedReque
     zoneId: updated.zoneId,
     assigneeId: updated.assigneeId,
   });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+
+  return res.status(200).json({ incident: summary });
+});
+
+router.patch('/incidents/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const existing = await prisma.incident.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Incident not found.');
+  }
+
+  const hasStatusAccess = canPerformAction(user, 'CHANGE_INCIDENT_STATUS', {
+    eventId: existing.eventId,
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  const primaryRole = getPrimaryEventRole(user, existing.eventId);
+  const responderRoleOverride = primaryRole === 'SECURITY' || primaryRole === 'MEDICAL';
+
+  if (!hasStatusAccess && !responderRoleOverride) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not authorised to update this incident.');
+  }
+
+  const parsed = statusIncidentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message || 'Invalid status payload.'
+    );
+  }
+
+  const validation = validateIncidentTransition(
+    existing.status as IncidentStatus,
+    parsed.data.status,
+    parsed.data.resolutionNote
+  );
+  if (!validation.valid) {
+    return sendApiError(res, 409, 'INVALID_TRANSITION', validation.error!);
+  }
+
+  const now = new Date();
+  const updated = await prisma.incident.update({
+    where: { id: existing.id },
+    data: {
+      status: parsed.data.status,
+      ...(parsed.data.status === 'ACKNOWLEDGED' && !existing.ackedAt ? { ackedAt: now } : {}),
+      ...(parsed.data.status === 'RESOLVED'
+        ? {
+            resolvedAt: now,
+            ackedAt: existing.ackedAt ?? now,
+            resolutionNote: parsed.data.resolutionNote!.trim(),
+          }
+        : {}),
+    },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      reporter: { select: { id: true, name: true } },
+    },
+  });
+
+  await prisma.incidentEvent.create({
+    data: {
+      incidentId: existing.id,
+      actorId: user.id,
+      kind: parsed.data.status === 'RESOLVED' ? 'RESOLVED' : 'STATUS_CHANGED',
+      payload: JSON.stringify({
+        from: existing.status,
+        to: updated.status,
+        resolutionNote: updated.resolutionNote ?? undefined,
+      }),
+      at: now,
+    },
+  });
+
+  const summary = formatIncidentSummary(updated);
+  realtimeBus.publish(existing.eventId, 'incident.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
 
   return res.status(200).json({ incident: summary });
 });
@@ -819,6 +1097,96 @@ router.post('/incidents/:id/escalate', requireAuth, async (req: AuthenticatedReq
 
   const summary = formatIncidentSummary(updated);
   realtimeBus.publish(existing.eventId, 'incident.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+
+  return res.status(200).json({ incident: summary });
+});
+
+router.patch('/incidents/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const existing = await prisma.incident.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Incident not found.');
+  }
+
+  const hasStatusAccess = canPerformAction(user, 'CHANGE_INCIDENT_STATUS', {
+    eventId: existing.eventId,
+    zoneId: existing.zoneId,
+    assigneeId: existing.assigneeId,
+  });
+  const primaryRole = getPrimaryEventRole(user, existing.eventId);
+  const responderRoleOverride = primaryRole === 'SECURITY' || primaryRole === 'MEDICAL';
+
+  if (!hasStatusAccess && !responderRoleOverride) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not authorised to update this incident.');
+  }
+
+  const parsed = statusIncidentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendApiError(
+      res,
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message || 'Invalid status payload.'
+    );
+  }
+
+  const validation = validateIncidentTransition(
+    existing.status as IncidentStatus,
+    parsed.data.status,
+    parsed.data.resolutionNote
+  );
+  if (!validation.valid) {
+    return sendApiError(res, 409, 'INVALID_TRANSITION', validation.error!);
+  }
+
+  const now = new Date();
+  const updated = await prisma.incident.update({
+    where: { id: existing.id },
+    data: {
+      status: parsed.data.status,
+      ...(parsed.data.status === 'ACKNOWLEDGED' && !existing.ackedAt ? { ackedAt: now } : {}),
+      ...(parsed.data.status === 'RESOLVED'
+        ? {
+            resolvedAt: now,
+            ackedAt: existing.ackedAt ?? now,
+            resolutionNote: parsed.data.resolutionNote!.trim(),
+          }
+        : {}),
+    },
+    include: {
+      zone: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+      reporter: { select: { id: true, name: true } },
+    },
+  });
+
+  await prisma.incidentEvent.create({
+    data: {
+      incidentId: existing.id,
+      actorId: user.id,
+      kind: parsed.data.status === 'RESOLVED' ? 'RESOLVED' : 'STATUS_CHANGED',
+      payload: JSON.stringify({
+        from: existing.status,
+        to: updated.status,
+        resolutionNote: updated.resolutionNote ?? undefined,
+      }),
+      at: now,
+    },
+  });
+
+  const summary = formatIncidentSummary(updated);
+  realtimeBus.publish(existing.eventId, 'incident.updated', summary, {
+    zoneId: updated.zoneId,
+    assigneeId: updated.assigneeId,
+  });
+  realtimeBus.publish(existing.eventId, 'incident_updated', summary, {
     zoneId: updated.zoneId,
     assigneeId: updated.assigneeId,
   });

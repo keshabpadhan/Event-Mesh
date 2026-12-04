@@ -36,7 +36,13 @@ export type Role = (typeof Roles)[number];
 export const RunOfShowPhases = ['SETUP', 'OPERATIONS', 'TEARDOWN'] as const;
 export type RunOfShowPhase = (typeof RunOfShowPhases)[number];
 
-export const TaskStatuses = ['TODO', 'IN_PROGRESS', 'DONE', 'BLOCKED'] as const;
+export const TaskStatuses = [
+  'TODO',
+  'IN_PROGRESS',
+  'PENDING_VERIFICATION',
+  'DONE',
+  'BLOCKED',
+] as const;
 export type TaskStatus = (typeof TaskStatuses)[number];
 
 export const IncidentTypes = [
@@ -103,13 +109,75 @@ export type OccupancyBand = (typeof OccupancyBands)[number];
 export const NotificationChannels = ['IN_APP', 'WHATSAPP_LINK'] as const;
 export type NotificationChannel = (typeof NotificationChannels)[number];
 
+export const QrsServiceTypes = [
+  'police',
+  'ambulance',
+  'fire',
+  'security_backup',
+  'medical_help',
+] as const;
+export type QrsServiceType = (typeof QrsServiceTypes)[number];
+
+export const QrsStatuses = [
+  'active',
+  'acknowledged',
+  'escalated',
+  'cancelled',
+  'resolved',
+] as const;
+export type QrsStatus = (typeof QrsStatuses)[number];
+
 export const RealtimeEventTypes = [
   'incident.created',
   'incident.updated',
+  'incident_created',
+  'incident_updated',
   'alert.created',
   'alert.acked',
   'crowd.updated',
   'task.updated',
+  'task_created',
+  'task_updated',
+  'task_proof_submitted',
+  'task_verified',
+  'task_rejected',
   'broadcast.created',
+  'qrs.created',
+  'qrs.updated',
+  'quick_alert_created',
+  'quick_alert_updated',
+  'quick_alert_escalated',
 ] as const;
 export type RealtimeEventType = (typeof RealtimeEventTypes)[number];
+
+const ROLE_ALIAS_MAP: Record<string, Role> = {
+  event_director: 'EVENT_DIRECTOR',
+  admin: 'EVENT_DIRECTOR',
+  director: 'EVENT_DIRECTOR',
+  command_operator: 'COMMAND_OPERATOR',
+  command: 'COMMAND_OPERATOR',
+  operator: 'COMMAND_OPERATOR',
+  zone_lead: 'ZONE_LEAD',
+  'zone lead': 'ZONE_LEAD',
+  'zone-lead': 'ZONE_LEAD',
+  lead: 'ZONE_LEAD',
+  security: 'SECURITY',
+  medical: 'MEDICAL',
+  vendor_coord: 'VENDOR_COORD',
+  volunteer: 'VOLUNTEER',
+  auditor: 'AUDITOR',
+};
+
+export function normalizeRole(raw?: string | null): Role | null {
+  if (!raw) return null;
+  const key = raw.trim().toLowerCase();
+  return ROLE_ALIAS_MAP[key] ?? null;
+}
+
+export function toLowerRole(raw?: string | null): string {
+  const normalized = normalizeRole(raw);
+  if (!normalized) return (raw ?? '').trim().toLowerCase();
+  if (normalized === 'EVENT_DIRECTOR') return 'admin';
+  if (normalized === 'COMMAND_OPERATOR') return 'command';
+  return normalized.toLowerCase();
+}

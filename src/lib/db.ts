@@ -19,3 +19,17 @@ export const prisma: PrismaClient =
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
 }
+
+let pragmasReady = false;
+
+export async function initSqlitePragmas(): Promise<void> {
+  if (pragmasReady) return;
+  try {
+    await prisma.$queryRawUnsafe('PRAGMA journal_mode = WAL;');
+    await prisma.$queryRawUnsafe('PRAGMA busy_timeout = 5000;');
+    await prisma.$queryRawUnsafe('PRAGMA foreign_keys = ON;');
+    pragmasReady = true;
+  } catch {
+    // Ignore when database engine is non-SQLite or during cold initialization
+  }
+}
