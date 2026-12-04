@@ -106,6 +106,19 @@ interface BroadcastItem {
   }>;
 }
 
+interface PendingTask {
+  id: string;
+  title: string;
+  zoneName: string | null;
+  phase: string;
+  status: string;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  proofUrl: string | null;
+  proofVerifiedAt: string | null;
+  dueAt: string | null;
+}
+
 interface HistoryPoint {
   recordedAt: string;
   occupancyPct: number;
@@ -159,9 +172,11 @@ const BAND_META: Record<
 
 export default function CommandCenterPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const { getEventRole } = useAuth();
+  const { user, getEventRole } = useAuth();
   const role = eventId ? getEventRole(eventId) : null;
   const canBroadcast = role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR';
+  const canVerify =
+    role === 'EVENT_DIRECTOR' || role === 'COMMAND_OPERATOR' || role === 'ZONE_LEAD';
   const ui = useThemeUI();
 
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
@@ -169,6 +184,7 @@ export default function CommandCenterPage() {
   const [incidents, setIncidents] = useState<IncidentItem[]>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [broadcasts, setBroadcasts] = useState<BroadcastItem[]>([]);
+  const [pendingTasks, setPendingTasks] = useState<PendingTask[]>([]);
   const [overdueTasksCount, setOverdueTasksCount] = useState(0);
 
   const [loading, setLoading] = useState(true);
@@ -195,14 +211,20 @@ export default function CommandCenterPage() {
         apiRequest<{ zones: ZoneCurrent[] }>(`/api/events/${eventId}/crowd/current`),
         apiRequest<{ incidents: IncidentItem[] }>(`/api/events/${eventId}/incidents`),
         apiRequest<{ alerts: AlertItem[] }>(`/api/events/${eventId}/alerts?active=true`),
-        apiRequest<{ tasks: Array<{ overdue: boolean }> }>(`/api/events/${eventId}/tasks`),
+        apiRequest<{ tasks: PendingTask[] }>(`/api/events/${eventId}/tasks`),
         apiRequest<{ broadcasts: BroadcastItem[] }>(`/api/events/${eventId}/broadcasts`),
       ]);
       setEventInfo(evRes.event);
       setZones(crowdRes.zones);
       setIncidents(incRes.incidents);
       setAlerts(alertRes.alerts);
-      setOverdueTasksCount(taskRes.tasks.filter((t) => t.overdue).length);
+      setOverdueTasksCount(
+        taskRes.tasks.filter(
+          (t) =>
+            Boolean(t.dueAt && new Date(t.dueAt).getTime() < Date.now() && t.status !== 'DONE')
+        ).length
+      );
+      setPendingTasks(taskRes.tasks.filter((t) => t.status === 'PENDING_VERIFICATION'));
       setBroadcasts(bcRes.broadcasts);
       setError(null);
     } catch (err) {
@@ -280,8 +302,18 @@ export default function CommandCenterPage() {
         setAlerts((prev) => prev.filter((a) => a.id !== msg.data.alertId));
       } else if (msg.type === 'task.updated') {
         if (eventId) {
-          apiRequest<{ tasks: Array<{ overdue: boolean }> }>(`/api/events/${eventId}/tasks`)
-            .then((r) => setOverdueTasksCount(r.tasks.filter((t) => t.overdue).length))
+          apiRequest<{ tasks: PendingTask[] }>(`/api/events/${eventId}/tasks`)
+            .then((r) => {
+              setOverdueTasksCount(
+                r.tasks.filter(
+                  (t) =>
+                    Boolean(
+                      t.dueAt && new Date(t.dueAt).getTime() < Date.now() && t.status !== 'DONE'
+                    )
+                  ).length
+              );
+              setPendingTasks(r.tasks.filter((t) => t.status === 'PENDING_VERIFICATION'));
+            })
             .catch(() => undefined);
         }
       } else if (msg.type === 'broadcast.created') {
@@ -401,6 +433,18 @@ export default function CommandCenterPage() {
       setBroadcastError(err instanceof ApiError ? err.message : 'Failed to send broadcast.');
     } finally {
       setBroadcastSending(false);
+    }
+  };
+
+  const handleVerifyTask = async (taskId: string, action: 'verify' | 'reject') => {
+    try {
+      await apiRequest(`/api/tasks/${taskId}/verify`, {
+        method: 'POST',
+        body: { action },
+      });
+      setPendingTasks((prev) => prev.filter((t) => t.id !== taskId));
+    } catch {
+      void fetchAll();
     }
   };
 
@@ -540,6 +584,83 @@ export default function CommandCenterPage() {
             );
           })}
         </section>
+
+        {/* Pending Task Verification — seniors verify photo proof before tasks close */}
+        {canVerify && pendingTasks.length > 0 && (
+          <section className={`rounded-2xl p-6 sm:p-8 ${ui.surface}`}>
+            <div className={`flex items-center justify-between gap-3 pb-4 border-b ${ui.border}`}>
+              <div>
+                <h2 className={`font-display text-base font-semibold ${ui.textPrimary} tracking-tight`}>
+                  Pending Task Verification
+                </h2>
+                <p className={`text-xs ${ui.textMuted} mt-0.5`}>
+                  Review photo proof and verify or return to the assignee.
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FB8500]/10 border border-[#FB8500]/20 text-[#FB8500]`}
+              >
+                {pendingTasks.length} awaiting
+              </span>
+            </div>
+            <ul className={`divide-y ${ui.divider}`}>
+              {pendingTasks.map((t) => (
+                <li key={t.id} className="py-4 first:pt-0 last:pb-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-sm font-semibold ${ui.textPrimary} truncate`}
+                          title={t.title}
+                        >
+                          {t.title}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                          ui.isLight
+                            ? 'bg-[#FB8500]/20 border-[#FB8500]/40 text-[#92400E]'
+                            : 'bg-[#FB8500]/20 border-[#FB8500]/40 text-[#FB8500]'
+                        }`}>
+                          Pending
+                        </span>
+                      </div>
+                      <div className={`text-xs ${ui.textMuted}`}>
+                        {t.assigneeName ?? 'Unassigned'} ·
+                        {t.zoneName ?? 'Venue-wide'} · {humanizeEnum(t.phase)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 sm:shrink-0">
+                      {t.proofUrl && (
+                        <img
+                          src={t.proofUrl}
+                          alt="Proof"
+                          className="w-12 h-12 rounded-lg object-cover border border-white/10"
+                        />
+                      )}
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleVerifyTask(t.id, 'verify')}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 active:scale-[0.98] transition-all shrink-0"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          Verify
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleVerifyTask(t.id, 'reject')}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#EF4444] border border-[#EF4444]/30 hover:bg-[#EF4444]/10 active:scale-[0.98] transition-all shrink-0"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Main 2-Column Operations Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

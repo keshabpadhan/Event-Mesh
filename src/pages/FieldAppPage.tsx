@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   CheckSquare,
   ClipboardList,
+  Clock,
   Flame,
   HeartPulse,
   HelpCircle,
@@ -21,6 +22,7 @@ import {
   Users,
   WifiOff,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
@@ -63,6 +65,8 @@ interface FieldTask {
   status: string;
   assigneeId: string | null;
   overdue: boolean;
+  proofUrl?: string;
+  proofVerifiedAt?: string | null;
 }
 
 interface FieldIncident {
@@ -205,6 +209,12 @@ export default function FieldAppPage() {
   const [quickSummary, setQuickSummary] = useState<string>('');
   const [quickBanner, setQuickBanner] = useState<string | null>(null);
   const [emergencyBanner, setEmergencyBanner] = useState<string | null>(null);
+
+  // Proof-of-completion upload modal (task done → photo → senior verification)
+  const [proofTaskId, setProofTaskId] = useState<string | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofUploading, setProofUploading] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
 
   const assignedZoneIds = useMemo(() => {
     if (!user || !eventId) return new Set<string>();
@@ -556,6 +566,49 @@ export default function FieldAppPage() {
     [eventId, userZoneId, incZoneId, zones]
   );
 
+  const handleSubmitProof = useCallback(
+    async (taskId: string, file: File) => {
+      if (!eventId) return;
+      setProofUploading(true);
+      setProofError(null);
+      try {
+        // 1. Upload the proof photo first (with CSRF header & API base URL).
+        const formData = new FormData();
+        formData.append('proof', file);
+        const baseUrl = import.meta.env.VITE_API_URL ?? '';
+        const res = await fetch(`${baseUrl}/api/tasks/${taskId}/proof`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'X-Requested-With': 'Kinetix-Web',
+          },
+          body: formData,
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data?.error?.message || `Proof upload failed (${res.status}).`);
+        }
+
+        // 2. Mark task as pending verification once proof is uploaded.
+        await apiRequest(`/api/tasks/${taskId}`, {
+          method: 'PATCH',
+          body: { status: 'PENDING_VERIFICATION' },
+        });
+
+        setProofTaskId(null);
+        setProofFile(null);
+        setProofError(null);
+        setProofUploading(false);
+        void fetchFieldData();
+      } catch (err) {
+        setProofUploading(false);
+        setProofError(err instanceof Error ? err.message : 'Proof submission failed.');
+        console.error('Proof submission failed:', err);
+      }
+    },
+    [eventId, fetchFieldData]
+  );
+
   const myIncidents = useMemo(() => {
     const rank: Record<Severity, number> = { SEV1: 0, SEV2: 1, SEV3: 2 };
     return incidents
@@ -814,15 +867,24 @@ export default function FieldAppPage() {
                   <ul className={`divide-y ${ui.divider} mt-1`}>
                     {myTasks.map((t) => {
                       const done = t.status === 'DONE';
+                      const pending = t.status === 'PENDING_VERIFICATION';
                       return (
                         <li key={t.id}>
                           <button
                             type="button"
-                            onClick={() => void handleToggleTask(t)}
+                            onClick={() => {
+                              if (done) {
+                                void handleToggleTask(t);
+                              } else {
+                                setProofTaskId(t.id);
+                              }
+                            }}
                             className="w-full min-h-[52px] py-3 text-left flex items-start gap-3 cursor-pointer"
                           >
                             {done ? (
                               <CheckSquare className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" aria-hidden="true" />
+                            ) : pending ? (
+                              <Clock className="w-5 h-5 text-[#FB8500] shrink-0 mt-0.5" aria-hidden="true" />
                             ) : (
                               <Square className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
                             )}
@@ -832,10 +894,21 @@ export default function FieldAppPage() {
                               </div>
                               <div className={`text-xs ${ui.textMuted} mt-0.5`}>
                                 {humanizeEnum(t.phase)} · {t.zoneName ?? 'Venue-wide'}
-                                {t.overdue && !done ? (
+                                {pending && (
+                                  <span className="text-[#FB8500] font-medium"> · Pending verification</span>
+                                )}
+                                {t.overdue && !done && !pending ? (
                                   <span className="text-[#F59E0B] font-medium"> · Overdue</span>
                                 ) : null}
                               </div>
+                              {t.proofUrl && (
+                                <img
+                                  src={t.proofUrl}
+                                  alt="Task proof"
+                                  className="mt-2 h-16 w-16 rounded object-cover border border-white/10"
+                                  aria-hidden="true"
+                                />
+                              )}
                             </div>
                           </button>
                         </li>
@@ -1469,6 +1542,89 @@ export default function FieldAppPage() {
                 {emergencyBanner}
               </span>
             )}
+          </div>
+        )}
+
+        {/* Proof-of-completion upload modal */}
+        {proofTaskId && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center no-print"
+            onClick={() => setProofTaskId(null)}
+          >
+            <div
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <div
+              className="relative w-full max-w-md mx-auto p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={`rounded-2xl p-5 shadow-2xl ${
+                ui.isLight ? 'bg-[#FFFFFF] border border-[#023047]/15' : 'bg-[#121215] border border-white/10'
+              }`}>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h2 className={`font-display text-base font-semibold ${ui.textPrimary}`}>
+                    Submit proof of completion
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setProofTaskId(null)}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center ${ui.isLight ? 'bg-[#F4FAFD] text-[#023047]' : 'bg-white/10 text-slate-200 hover:bg-white/20'}`}
+                    aria-label="Close"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className={`text-xs ${ui.textMuted} mb-4`}>
+                  Attach a photo of the completed work. A senior will verify it
+                  before the task is closed.
+                </p>
+                <label className="block">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="block w-full text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#FB8500]/10 file:text-[#FB8500] hover:file:bg-[#FB8500]/20"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      setProofFile(file);
+                      setProofError(null);
+                    }}
+                    aria-label="Proof photo"
+                  />
+                  {proofFile && (
+                    <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-[#FB8500]/30 bg-[#FB8500]/10 text-[#FB8500] text-xs font-medium">
+                      {proofFile.name} ({Math.round(proofFile.size / 1024)} KB)
+                    </div>
+                  )}
+                </label>
+                {proofError && (
+                  <p className="mt-3 text-xs font-medium text-[#EF4444]">
+                    {proofError}
+                  </p>
+                )}
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setProofTaskId(null)}
+                    className={`px-4 py-2 rounded-xl text-xs font-medium ${ui.isLight ? 'text-[#023047]/70 hover:bg-[#8ECAE6]/15' : 'text-slate-300 hover:bg-white/10'}`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!proofFile || proofUploading}
+                    onClick={() =>
+                      proofFile && proofTaskId
+                        ? void handleSubmitProof(proofTaskId, proofFile)
+                        : null
+                    }
+                    className={`px-4 py-2 rounded-xl text-xs font-medium text-white bg-[#FB8500] hover:bg-[#FB8500]/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition-all`}
+                  >
+                    {proofUploading ? 'Submitting...' : 'Submit for verification'}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </main>

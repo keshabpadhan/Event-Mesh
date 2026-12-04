@@ -101,11 +101,14 @@ model Task {
   title            String
   description      String    @default("")
   dueAt            DateTime?
-  status           String    @default("TODO") // TaskStatus: TODO | IN_PROGRESS | DONE | BLOCKED
+  status           String    @default("TODO") // TaskStatus: TODO | IN_PROGRESS | DONE | BLOCKED | PENDING_VERIFICATION
   assigneeId       String?
   completedAt      DateTime?
   completedBy      String?
   overdueAlertedAt DateTime?
+  proofUrl         String?   // Photo proof of completed work (submitted by assignee)
+  proofVerifiedAt  DateTime? // When a senior verified the proof
+  proofVerifiedBy  String?   // Senior who verified the proof
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

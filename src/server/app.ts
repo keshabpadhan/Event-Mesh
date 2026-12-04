@@ -7,6 +7,12 @@ import crowdRouter from './routes/crowd';
 import incidentsRouter from './routes/incidents';
 import opsRouter from './routes/ops';
 import { sendApiError } from '../lib/auth';
+import fs from 'fs';
+import path from 'path';
+
+// Ensure task-proof upload directory exists
+const uploadsDir = path.resolve(process.cwd(), 'public', 'uploads', 'tasks');
+fs.mkdirSync(uploadsDir, { recursive: true });
 
 export function createApiApp() {
   const app = express();
@@ -19,6 +25,9 @@ export function createApiApp() {
       credentials: true,
     })
   );
+
+  // Serve task proof photos
+  app.use('/uploads/tasks', express.static(uploadsDir));
 
   app.get('/api/health', (_req, res) => {
     res.status(200).json({

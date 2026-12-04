@@ -41,7 +41,12 @@
     "sendBroadcast": "Send Broadcast",
     "whatsappOpen": "Open WhatsApp",
     "noIncidents": "No active incidents matching current filters.",
-    "noAlerts": "All operational alerts have been acknowledged."
+    "noAlerts": "All operational alerts have been acknowledged.",
+    "pendingVerification": "Pending Task Verification",
+    "pendingVerificationHint": "Review photo proof and verify or return to the assignee.",
+    "verify": "Verify",
+    "reject": "Reject",
+    "awaiting": "awaiting"
   },
   "plan": {
     "title": "Plan Board",
@@ -64,6 +69,9 @@
     "reportCta": "Report Incident",
     "submitIncident": "Submit Incident",
     "saveReading": "Save Reading",
+    "submitProof": "Submit proof of completion",
+    "proofSubmitted": "Proof submitted — awaiting senior verification",
+    "pendingVerification": "Pending verification",
     "offlineQueued": "Offline — saved locally and retrying every 10s",
     "confirmed": "Incident reported and dispatched"
   },

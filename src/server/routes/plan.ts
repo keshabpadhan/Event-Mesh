@@ -1,10 +1,16 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/db';
 import {
   AuthenticatedRequest,
   canPerformAction,
+  getEventAssignments,
   getPrimaryEventRole,
+  getZoneLeadZoneIds,
   hashPin,
   requireAuth,
   sendApiError,
@@ -23,6 +29,32 @@ import {
 import { canTransitionEventStatus } from '../../lib/rules/transitions';
 import { computeOccupancyPct, isZoneStale } from '../../lib/rules/occupancy';
 import { maskPhoneForRole } from '../../lib/format';
+
+// Task proof photo uploads
+const proofUploadDir = path.resolve(process.cwd(), 'public', 'uploads', 'tasks');
+fs.mkdirSync(proofUploadDir, { recursive: true });
+const proofStorage = multer.diskStorage({
+  destination: proofUploadDir,
+  filename: (_req, _file, cb) => {
+    cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`);
+  },
+});
+const uploadProof = multer({
+  storage: proofStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+  fileFilter: (_req, file, cb) => {
+    const allowed = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/heic',
+      'image/heif',
+      'image/avif',
+    ];
+    cb(null, allowed.includes(file.mimetype));
+  },
+});
 
 const router = Router();
 
@@ -603,6 +635,8 @@ router.get('/events/:id/tasks', requireAuth, async (req: AuthenticatedRequest, r
     completedAt: t.completedAt?.toISOString() ?? null,
     completedBy: t.completedBy,
     completedByName: t.completer?.name ?? null,
+    proofUrl: t.proofUrl ?? null,
+    proofVerifiedAt: t.proofVerifiedAt?.toISOString() ?? null,
     overdue: Boolean(t.dueAt && t.dueAt.getTime() < now.getTime() && t.status !== 'DONE'),
   }));
 
@@ -773,6 +807,209 @@ router.patch('/tasks/:id', requireAuth, async (req: AuthenticatedRequest, res) =
   });
 
   return res.status(200).json({ task: summary });
+});
+
+// Upload photo proof for a task (assignee submits proof when marking done)
+router.post(
+  '/tasks/:id/proof',
+  requireAuth,
+  uploadProof.single('proof'),
+  async (req: AuthenticatedRequest, res) => {
+    const user = req.authUser!;
+    const task = await prisma.task.findUnique({ where: { id: req.params.id } });
+    if (!task) {
+      return sendApiError(res, 404, 'NOT_FOUND', 'Task not found.');
+    }
+    if (!user.assignments.some((a) => a.eventId === task.eventId)) {
+      return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+    }
+    if (task.assigneeId && task.assigneeId !== user.id) {
+      return sendApiError(
+        res,
+        403,
+        'FORBIDDEN',
+        'Only the assigned user can submit proof for this task.'
+      );
+    }
+    if (!req.file) {
+      return sendApiError(res, 400, 'VALIDATION_ERROR', 'No proof file provided.');
+    }
+
+    const proofUrl = `/uploads/tasks/${req.file.filename}`;
+    const updated = await prisma.task.update({
+      where: { id: task.id },
+      data: { proofUrl },
+      include: {
+        assignee: { select: { id: true, name: true } },
+        completer: { select: { id: true, name: true } },
+      },
+    });
+
+    await writeAudit({
+      eventId: task.eventId,
+      actorId: user.id,
+      action: 'task.proof_submitted',
+      entity: 'Task',
+      entityId: task.id,
+      before: { proofUrl: null },
+      after: { proofUrl },
+    });
+
+    const baseUrl = process.env.PUBLIC_BASE_URL ?? '';
+    const fullProofUrl = baseUrl ? `${baseUrl}${proofUrl}` : proofUrl;
+
+    realtimeBus.publish(task.eventId, 'task.updated', {
+      id: updated.id,
+      status: updated.status,
+      proofUrl: fullProofUrl,
+    });
+
+    return res.status(200).json({
+      task: {
+        id: updated.id,
+        proofUrl: fullProofUrl,
+        status: updated.status,
+      },
+    });
+  }
+);
+
+// Verify or reject a task proof (senior: director, operator, or zone lead)
+router.post('/tasks/:id/verify', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const user = req.authUser!;
+  const task = await prisma.task.findUnique({ where: { id: req.params.id } });
+  if (!task) {
+    return sendApiError(res, 404, 'NOT_FOUND', 'Task not found.');
+  }
+  if (!user.assignments.some((a) => a.eventId === task.eventId)) {
+    return sendApiError(res, 403, 'FORBIDDEN', 'Not assigned to this event.');
+  }
+
+  const schema = z.object({
+    action: z.enum(['verify', 'reject']),
+    note: z.string().trim().max(500).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendApiError(res, 400, 'VALIDATION_ERROR', 'Invalid verification payload.');
+  }
+  const { action, note } = parsed.data;
+
+  const assignments = getEventAssignments(user, task.eventId);
+  const roles = new Set(assignments.map((a) => a.role));
+  const isDirectorOrOperator =
+    roles.has('EVENT_DIRECTOR') || roles.has('COMMAND_OPERATOR');
+  const isZoneLeadZone =
+    roles.has('ZONE_LEAD') &&
+    task.zoneId &&
+    getZoneLeadZoneIds(user, task.eventId).includes(task.zoneId);
+
+  if (!isDirectorOrOperator && !isZoneLeadZone) {
+    return sendApiError(
+      res,
+      403,
+      'FORBIDDEN',
+      'Only seniors can verify or reject task proofs.'
+    );
+  }
+
+  const now = new Date();
+  if (action === 'verify') {
+    if (task.status !== 'PENDING_VERIFICATION') {
+      return sendApiError(
+        res,
+        409,
+        'INVALID_STATE',
+        'Task is not pending verification.'
+      );
+    }
+    const updated = await prisma.task.update({
+      where: { id: task.id },
+      data: {
+        status: 'DONE',
+        completedAt: now,
+        completedBy: user.id,
+        proofVerifiedAt: now,
+        proofVerifiedBy: user.id,
+      },
+      include: {
+        assignee: { select: { id: true, name: true } },
+        completer: { select: { id: true, name: true } },
+      },
+    });
+
+    await writeAudit({
+      eventId: task.eventId,
+      actorId: user.id,
+      action: 'task.proof_verified',
+      entity: 'Task',
+      entityId: task.id,
+      before: { status: task.status },
+      after: { status: 'DONE', proofVerifiedBy: user.id, note },
+    });
+
+    realtimeBus.publish(task.eventId, 'task.updated', {
+      id: updated.id,
+      status: updated.status,
+      proofVerifiedAt: updated.proofVerifiedAt?.toISOString() ?? null,
+    });
+
+    return res.status(200).json({
+      task: {
+        id: updated.id,
+        status: updated.status,
+        proofVerifiedAt: updated.proofVerifiedAt?.toISOString() ?? null,
+        proofVerifiedBy: updated.proofVerifiedBy,
+      },
+    });
+  } else {
+    // reject
+    if (task.status !== 'PENDING_VERIFICATION') {
+      return sendApiError(
+        res,
+        409,
+        'INVALID_STATE',
+        'Task is not pending verification.'
+      );
+    }
+    const updated = await prisma.task.update({
+      where: { id: task.id },
+      data: {
+        status: 'TODO',
+        completedAt: null,
+        completedBy: null,
+        proofVerifiedAt: null,
+        proofVerifiedBy: null,
+      },
+      include: {
+        assignee: { select: { id: true, name: true } },
+        completer: { select: { id: true, name: true } },
+      },
+    });
+
+    await writeAudit({
+      eventId: task.eventId,
+      actorId: user.id,
+      action: 'task.proof_rejected',
+      entity: 'Task',
+      entityId: task.id,
+      before: { status: task.status },
+      after: { status: 'TODO', note },
+    });
+
+    realtimeBus.publish(task.eventId, 'task.updated', {
+      id: updated.id,
+      status: updated.status,
+    });
+
+    return res.status(200).json({
+      task: {
+        id: updated.id,
+        status: updated.status,
+      },
+      message: note ?? 'Task returned to assignee for rework.',
+    });
+  }
 });
 
 export default router;

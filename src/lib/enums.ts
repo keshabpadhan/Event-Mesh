@@ -36,7 +36,7 @@ export type Role = (typeof Roles)[number];
 export const RunOfShowPhases = ['SETUP', 'OPERATIONS', 'TEARDOWN'] as const;
 export type RunOfShowPhase = (typeof RunOfShowPhases)[number];
 
-export const TaskStatuses = ['TODO', 'IN_PROGRESS', 'DONE', 'BLOCKED'] as const;
+export const TaskStatuses = ['TODO', 'IN_PROGRESS', 'DONE', 'BLOCKED', 'PENDING_VERIFICATION'] as const;
 export type TaskStatus = (typeof TaskStatuses)[number];
 
 export const IncidentTypes = [

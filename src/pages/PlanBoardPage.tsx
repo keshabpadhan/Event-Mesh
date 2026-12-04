@@ -76,6 +76,12 @@ const STATUS_ACCENT: Record<
   IN_PROGRESS: { text: 'text-[#f4f4f5]', bg: 'bg-[#1a1a1f]', border: 'border-[#3f3f46]', dot: 'bg-[#f4f4f5]' },
   DONE: { text: 'text-[#10B981]', bg: 'bg-[#10B981]/10', border: 'border-[#10B981]/20', dot: 'bg-[#10B981]' },
   BLOCKED: { text: 'text-[#F59E0B]', bg: 'bg-[#F59E0B]/10', border: 'border-[#F59E0B]/20', dot: 'bg-[#F59E0B]' },
+  PENDING_VERIFICATION: {
+    text: 'text-[#FB8500]',
+    bg: 'bg-[#FB8500]/10',
+    border: 'border-[#FB8500]/20',
+    dot: 'bg-[#FB8500]',
+  },
 };
 
 export default function PlanBoardPage() {
